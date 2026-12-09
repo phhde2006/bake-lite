@@ -94,7 +94,7 @@ export const GuideSheet: React.FC<GuideSheetProps> = ({ open, onClose, onQuickAc
   return (
     <BottomSheet
       open={open}
-      title="轻焙怎么用"
+      title="甜圈圈怎么用"
       subtitle="点你想了解的问题，随时都能回来查"
       closeLabel="知道了"
       onClose={onClose}

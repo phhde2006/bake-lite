@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">轻焙</string>
-    <string name="title_activity_main">轻焙</string>
+    <string name="app_name">甜圈圈</string>
+    <string name="title_activity_main">甜圈圈</string>
     <string name="package_name">com.bakelite.kitchen</string>
     <string name="custom_url_scheme">com.bakelite.kitchen</string>
 </resources>

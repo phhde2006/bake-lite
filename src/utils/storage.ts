@@ -246,7 +246,7 @@ export function exportBackupJson(state: AppPersistedState): string {
   };
   return JSON.stringify(
     {
-      app: '轻焙 BakeLite',
+      app: '甜圈圈',
       schemaVersion: CURRENT_SCHEMA_VERSION,
       exportedAt: new Date().toISOString(),
       data: sanitized
@@ -266,6 +266,6 @@ export function parseBackupJson(
     if (!data || !oven) return { ok: false, error: '备份文件格式不正确，缺少有效的烤箱档案字段' };
     return { ok: true, state: normalizeState({ ...data, onboardingDone: true }, oven) };
   } catch {
-    return { ok: false, error: 'JSON 解析失败，请确认选择的是轻焙导出的备份文件' };
+    return { ok: false, error: 'JSON 解析失败，请确认选择的是甜圈圈导出的备份文件' };
   }
 }

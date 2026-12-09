@@ -817,13 +817,13 @@ export const OvenProfileView: React.FC<OvenProfileViewProps> = ({
           <div className="p-3 rounded-2xl bg-white border border-[#E8DDD0]">
             <div className="font-bold">一加（ColorOS）</div>
             <p className="text-[#6E5E52] mt-1">
-              设置 → 应用 → 应用管理 → 轻焙 → 耗电管理 → 允许完全后台行为。
+              设置 → 应用 → 应用管理 → 甜圈圈 → 耗电管理 → 允许完全后台行为。
             </p>
           </div>
           <div className="p-3 rounded-2xl bg-white border border-[#E8DDD0]">
             <div className="font-bold">iQOO（OriginOS）</div>
             <p className="text-[#6E5E52] mt-1">
-              设置 → 应用与权限 → 应用管理 → 轻焙 → 电池 → 允许后台高耗电，多任务卡片下拉锁定。
+              设置 → 应用与权限 → 应用管理 → 甜圈圈 → 电池 → 允许后台高耗电，多任务卡片下拉锁定。
             </p>
           </div>
         </div>
