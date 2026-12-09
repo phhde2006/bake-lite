@@ -223,9 +223,9 @@ export const RecipeListView: React.FC<RecipeListViewProps> = ({
             <button
               type="button"
               onClick={() => onOpenAiCreator(trimmedQuery)}
-              className="px-4 py-2.5 rounded-xl bg-[#C45D22] text-white text-xs font-bold cursor-pointer"
+              className="min-h-11 px-4 py-2.5 rounded-xl bg-bake-primary-deep text-white text-sm font-extrabold cursor-pointer active:scale-95"
             >
-              让 DeepSeek 立刻创建「{trimmedQuery}」教程 →
+              让主厨暖暖帮你写「{trimmedQuery}」教程 →
             </button>
           </div>
         ) : (

@@ -1,4 +1,4 @@
-# 甜圈圈 项目汇报文档（v1.6.0）
+# 甜圈圈 项目汇报文档（v1.6.1）
 
 > **项目定位**：面向烘焙新手与普通居家甜品爱好者的轻量化实用工具（独立安卓 APK + PWA，兼容一加 ColorOS、iQOO OriginOS 及 Android 7.0~15 全机型）。**内置默认智谱大模型（优先 `glm-5.3-flash` 深度思考联网，额度耗尽/限流/超时自动无缝切换免费模型 `glm-4-flash-250414` → `glm-4-flash`）与封面生图接口，任何人下载即用**；并已通过 `gpt-6.2-sol (medium)` 完成 8 个核心后端与原生文件全面审查与加固。  
 > **视觉风格**：温暖治愈奶油日系风（`#FBF6EE` 鲜奶油暖纸底 + `#2B1F17` 深烘浓缩主字，对比度 14.3:1 AAA，统一 30 张日系暖光微距美食 WebP 封面）。
@@ -70,7 +70,7 @@ flowchart TD
 
 | 目录 / 文件 | 核心职责 |
 | :--- | :--- |
-| `release/TianQuanQuan-v1.6.0-universal-release.apk` | 已签名通用安卓 Release 安装包（`versionCode=9`，正式更名为「甜圈圈」，全套替换风格 1 焦糖奶油裱花一笔连圆自适应桌面图标与暖奶油启动屏，兼容原包名无损覆盖升级） |
+| `release/TianQuanQuan-v1.6.1-universal-release.apk` | 已签名通用安卓 Release 安装包（`versionCode=10`，修复主厨暖暖安卓中文输入法下仅点预设内容才可点击「发送」的 BUG，支持任意甜品词/自由输入随时发出进入对话与写教程） |
 | `SOL_BACKEND_REVIEW_BRIEF.md` | 供 `gpt-6.2-sol (medium)` 执行后端引擎与原生桥接审查整改的任务书（已脱敏，不含密钥） |
 | `android/app/src/main/java/com/bakelite/kitchen/MainActivity.java` | 原生 `WindowInsets` 避让状态栏/刘海、系统边缘侧滑返回、物理音量键翻页、屏幕常亮，以及**原生闹钟通道响铃 (`RingtoneManager` `USAGE_ALARM` + `ToneGenerator` 兜底) 与硬件马达持续波形震动 (`VibratorManager`/`Vibrator`)** |
 | `src/utils/kitchenDevice.ts` | 桥接 `BakeLiteNative.triggerKitchenAlarm` / `stopKitchenAlarm`，并在 Web 端预解锁共享 `AudioContext` 循环蜂鸣与震动 |
@@ -144,6 +144,7 @@ apksigner verify --verbose release\BakeLite-v1.3.0-universal-release.apk
 
 | 日期 | 改动内容 | 涉及文件 | 变更原因 |
 | :--- | :--- | :--- | :--- |
+| 2026-12-09 | **v1.6.1 修复主厨暖暖安卓输入法发送拦截 BUG**：1) 移除 `AiRecipeCreatorSheet` 发送按钮空态 `disabled={!canSend}` 锁死逻辑（仅在请求进行中禁用），恢复安卓中文输入法 `onChange` + 去重 `onInput` + `onCompositionEnd` 同步，并在点击发送/回车时实时读取 `textareaRef.current.value` 并自动收起软键盘，彻底解决真机手动输入任意甜品名点不动发送键、只有预设词可发送的问题；2) 顺手将配方搜索空态入口文案统一为「让主厨暖暖帮你写教程」；升级至 `versionCode=10 / v1.6.1` 重新打包安装并同步 GitHub | `src/components/AiRecipeCreatorSheet.tsx`, `src/components/RecipeListView.tsx`, `android/app/build.gradle`, `PROJECT_REPORT.md` | 修复安卓真机中文输入法组合态下主厨暖暖发送按钮灰死不可点的交互 BUG |
 | 2026-12-09 | **v1.6.0 品牌升级为「甜圈圈」+ 全套定制焦糖奶油桌面图标**：1) 全局面向用户名称正式更名为「甜圈圈」（保留原包名与本地存储键，保证覆盖安装无损继承用户记录）；2) 采用 `gpt-image-2.6-sunburst` 生成的风格 1（焦糖奶油裱花一笔连圆「甜」字）生成全套 5 级 DPI Android 自适应桌面图标（含安全区留白防切边、`#FEF4E2` 暖奶油底色）、圆形/传统图标、11 张横竖屏暖奶油启动屏及 PWA 图标；3) 升级至 `versionCode=9 / v1.6.0` 编译验签通用 APK，推送手机并同步更新 GitHub 仓库 | `android/app/src/main/res/mipmap-*/*`, `android/app/src/main/res/drawable*/splash.png`, `android/app/src/main/res/values/ic_launcher_background.xml`, `android/app/src/main/res/values/strings.xml`, `android/app/build.gradle`, `capacitor.config.ts`, `index.html`, `public/manifest.webmanifest`, `public/icon-*.png`, `src/components/OnboardingModal.tsx`, `src/components/GuideSheet.tsx`, `src/components/OvenProfileView.tsx`, `src/utils/storage.ts`, `src/utils/aiRecipeService.ts`, `README.md`, `PROJECT_REPORT.md` | 按用户选定的品牌名「甜圈圈」与风格 1 焦糖奶油图标完成品牌换装并交付手机与 GitHub |
 | 2026-12-09 | **v1.5.2 修复成品实拍图展示与 AI 高清生图压缩**：1) 修复 `RecipeCover.tsx` 初次挂载 `useEffect` 重置 `loaded=false` 导致所有本地 `.webp` / Base64 实拍封面被 `opacity-0` 隐藏而露出底层抽象 SVG 的回归 BUG，改为本地成品图直接不透明渲染；2) 放宽 `aiRecipeService.ts` 生图超时至 30s，并将大尺寸真实生图通过 `compressImageBlobToDataUrl` 自动压为 720px 高清 JPEG 持久化，不再被 262KB 限额误拦，同时完善断网实拍封面匹配规则；重打 `v1.5.2` 签名 APK 并覆盖推送至手机与 GitHub | `src/components/RecipeCover.tsx`, `src/utils/imageUtils.ts`, `src/utils/aiRecipeService.ts`, `android/app/build.gradle`, `PROJECT_REPORT.md` | 解决真机首页配方卡片展示抽象矢量图而非真实甜品成品图的问题 |
 | 2026-12-09 | **v1.5.1 手机直推与 GitHub 开源安全发布**：1) 将默认智谱/生图密钥外置至本地 `.env.local`（通过 `import.meta.env` 注入，本机打包依然开箱即用，源码零硬编码密钥），签名密码外置至 `android/keystore.properties`；2) 新增 `.gitignore`、`.env.example`、`android/keystore.properties.example` 与 `README.md`；3) 升级至 `versionCode=7 / v1.5.1` 编译验签通用 APK，经 ADB 推送至 iQOO 手机；4) 脱敏校验通过后初始化并推送 GitHub 仓库 | `.gitignore`, `.env.example`, `README.md`, `src/vite-env.d.ts`, `src/utils/storage.ts`, `src/utils/__tests__/storage.test.ts`, `src/components/OvenProfileView.tsx`, `android/app/build.gradle`, `android/keystore.properties.example`, `PROJECT_REPORT.md` | 交付最新版至手机并安全发布源码到 GitHub，防止任何密钥或签名私钥泄漏 |

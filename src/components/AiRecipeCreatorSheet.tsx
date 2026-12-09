@@ -131,6 +131,7 @@ export const AiRecipeCreatorSheet: React.FC<AiRecipeCreatorSheetProps> = ({
   const [confirmReset, setConfirmReset] = useState(false);
 
   const chatEndRef = useRef<HTMLDivElement | null>(null);
+  const textareaRef = useRef<HTMLTextAreaElement | null>(null);
   const abortRef = useRef<AbortController | null>(null);
   const lastAttemptRef = useRef<{ history: AiChatMessage[]; forceRecipe?: boolean } | null>(null);
 
@@ -259,7 +260,14 @@ export const AiRecipeCreatorSheet: React.FC<AiRecipeCreatorSheetProps> = ({
     options?: { forceRecipe?: boolean; overrideConfig?: AiServiceConfig }
   ) => {
     const clean = userText.trim();
-    if (!clean && messages.length === 0) return;
+    if (!clean && messages.length === 0) {
+      setErrorState({
+        message: '先写下你想做的甜品或口味（比如：抹茶千层、不甜的小饼干），再点发送～',
+        canRestoreDefault: false
+      });
+      textareaRef.current?.focus();
+      return;
+    }
 
     const nextHistory: AiChatMessage[] = clean
       ? [...messages, { role: 'user', content: clean }]
@@ -268,9 +276,24 @@ export const AiRecipeCreatorSheet: React.FC<AiRecipeCreatorSheetProps> = ({
     if (clean) {
       setMessages(nextHistory);
       setPrompt('');
+      if (textareaRef.current) {
+        textareaRef.current.value = '';
+        textareaRef.current.blur();
+      }
     }
 
     await executeRequest(nextHistory, options);
+  };
+
+  const syncPromptValue = (nextVal: string) => {
+    setPrompt((prev) => (prev === nextVal ? prev : nextVal));
+    if (errorState) setErrorState(null);
+  };
+
+  const handleSubmitCurrentInput = () => {
+    if (loading) return;
+    const liveVal = (textareaRef.current?.value ?? prompt).trim();
+    void runConsult(liveVal);
   };
 
   const handleCancelLoading = () => {
@@ -338,7 +361,6 @@ export const AiRecipeCreatorSheet: React.FC<AiRecipeCreatorSheetProps> = ({
   };
 
   const isInChatMode = messages.length > 0;
-  const canSend = !loading && prompt.trim().length > 0;
 
   const footerContent = (
     <div className="space-y-2.5">
@@ -375,13 +397,13 @@ export const AiRecipeCreatorSheet: React.FC<AiRecipeCreatorSheetProps> = ({
 
       <div className="flex items-stretch gap-2">
         <textarea
+          ref={textareaRef}
           rows={2}
           enterKeyHint="send"
           value={prompt}
-          onChange={(e) => {
-            setPrompt(e.target.value);
-            if (errorState) setErrorState(null);
-          }}
+          onChange={(e) => syncPromptValue(e.target.value)}
+          onInput={(e) => syncPromptValue((e.target as HTMLTextAreaElement).value)}
+          onCompositionEnd={(e) => syncPromptValue((e.target as HTMLTextAreaElement).value)}
           onKeyDown={(e) => {
             if (
               e.key === 'Enter' &&
@@ -390,22 +412,20 @@ export const AiRecipeCreatorSheet: React.FC<AiRecipeCreatorSheetProps> = ({
               e.keyCode !== 229
             ) {
               e.preventDefault();
-              if (!loading && prompt.trim()) {
-                void runConsult(prompt);
-              }
+              handleSubmitCurrentInput();
             }
           }}
           placeholder={
             isInChatMode
               ? '继续说口感、甜度或家里的工具…'
-              : '说说想做什么甜品，比如：提拉米苏'
+              : '随便输入想做的甜品或口味，暖暖陪你聊并写教程'
           }
           className="flex-1 p-3 rounded-2xl bg-bake-card border-2 border-bake-border text-[15px] text-bake-ink font-medium outline-none focus:border-bake-primary resize-none leading-snug"
         />
         <button
           type="button"
-          disabled={!canSend}
-          onClick={() => void runConsult(prompt)}
+          disabled={loading}
+          onClick={handleSubmitCurrentInput}
           className="min-w-[76px] min-h-12 px-4 rounded-2xl bg-bake-primary-deep text-white text-sm font-extrabold flex flex-col items-center justify-center gap-1 shadow cursor-pointer active:scale-95 disabled:opacity-45 disabled:cursor-not-allowed shrink-0"
         >
           {loading ? (
