@@ -36,7 +36,7 @@ export const MOLD_CATALOG: Record<BuiltinMoldId, MoldOption> = {
 export function getAllMoldCatalog(customMolds: MoldOption[] = []): Record<string, MoldOption> {
   const map: Record<string, MoldOption> = Object.assign(Object.create(null), MOLD_CATALOG);
   for (const m of customMolds) {
-    if (m?.id && !map[m.id] && positive(m.factorFrom6Inch)) {
+    if (m?.id && !map[m.id] && positive(m.factorFrom6Inch) && m.factorFrom6Inch >= 0.15 && m.factorFrom6Inch <= 5) {
       map[m.id] = m;
     }
   }
@@ -230,7 +230,7 @@ export function calibrateStepOvenTemp(
   const params = calculateRecommendedBakeParams(recipe, oven, activeTweakLog, useMyTweak);
   if (!validTemp(stepBaseTemp)) return params?.recommendedTemp ?? 170;
   if (!params) return stepBaseTemp;
-  const delta = params.recommendedTemp - params.baseTemp;
+  const delta = params.source === 'oven' ? -oven.offsetC : params.recommendedTemp - params.baseTemp;
   return Math.max(80, Math.min(250, stepBaseTemp + delta));
 }
 
@@ -255,7 +255,7 @@ export function detectOvenDriftSuggestion(
 ): number | null {
   if (recipe.noOven || !validTemp(recipe.baseTemp) || !validTemp(activeLog?.actualTemp) ||
       !oven.autoCalibrate || !Number.isFinite(oven.offsetC)) return null;
-  const expectedByOven = recipe.baseTemp - oven.offsetC;
+  const expectedByOven = Math.max(80, Math.min(250, recipe.baseTemp - oven.offsetC));
   const extraDelta = expectedByOven - activeLog.actualTemp;
   if (Math.abs(extraDelta) >= 5) {
     const suggestedOffset = Math.max(-30, Math.min(30, Math.round((recipe.baseTemp - activeLog.actualTemp) / 5) * 5));

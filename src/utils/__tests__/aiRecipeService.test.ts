@@ -1,6 +1,11 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { compressImageBlobToDataUrl } from '../imageUtils';
 import {
   buildModelFallbackChain,
+  extractJsonObject,
+  consultOrGenerateDessertWithAi,
+  diagnoseBakingWithDeepSeek,
+  CHAT_TIMEOUT_MS,
   buildRagExpertSystemPrompt,
   buildRecipeChefSystemPrompt,
   isZhipuQuotaOrLimitError,
@@ -149,5 +154,78 @@ describe('aiRecipeService 结构化规范与烘焙科学体检', () => {
       true
     );
     expect(isZhipuQuotaOrLimitError(401, '{"error":{"code":"1001","message":"无效密钥"}}')).toBe(false);
+  });
+});
+
+
+describe('AI 响应与图片边界', () => {
+  const config = {
+    baseUrl: 'https://example.test',
+    apiKey: 'test-credential',
+    model: 'test',
+    enableWebSearch: false,
+    imageBaseUrl: '',
+    imageApiKey: '',
+    imageModel: ''
+  };
+  const chat = (content: string) => Response.json({ choices: [{ message: { content } }] });
+  afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); vi.restoreAllMocks(); });
+
+  it('从多个片段中提取合法对象，不误切字符串内的括号和围栏', () => {
+    const payload = { summary: '文字 } \" 内嵌 \`\`\`', nested: { ok: true } };
+    expect(extractJsonObject('{不是 JSON}\n' + JSON.stringify(payload) + '\n{"extra":true}')).toEqual(payload);
+  });
+
+  it('配方字段缺失时给出明确报错，不把原始 JSON 当成聊天回复', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(chat('{"mode":"recipe","recipe":null}')));
+    await expect(consultOrGenerateDessertWithAi([{ role: 'user', content: '布丁' }], config)).rejects.toThrow('缺少有效配料');
+  });
+
+  it('拒绝超长 base64，解码器不会被调用', async () => {
+    const recipe = { ingredients: [{ name: '牛奶', amount: 100 }, { name: '鸡蛋', amount: 1 }], steps: [{ instruction: '拌匀' }, { instruction: '烤制' }] };
+    const decode = vi.spyOn(globalThis, 'atob');
+    vi.stubGlobal('fetch', vi.fn()
+      .mockResolvedValueOnce(chat(JSON.stringify({ mode: 'recipe', recipe })))
+      .mockResolvedValueOnce(Response.json({ data: [{ b64_json: 'A'.repeat(4 * Math.ceil(10 * 1024 * 1024 / 3) + 1) }] })));
+    const result = await consultOrGenerateDessertWithAi([{ role: 'user', content: '布丁' }],
+      { ...config, imageBaseUrl: config.baseUrl, imageApiKey: config.apiKey });
+    expect(result.mode === 'recipe' && result.result.imageStatus).toBe('fallback');
+    expect(decode).not.toHaveBeenCalled();
+  });
+
+  it.each([true, false])('诊断取消或超时会清除监听器和定时器 (主动取消=%s)', async (abort) => {
+    vi.useFakeTimers();
+    const controller = new AbortController();
+    const remove = vi.spyOn(controller.signal, 'removeEventListener');
+    const fetchMock = vi.fn((_url: string, init: RequestInit) => new Promise<Response>((_, reject) =>
+      init.signal?.addEventListener('abort', () => reject(new Error('late rejection')))));
+    vi.stubGlobal('fetch', fetchMock);
+    const pending = diagnoseBakingWithDeepSeek('为什么塌腰', config, [], controller.signal);
+    const rejection = abort ? expect(pending).rejects.toMatchObject({ name: 'AiAbortError' })
+      : expect(pending).rejects.toThrow('AI 请求超时');
+    await Promise.resolve();
+    if (abort) controller.abort();
+    else await vi.advanceTimersByTimeAsync(CHAT_TIMEOUT_MS);
+    await rejection;
+    expect(fetchMock.mock.calls[0][1].signal?.aborted).toBe(true);
+    expect(remove).toHaveBeenCalledOnce();
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it('中止图片读取会立即注销对象 URL 并清除处理器', async () => {
+    const img = { onload: null, onerror: null, removeAttribute: vi.fn() };
+    vi.stubGlobal('window', globalThis);
+    vi.stubGlobal('document', {});
+    vi.stubGlobal('Image', class { constructor() { return img; } });
+    vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:test');
+    const revoke = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {});
+    const controller = new AbortController();
+    const pending = compressImageBlobToDataUrl(new Blob(['mock'], { type: 'image/png' }), 720, 0.82, controller.signal);
+    controller.abort();
+    await expect(pending).rejects.toMatchObject({ name: 'AbortError' });
+    expect(img.onload).toBeNull();
+    expect(img.onerror).toBeNull();
+    expect(revoke).toHaveBeenCalledExactlyOnceWith('blob:test');
+    await expect(compressImageBlobToDataUrl(new Blob(['mock'], { type: 'text/html' }))).rejects.toThrow('格式不受支持');
   });
 });

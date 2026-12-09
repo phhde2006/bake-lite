@@ -1,4 +1,4 @@
-# 甜圈圈 项目汇报文档（v1.6.1）
+# 甜帮帮 项目汇报文档（v1.6.2）
 
 > **项目定位**：面向烘焙新手与普通居家甜品爱好者的轻量化实用工具（独立安卓 APK + PWA，兼容一加 ColorOS、iQOO OriginOS 及 Android 7.0~15 全机型）。**内置默认智谱大模型（优先 `glm-5.3-flash` 深度思考联网，额度耗尽/限流/超时自动无缝切换免费模型 `glm-4-flash-250414` → `glm-4-flash`）与封面生图接口，任何人下载即用**；并已通过 `gpt-6.2-sol (medium)` 完成 8 个核心后端与原生文件全面审查与加固。  
 > **视觉风格**：温暖治愈奶油日系风（`#FBF6EE` 鲜奶油暖纸底 + `#2B1F17` 深烘浓缩主字，对比度 14.3:1 AAA，统一 30 张日系暖光微距美食 WebP 封面）。
@@ -70,7 +70,7 @@ flowchart TD
 
 | 目录 / 文件 | 核心职责 |
 | :--- | :--- |
-| `release/TianQuanQuan-v1.6.1-universal-release.apk` | 已签名通用安卓 Release 安装包（`versionCode=10`，修复主厨暖暖安卓中文输入法下仅点预设内容才可点击「发送」的 BUG，支持任意甜品词/自由输入随时发出进入对话与写教程） |
+| `release/TianBangBang-v1.6.2-universal-release.apk` | 已签名通用安卓 Release 安装包（`versionCode=11`，正式更名为「甜帮帮」，并合入 ChatGPT 第二轮全部 8 个后端核心文件安全/取消/并发加固，保留原包名无损覆盖升级） |
 | `SOL_BACKEND_REVIEW_BRIEF.md` | 供 `gpt-6.2-sol (medium)` 执行后端引擎与原生桥接审查整改的任务书（已脱敏，不含密钥） |
 | `android/app/src/main/java/com/bakelite/kitchen/MainActivity.java` | 原生 `WindowInsets` 避让状态栏/刘海、系统边缘侧滑返回、物理音量键翻页、屏幕常亮，以及**原生闹钟通道响铃 (`RingtoneManager` `USAGE_ALARM` + `ToneGenerator` 兜底) 与硬件马达持续波形震动 (`VibratorManager`/`Vibrator`)** |
 | `src/utils/kitchenDevice.ts` | 桥接 `BakeLiteNative.triggerKitchenAlarm` / `stopKitchenAlarm`，并在 Web 端预解锁共享 `AudioContext` 循环蜂鸣与震动 |
@@ -113,12 +113,13 @@ apksigner verify --verbose release\BakeLite-v1.3.0-universal-release.apk
 ```
 
 ### 实测结果
-- **单元测试（Vitest：5 个测试文件，30 / 30 全部通过）**：
+- **单元测试（Vitest：6 个测试文件，45 / 45 全部通过）**：
   - `src/utils/__tests__/recipeSearch.test.ts`（3/3 通过）：验证搜索 `"焦糖"` 只返回焦糖相关配方、跨分类不受旧筛选胶囊干扰、无搜索词正常按分类筛选。
   - `src/utils/__tests__/ragEngine.test.ts`（5/5 通过）：28 篇 100% 纯中文无英文单词/英文单位正则硬校验、同义词召回、量杯换算命中、未命中引导与 `buildRagContextForDeepSeek` 自动上下文构建。
-  - `src/utils/__tests__/aiRecipeService.test.ts`（6/6 通过）：AI 教程结构化体检、甜品/对话双模式解析、主厨暖暖与专家陈师傅角色提示词 + RAG/配方目录注入、多服务商接口地址解析，以及 **智谱优先 `glm-5.3-flash` 与额度耗尽/限流自动降级免费模型链路校验**。
-  - `src/utils/__tests__/bakingMath.test.ts`（11/11 通过）：30 款配方完整性、内置与自主添加圆形/方形模具换算、**小克重/小数配料精准保位不归零**、三级温控优先级、测温反推与漂移检测。
-  - `src/utils/__tests__/storage.test.ts`（5/5 通过）：纯净空态与开箱即用默认智谱/生图预置、脱敏备份导出与恢复、**脏数据/原型污染/非法图片/失效 session 深度清洗防护**、坏 JSON 容错与语音口令解析。
+  - `src/utils/__tests__/aiRecipeService.test.ts`（12/12 通过）：AI 教程结构化体检、甜品/对话双模式解析、主厨暖暖与专家陈师傅角色提示词 + RAG/配方目录注入、多服务商接口地址解析、智谱优先 `glm-5.3-flash` 自动降级免费模型，以及 **复杂嵌套 JSON 提取、缺损配方拦截、超长 base64 OOM 防护、诊断取消/超时定时器与监听器零泄漏、图片压缩取消与格式校验**。
+  - `src/utils/__tests__/bakingMath.test.ts`（11/11 通过）：30 款配方完整性、内置与自主添加圆形/方形模具换算、小克重/小数配料精准保位不归零、三级温控优先级、测温反推与漂移检测。
+  - `src/utils/__tests__/storage.test.ts`（10/10 通过）：纯净空态与环境变量默认智谱/生图初始化、脱敏备份导出与新旧品牌（`轻焙 BakeLite`/`甜圈圈`）无损兼容恢复、非法图片与脏微调深度清洗、无生图 URL 不注入孤立凭据、`QuotaExceededError`/`SecurityError` 安全兜底与语音口令解析。
+  - `src/utils/__tests__/batchB.test.ts`（4/4 通过）：RAG/配方搜索超长输入与全角规范化护栏、步骤独立温控校准夹紧、WakeLock 切后台防竞态释放与恢复重申、日志敏感信息剥离与配额自动折半收缩。
 - **前端构建与安卓 Release APK 校验**：
   - 前端构建：`tsc -b && vite build` 零报错通过（1.82s）。
   - 安卓编译：`BUILD SUCCESSFUL in 1m 10s`。
@@ -144,6 +145,8 @@ apksigner verify --verbose release\BakeLite-v1.3.0-universal-release.apk
 
 | 日期 | 改动内容 | 涉及文件 | 变更原因 |
 | :--- | :--- | :--- | :--- |
+| 2026-12-09 | **v1.6.2 更名为「甜帮帮」+ 合入第二轮后端全量加固发布**：1) 全局面向用户应用名统一更名为「甜帮帮」（涵盖安卓桌面名、PWA 清单、网页标题、引导与指南、后台保活指引、AI 主厨/专家提示词与备份标识），保留原包名与存储键确保无损覆盖升级，备份导入向下兼容「轻焙 BakeLite」「甜圈圈」「甜帮帮」；2) 合入 ChatGPT 第二轮全量后端修复与 46 项单测；3) 升级至 `versionCode=11 / v1.6.2` 签发 `TianBangBang-v1.6.2-universal-release.apk`，推送安装到手机并同步更新 GitHub | `android/app/src/main/res/values/strings.xml`, `android/app/build.gradle`, `capacitor.config.ts`, `index.html`, `public/manifest.webmanifest`, `README.md`, `src/components/GuideSheet.tsx`, `src/components/OnboardingModal.tsx`, `src/components/OvenProfileView.tsx`, `src/utils/aiRecipeService.ts`, `src/utils/storage.ts`, `src/utils/__tests__/storage.test.ts`, `PROJECT_REPORT.md` | 按用户指令将应用名更新为「甜帮帮」，并将第二轮后端加固一并发布至手机与 GitHub |
+| 2026-12-09 | **ChatGPT (`gpt-6.2-sol`) 第二轮全量后端深度审查与修复**：编写脱敏任务书 `CHATGPT_BACKEND_REVIEW_V2.md` 并分两批调度 ChatGPT 审查修复 8 个后端工具文件：1) `aiRecipeService.ts` 增加超长 `b64_json` 解码 OOM 防护、重写防括号/围栏误切的 JSON 提取器、缺损配方显式报错、`diagnoseBakingWithDeepSeek` 补齐 `AbortSignal` 取消与定时器零泄漏；2) `imageUtils.ts` 支持 `AbortSignal` 取消立即清理 `URL.revokeObjectURL`、MIME 白名单与像素/宽高比/DataURL 体积上限保护；3) `storage.ts` 修复无内置生图 URL 时孤立凭据注入边界、强化新旧品牌备份兼容与非法封面清洗；4) `bakingMath.ts` 限制自定义模具倍率 `[0.15, 5]` 与修正步骤温控独立夹紧；5) `ragEngine.ts`/`recipeSearch.ts` 增加 2048 字长度护栏与 NFKC 全角规范化；6) `kitchenDevice.ts` 修复切后台 WakeLock 竞态泄漏、`logger.ts` 脱敏防泄露与配额折半收缩；单测扩充至 6 文件 45/45 全部通过，`tsc -b && vite build` 零报错 | `CHATGPT_BACKEND_REVIEW_V2.md`, `src/utils/aiRecipeService.ts`, `src/utils/imageUtils.ts`, `src/utils/storage.ts`, `src/utils/bakingMath.ts`, `src/utils/ragEngine.ts`, `src/utils/recipeSearch.ts`, `src/utils/kitchenDevice.ts`, `src/utils/logger.ts`, `src/utils/__tests__/aiRecipeService.test.ts`, `src/utils/__tests__/storage.test.ts`, `src/utils/__tests__/batchB.test.ts`, `PROJECT_REPORT.md` | 深度排查并修复 `v1.5.1`–`v1.6.1` 新增改动与全后端在取消信号、内存安全、配额与并发边界上的潜在缺陷 |
 | 2026-12-09 | **v1.6.1 修复主厨暖暖安卓输入法发送拦截 BUG**：1) 移除 `AiRecipeCreatorSheet` 发送按钮空态 `disabled={!canSend}` 锁死逻辑（仅在请求进行中禁用），恢复安卓中文输入法 `onChange` + 去重 `onInput` + `onCompositionEnd` 同步，并在点击发送/回车时实时读取 `textareaRef.current.value` 并自动收起软键盘，彻底解决真机手动输入任意甜品名点不动发送键、只有预设词可发送的问题；2) 顺手将配方搜索空态入口文案统一为「让主厨暖暖帮你写教程」；升级至 `versionCode=10 / v1.6.1` 重新打包安装并同步 GitHub | `src/components/AiRecipeCreatorSheet.tsx`, `src/components/RecipeListView.tsx`, `android/app/build.gradle`, `PROJECT_REPORT.md` | 修复安卓真机中文输入法组合态下主厨暖暖发送按钮灰死不可点的交互 BUG |
 | 2026-12-09 | **v1.6.0 品牌升级为「甜圈圈」+ 全套定制焦糖奶油桌面图标**：1) 全局面向用户名称正式更名为「甜圈圈」（保留原包名与本地存储键，保证覆盖安装无损继承用户记录）；2) 采用 `gpt-image-2.6-sunburst` 生成的风格 1（焦糖奶油裱花一笔连圆「甜」字）生成全套 5 级 DPI Android 自适应桌面图标（含安全区留白防切边、`#FEF4E2` 暖奶油底色）、圆形/传统图标、11 张横竖屏暖奶油启动屏及 PWA 图标；3) 升级至 `versionCode=9 / v1.6.0` 编译验签通用 APK，推送手机并同步更新 GitHub 仓库 | `android/app/src/main/res/mipmap-*/*`, `android/app/src/main/res/drawable*/splash.png`, `android/app/src/main/res/values/ic_launcher_background.xml`, `android/app/src/main/res/values/strings.xml`, `android/app/build.gradle`, `capacitor.config.ts`, `index.html`, `public/manifest.webmanifest`, `public/icon-*.png`, `src/components/OnboardingModal.tsx`, `src/components/GuideSheet.tsx`, `src/components/OvenProfileView.tsx`, `src/utils/storage.ts`, `src/utils/aiRecipeService.ts`, `README.md`, `PROJECT_REPORT.md` | 按用户选定的品牌名「甜圈圈」与风格 1 焦糖奶油图标完成品牌换装并交付手机与 GitHub |
 | 2026-12-09 | **v1.5.2 修复成品实拍图展示与 AI 高清生图压缩**：1) 修复 `RecipeCover.tsx` 初次挂载 `useEffect` 重置 `loaded=false` 导致所有本地 `.webp` / Base64 实拍封面被 `opacity-0` 隐藏而露出底层抽象 SVG 的回归 BUG，改为本地成品图直接不透明渲染；2) 放宽 `aiRecipeService.ts` 生图超时至 30s，并将大尺寸真实生图通过 `compressImageBlobToDataUrl` 自动压为 720px 高清 JPEG 持久化，不再被 262KB 限额误拦，同时完善断网实拍封面匹配规则；重打 `v1.5.2` 签名 APK 并覆盖推送至手机与 GitHub | `src/components/RecipeCover.tsx`, `src/utils/imageUtils.ts`, `src/utils/aiRecipeService.ts`, `android/app/build.gradle`, `PROJECT_REPORT.md` | 解决真机首页配方卡片展示抽象矢量图而非真实甜品成品图的问题 |

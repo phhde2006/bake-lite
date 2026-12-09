@@ -1,12 +1,20 @@
 const MAX_FILE_BYTES = 32 * 1024 * 1024;
 const MAX_SOURCE_PIXELS = 48_000_000;
+const MAX_SOURCE_EDGE = 32768;
+export const MAX_IMAGE_DATA_URL_LENGTH = 1_000_000;
 
 /** 等比例缩小图片 Blob/File，并以轻量 JPEG DataURL 存入本地。 */
 export function compressImageBlobToDataUrl(
   blob: Blob,
   maxEdge = 840,
-  quality = 0.78
+  quality = 0.78,
+  signal?: AbortSignal
 ): Promise<string> {
+  const abortError = () => signal?.reason ?? new DOMException('已取消图片压缩', 'AbortError');
+  if (signal?.aborted) return Promise.reject(abortError());
+  if (blob.type && !/^image\/(jpeg|png|webp|gif|avif|bmp|x-icon|vnd\.microsoft\.icon|heic|heif)$/i.test(blob.type)) {
+    return Promise.reject(new Error('图片格式不受支持，请换一张重试'));
+  }
   if (!blob.size) return Promise.reject(new Error('图片内容为空'));
   if (blob.size > MAX_FILE_BYTES) return Promise.reject(new Error('图片文件超过 32 MB，请先缩小后重试'));
   if (typeof window === 'undefined' || typeof Image === 'undefined' || typeof document === 'undefined') {
@@ -22,7 +30,9 @@ export function compressImageBlobToDataUrl(
       cleanup();
       reject(new Error('图片读取超时，请缩小图片后重试'));
     }, 15000);
+    const onAbort = () => { cleanup(); reject(abortError()); };
     const cleanup = () => {
+      signal?.removeEventListener('abort', onAbort);
       window.clearTimeout(timeout);
       img.onload = img.onerror = null;
       img.removeAttribute('src');
@@ -38,7 +48,7 @@ export function compressImageBlobToDataUrl(
       try {
         const { naturalWidth: width, naturalHeight: height } = img;
         if (!width || !height) throw new Error('图片尺寸无效');
-        if (width * height > MAX_SOURCE_PIXELS) throw new Error('图片像素过大，请先缩小后重试');
+        if (Math.max(width, height) > MAX_SOURCE_EDGE || Math.max(width, height) / Math.min(width, height) > 100 || width * height > MAX_SOURCE_PIXELS) throw new Error('图片像素过大，请先缩小后重试');
         const scale = Math.min(1, edge / Math.max(width, height));
         canvas = document.createElement('canvas');
         canvas.width = Math.max(1, Math.round(width * scale));
@@ -48,7 +58,11 @@ export function compressImageBlobToDataUrl(
         ctx.fillStyle = '#FBF6EE';
         ctx.fillRect(0, 0, canvas.width, canvas.height);
         ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-        const output = canvas.toDataURL('image/jpeg', jpegQuality);
+        let output = canvas.toDataURL('image/jpeg', jpegQuality);
+        if (output.length > MAX_IMAGE_DATA_URL_LENGTH) {
+          output = canvas.toDataURL('image/jpeg', Math.min(jpegQuality, 0.6));
+        }
+        if (output.length > MAX_IMAGE_DATA_URL_LENGTH) throw new Error('压缩后图片仍过大，请先缩小后重试');
         if (!output.startsWith('data:image/jpeg;base64,') || output.length <= 23) {
           throw new Error('图片编码失败，请重试');
         }
@@ -61,7 +75,9 @@ export function compressImageBlobToDataUrl(
       }
     };
     try {
-      img.src = source;
+      signal?.addEventListener('abort', onAbort, { once: true });
+      if (signal?.aborted) onAbort();
+      else img.src = source;
     } catch (error) {
       cleanup();
       reject(error);

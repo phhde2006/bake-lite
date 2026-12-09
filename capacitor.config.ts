@@ -2,7 +2,7 @@ import type { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
   appId: 'com.bakelite.kitchen',
-  appName: '甜圈圈',
+  appName: '甜帮帮',
   webDir: 'dist',
   android: {
     backgroundColor: '#FBF6EE',

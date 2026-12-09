@@ -23,13 +23,13 @@ const webChimeCleanups = new Set<() => void>();
 let activeUtterance: SpeechSynthesisUtterance | null = null;
 
 function disposePageAudio(): void {
-  stopWebAlarm();
+  stopKitchenAlarmSound();
   const ctx = sharedAudioCtx;
   sharedAudioCtx = null;
   if (ctx && ctx.state !== 'closed') void ctx.close().catch(() => {});
   if (activeUtterance) {
     activeUtterance = null;
-    window.speechSynthesis.cancel();
+    try { window.speechSynthesis.cancel(); } catch { /* unavailable */ }
   }
 }
 
@@ -98,7 +98,7 @@ export async function requestScreenWakeLock(): Promise<boolean> {
 
     const generation = wakeLockGeneration;
     pendingWakeLock = navigator.wakeLock.request('screen').then(async (lock) => {
-      if (generation !== wakeLockGeneration) {
+      if (generation !== wakeLockGeneration || document.visibilityState !== 'visible') {
         if (!lock.released) await lock.release();
         return false;
       }
@@ -108,21 +108,29 @@ export async function requestScreenWakeLock(): Promise<boolean> {
         if (activeWakeLock === lock) activeWakeLock = null;
       }, { once: true });
       return true;
-    }).catch((err) => {
-      logger.warn('WakeLock', '申请屏幕常亮未获允许', String(err));
+    }).catch(() => {
+      logger.warn('WakeLock', '申请屏幕常亮未获允许');
       return false;
     }).finally(() => {
       if (generation === wakeLockGeneration) pendingWakeLock = null;
     });
     return pendingWakeLock;
-  } catch (err) {
-    logger.warn('WakeLock', '申请屏幕常亮未获允许', String(err));
+  } catch {
+    logger.warn('WakeLock', '申请屏幕常亮未获允许');
     return false;
   }
 }
 
 function restoreScreenWakeLock(): void {
-  if (document.visibilityState === 'visible') void requestScreenWakeLock();
+  if (document.visibilityState === 'visible') {
+    void requestScreenWakeLock();
+    return;
+  }
+  wakeLockGeneration += 1;
+  pendingWakeLock = null;
+  const lock = activeWakeLock;
+  activeWakeLock = null;
+  if (lock && !lock.released) void lock.release().catch(() => {});
 }
 
 export async function releaseScreenWakeLock(): Promise<void> {
@@ -179,6 +187,7 @@ function playSingleWebChime(): void {
     const ctx = getKitchenAudioContext();
     if (!ctx) return;
     if (ctx.state !== 'running') void ctx.resume().catch(() => {});
+    for (const dispose of webChimeCleanups) dispose();
     const notes = [880, 1174.66, 880, 1318.51];
     notes.forEach((freq, idx) => {
       const osc = ctx.createOscillator();
@@ -224,10 +233,11 @@ export function playKitchenAlarmSound(label = '厨房计时器'): void {
   try {
     stopKitchenAlarmSound();
     const nativeBridge = getNativeBridge();
+    if (typeof window !== 'undefined') window.addEventListener('pagehide', disposePageAudio, { once: true });
     if (nativeBridge?.triggerKitchenAlarm) {
       try {
         nativeBridge.triggerKitchenAlarm(label);
-        logger.info('Alarm', `已触发安卓原生闹钟响铃与震动：${label}`);
+        logger.info('Alarm', `已触发安卓原生闹钟响铃与震动`);
         return;
       } catch {
         // 原生桥异常时退回 Web 铃声
@@ -235,7 +245,6 @@ export function playKitchenAlarmSound(label = '厨房计时器'): void {
     }
 
     if (typeof window === 'undefined') return;
-    window.addEventListener('pagehide', disposePageAudio, { once: true });
     vibrate([380, 160, 380, 160, 520]);
     playSingleWebChime();
     let repeatCount = 0;
@@ -248,9 +257,9 @@ export function playKitchenAlarmSound(label = '厨房计时器'): void {
       vibrate([320, 140, 320]);
       playSingleWebChime();
     }, 1800);
-    logger.info('Alarm', `已触发 Web 计时器到期响铃与震动：${label}`);
-  } catch (err) {
-    logger.warn('Alarm', '音频播放受浏览器自动播放策略限制', String(err));
+    logger.info('Alarm', `已触发 Web 计时器到期响铃与震动`);
+  } catch {
+    logger.warn('Alarm', '音频播放受浏览器自动播放策略限制');
   }
 }
 
@@ -335,6 +344,7 @@ export function createVoiceListener(
     const current = recognition;
     recognition = null;
     window.removeEventListener('pagehide', onPageHide);
+    document.removeEventListener('visibilitychange', onVisibilityChange);
     if (restartTimer !== null) {
       window.clearTimeout(restartTimer);
       restartTimer = null;
@@ -351,9 +361,12 @@ export function createVoiceListener(
   };
 
   const onPageHide = () => stop();
+  const onVisibilityChange = () => {
+    if (document.visibilityState === 'hidden') stop();
+  };
   const startError = '语音监听启动受限，可点击快捷口令或使用音量键';
   const start = () => {
-    if (recognition) return;
+    if (recognition || document.visibilityState === 'hidden') return;
     try {
       const current = new SR();
       recognition = current;
@@ -367,7 +380,7 @@ export function createVoiceListener(
           const transcript = event.results[idx]?.[0]?.transcript ?? '';
           const cmd = parseVoiceTranscript(transcript);
           if (cmd) {
-            logger.info('Voice', `识别语音口令：${transcript} -> ${cmd}`);
+            logger.info('Voice', `识别语音口令：${cmd}`);
             onCommand(cmd, transcript);
           }
         }
@@ -394,6 +407,7 @@ export function createVoiceListener(
       };
 
       window.addEventListener('pagehide', onPageHide);
+      document.addEventListener('visibilitychange', onVisibilityChange);
       current.start();
       onStatusChange?.(true, '麦克风监听中：“下一步 / 开始计时 / 看状态”');
     } catch {

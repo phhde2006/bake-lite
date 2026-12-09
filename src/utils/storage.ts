@@ -2,6 +2,7 @@ import type { AiServiceConfig, AppPersistedState, OvenProfile, RecipeTweakRecord
 import { RECIPES } from '../data/recipes';
 import { BUILTIN_MOLD_IDS } from './bakingMath';
 import { logger } from './logger';
+import { MAX_IMAGE_DATA_URL_LENGTH } from './imageUtils';
 
 export const STORAGE_KEY = 'bakelite_app_state_v2';
 export const CURRENT_SCHEMA_VERSION = 3;
@@ -29,17 +30,19 @@ export const DEFAULT_ZHIPU_BASE_URL = 'https://open.bigmodel.cn/api/paas/v4/chat
 export const DEFAULT_ZHIPU_MODEL = 'glm-5.3-flash';
 export const DEFAULT_ZHIPU_FREE_MODELS = ['glm-4-flash-250414', 'glm-4-flash'] as const;
 export const DEFAULT_IMAGE_BASE_URL = (import.meta.env.VITE_BAKELITE_IMAGE_BASE_URL || '').trim();
-export const DEFAULT_IMAGE_MODEL = (import.meta.env.VITE_BAKELITE_IMAGE_MODEL || 'gpt-image-2.6-flare').trim();
+export const DEFAULT_IMAGE_MODEL = (import.meta.env.VITE_BAKELITE_IMAGE_MODEL || '').trim() || 'gpt-image-2.6-flare';
 
 export function createDefaultAiConfig(): AiServiceConfig {
+  const imageBaseUrl = (import.meta.env.VITE_BAKELITE_IMAGE_BASE_URL || '').trim();
+  const imageModel = (import.meta.env.VITE_BAKELITE_IMAGE_MODEL || '').trim() || 'gpt-image-2.6-flare';
   return {
     baseUrl: DEFAULT_ZHIPU_BASE_URL,
     apiKey: (import.meta.env.VITE_BAKELITE_ZHIPU_KEY || '').trim(),
     model: DEFAULT_ZHIPU_MODEL,
     enableWebSearch: true,
-    imageBaseUrl: DEFAULT_IMAGE_BASE_URL,
-    imageApiKey: (import.meta.env.VITE_BAKELITE_IMAGE_KEY || '').trim(),
-    imageModel: DEFAULT_IMAGE_MODEL
+    imageBaseUrl,
+    imageApiKey: imageBaseUrl ? (import.meta.env.VITE_BAKELITE_IMAGE_KEY || '').trim() : '',
+    imageModel
   };
 }
 
@@ -58,7 +61,7 @@ export function mergeAiConfigWithDefaults(saved?: Partial<AiServiceConfig> | nul
   const imageBaseUrl = str(saved.imageBaseUrl).trim();
   const model = str(saved.model).trim();
   const builtin = !baseUrl || baseUrl === defaults.baseUrl;
-  const builtinImage = !imageBaseUrl || imageBaseUrl === defaults.imageBaseUrl;
+  const builtinImage = !!defaults.imageBaseUrl && (!imageBaseUrl || imageBaseUrl === defaults.imageBaseUrl);
   return {
     baseUrl: baseUrl || defaults.baseUrl,
     apiKey: apiKey || (builtin ? defaults.apiKey : ''),
@@ -101,6 +104,27 @@ const strings = (value: unknown): string[] => Array.isArray(value)
 const tags = ['完美定版', '略甜', '烤色偏深', '内部偏湿', '略干偏硬', '翻车复盘'] as const;
 const isTag = (value: unknown): value is typeof tags[number] => tags.some(tag => tag === value);
 
+function isImageDataUrl(value: string): boolean {
+  if (value.length > MAX_IMAGE_DATA_URL_LENGTH ||
+      !/^data:image\/(jpeg|png|webp|gif|avif|bmp|x-icon|vnd\.microsoft\.icon);base64,[a-z0-9+/]+={0,2}$/i.test(value)) return false;
+  const length = value.length - value.indexOf(',') - 1;
+  return value.endsWith('=') ? length % 4 === 0 : length % 4 !== 1;
+}
+
+function normalizeCoverImage(value: unknown): string | undefined {
+  const cover = str(value);
+  if (isImageDataUrl(cover)) return cover;
+  if (cover.length > 4096) return undefined;
+  if (/^\/recipes\/[a-z0-9_-]+\.(?:webp|jpe?g|png|gif|avif)$/i.test(cover)) return cover;
+  if (/^https:\/\//i.test(cover)) {
+    try {
+      const url = new URL(cover);
+      if (url.hostname && !url.username && !url.password) return cover;
+    } catch { /* 非法 URL 使用默认封面 */ }
+  }
+  return undefined;
+}
+
 function normalizeState(data: Record<string, unknown>, oven: Record<string, unknown>): AppPersistedState {
   const defaults = createDefaultOvenProfile();
   const prefs = record(oven.prefs);
@@ -141,12 +165,12 @@ function normalizeState(data: Record<string, unknown>, oven: Record<string, unkn
         termInline: record(step.termInline) && typeof record(step.termInline)?.text === 'string' &&
           typeof record(step.termInline)?.key === 'string' ? step.termInline : undefined };
     });
-    if (!id.trim() || recipes.has(id) || !str(r.name).trim() || !ingredients.length || !steps.length) continue;
+    if (!id.trim() || recipes.has(id) || Object.hasOwn(Object.prototype, id) || !str(r.name).trim() || !ingredients.length || !steps.length) continue;
     const baseMoldId = moldIds.has(str(r.baseMoldId)) ? str(r.baseMoldId) : 'round_6';
     const recipe = { ...r, id, name: str(r.name), subtitle: str(r.subtitle), sourceNote: str(r.sourceNote) || undefined,
       category: ['蛋糕','芝士','饼干','泡芙塔派','布丁慕斯','面包司康','免烤箱'].includes(str(r.category)) ? r.category : '蛋糕',
       difficulty: r.difficulty === 2 || r.difficulty === 3 ? r.difficulty : 1, totalMinutes: pos(r.totalMinutes) ? r.totalMinutes : 45,
-      coverImage: str(r.coverImage) || undefined, noOven: bool(r.noOven), isAiGenerated: bool(r.isAiGenerated),
+      coverImage: normalizeCoverImage(r.coverImage), noOven: bool(r.noOven), isAiGenerated: bool(r.isAiGenerated),
       coverKey: ['chiffon','basque','cookie','pudding','tiramisu'].includes(str(r.coverKey)) ? r.coverKey : 'chiffon',
       tools: strings(r.tools), baseMoldId, supportedMoldIds: [...new Set([baseMoldId, ...strings(r.supportedMoldIds).filter(key => moldIds.has(key))])],
       ingredients: ingredients.map(i => { const fields = i as Record<string, unknown>; return { ...i,
@@ -178,7 +202,7 @@ function normalizeState(data: Record<string, unknown>, oven: Record<string, unkn
   const works: AppPersistedState['works'] = rows(data.works).flatMap(work => {
     const id = str(work.id);
     const photoDataUrl = str(work.photoDataUrl);
-    if (!id.trim() || workIds.has(id) || !str(work.title).trim() || !/^data:image\/(jpeg|png|webp|gif|avif|bmp|x-icon|vnd\.microsoft\.icon);base64,[a-z0-9+/]+={0,2}$/i.test(photoDataUrl)) return [];
+    if (!id.trim() || workIds.has(id) || !str(work.title).trim() || !isImageDataUrl(photoDataUrl)) return [];
     workIds.add(id);
     return [{ id, title: str(work.title), photoDataUrl, createdAt: str(work.createdAt), note: str(work.note),
       rating: Math.min(5, Math.max(1, Math.round(num(work.rating, 3)))) as 1 | 2 | 3 | 4 | 5,
@@ -246,7 +270,7 @@ export function exportBackupJson(state: AppPersistedState): string {
   };
   return JSON.stringify(
     {
-      app: '甜圈圈',
+      app: '甜帮帮',
       schemaVersion: CURRENT_SCHEMA_VERSION,
       exportedAt: new Date().toISOString(),
       data: sanitized
@@ -266,6 +290,6 @@ export function parseBackupJson(
     if (!data || !oven) return { ok: false, error: '备份文件格式不正确，缺少有效的烤箱档案字段' };
     return { ok: true, state: normalizeState({ ...data, onboardingDone: true }, oven) };
   } catch {
-    return { ok: false, error: 'JSON 解析失败，请确认选择的是甜圈圈导出的备份文件' };
+    return { ok: false, error: 'JSON 解析失败，请确认选择的是甜帮帮导出的备份文件' };
   }
 }

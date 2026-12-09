@@ -40,6 +40,8 @@ const BAKING_SYNONYMS: Record<string, string[]> = {
   反砂: ['焦糖', '熬糖', '糖浆温度']
 };
 
+const MAX_QUERY_LENGTH = 2048;
+
 export interface RagSearchHit {
   chunk: RagChunk;
   score: number;
@@ -92,7 +94,7 @@ export function tokenizeBakingText(text: string): string[] {
  * 烘焙领域同义词查询扩展
  */
 export function expandBakingQuery(query: string): string[] {
-  const q = query.normalize('NFKC').toLowerCase().trim();
+  const q = query.slice(0, MAX_QUERY_LENGTH).normalize('NFKC').toLowerCase().trim();
   const extra = new Set<string>();
   const asciiWords = new Set(q.match(/[a-z]+/g) ?? []);
 
@@ -149,7 +151,7 @@ export function queryLocalBakingRag(
   const requestedTopK = options?.topK;
   const topK = typeof requestedTopK === 'number' && Number.isFinite(requestedTopK)
     ? Math.max(0, Math.floor(requestedTopK)) : 4;
-  const cleanQuery = query.trim();
+  const cleanQuery = query.trimStart().slice(0, MAX_QUERY_LENGTH).trimEnd();
 
   const pool =
     options?.category && options.category !== '全部'
@@ -173,6 +175,7 @@ export function queryLocalBakingRag(
   }
 
   const rawTokens = tokenizeBakingText(cleanQuery);
+  const rawTokenSet = new Set(rawTokens);
   const expanded = expandBakingQuery(cleanQuery);
   const expandedTokens = tokenizeBakingText(expanded.join(' '));
   const queryLower = cleanQuery.normalize('NFKC').toLowerCase();
@@ -215,7 +218,7 @@ export function queryLocalBakingRag(
 
     // 3. 同义词扩展柔和补充打分
     for (const tok of expandedTokens) {
-      if (rawTokens.includes(tok)) continue;
+      if (rawTokenSet.has(tok)) continue;
       let tf = 0;
       if (idx.title.has(tok)) tf += 1.4;
       if (idx.keywords.has(tok)) tf += 1.2;
@@ -283,8 +286,9 @@ export interface DeepSeekRagContext {
  * 让 DeepSeek 在需要时自动遵循轻焙本地智库的精准配比、温控与防翻车铁律。
  */
 export function buildRagContextForDeepSeek(query: string, topK = 3): DeepSeekRagContext {
-  if (!tokenizeBakingText(query).length) return { contextText: '', usedTitles: [], relatedRecipeIds: [] };
-  const res = queryLocalBakingRag(query, { topK });
+  const boundedQuery = query.trimStart().slice(0, MAX_QUERY_LENGTH);
+  if (!tokenizeBakingText(boundedQuery).length) return { contextText: '', usedTitles: [], relatedRecipeIds: [] };
+  const res = queryLocalBakingRag(boundedQuery, { topK });
   if (res.hits.length === 0) {
     return { contextText: '', usedTitles: [], relatedRecipeIds: [] };
   }

@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { createDefaultAiConfig, createInitialState, exportBackupJson, parseBackupJson } from '../storage';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { createDefaultAiConfig, createInitialState, exportBackupJson, mergeAiConfigWithDefaults, parseBackupJson, saveAppState } from '../storage';
 import { parseVoiceTranscript } from '../kitchenDevice';
 
 describe('storage 本地备份、空净初始态与语音口令解析', () => {
@@ -105,5 +105,34 @@ describe('storage 本地备份、空净初始态与语音口令解析', () => {
     expect(parseVoiceTranscript('打开配料总表')).toBe('ingredients');
     expect(parseVoiceTranscript('知道了关闭提醒')).toBe('dismiss');
     expect(parseVoiceTranscript('今天天气不错')).toBeNull();
+  });
+});
+
+
+describe('导入兼容与存储异常', () => {
+  afterEach(() => { vi.unstubAllGlobals(); vi.unstubAllEnvs(); });
+
+  it.each(['轻焙 BakeLite', '甜圈圈', '甜帮帮'])('兼容 %s，保留合法封面和配方，丢弃非法图片及无效微调', app => {
+    const recipe = { name: '测试甜品', ingredients: [{ id: 'milk', name: '牛奶', amount: 100 }], steps: [{ instruction: '拌匀' }] };
+    const covers = ['/recipes/chiffon.webp', 'data:image/png;base64,YWJj', 'data:image/png;base64,A', 'javascript:void(0)', 'data:image/png;base64,' + 'A'.repeat(1_000_000)];
+    const parsed = parseBackupJson(JSON.stringify({ app, data: { oven: {}, customRecipes: covers.map((coverImage, i) => ({ ...recipe, id: 'custom_' + i, coverImage })), tweaks: { custom_0: { logs: [null, { id: 'bad', statusTag: '未知' }] } } } }));
+    expect(parsed.ok && parsed.state.customRecipes.map(r => r.coverImage)).toEqual([covers[0], covers[1], undefined, undefined, undefined]);
+    expect(parsed.ok && parsed.state.tweaks).toEqual({});
+  });
+
+  it('无内置生图 URL 时，不注入孤立的默认凭据，保留自定义配置', () => {
+    vi.stubEnv('VITE_BAKELITE_IMAGE_BASE_URL', '');
+    vi.stubEnv('VITE_BAKELITE_IMAGE_KEY', 'test-image-credential');
+    expect(mergeAiConfigWithDefaults({ imageBaseUrl: ' ' })).toMatchObject({ imageBaseUrl: '', imageApiKey: '' });
+    expect(mergeAiConfigWithDefaults({ imageBaseUrl: 'https://example.test', imageApiKey: 'custom-test-key' })).toMatchObject({
+      imageBaseUrl: 'https://example.test', imageApiKey: 'custom-test-key'
+    });
+  });
+
+  it.each([['QuotaExceededError', 'quota'], ['SecurityError', 'unavailable']])('将 %s 转成安全返回值', (name, reason) => {
+    vi.stubGlobal('localStorage', { setItem: () => { throw new DOMException('private detail', name); } });
+    const result = saveAppState(createInitialState());
+    expect(result).toMatchObject({ ok: false, reason });
+    expect(JSON.stringify(result)).not.toContain('private detail');
   });
 });

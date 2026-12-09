@@ -99,7 +99,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({ open, onFinish
           ) : (
             <span className="text-sm font-extrabold flex items-center gap-1.5 text-bake-primary-deep">
               <PenLine className="w-4 h-4" aria-hidden="true" />
-              <span>欢迎来到甜圈圈</span>
+              <span>欢迎来到甜帮帮</span>
             </span>
           )}
           <button

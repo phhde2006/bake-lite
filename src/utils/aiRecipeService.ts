@@ -111,15 +111,26 @@ function pickFallbackCover(category: RecipeCategory, name: string): {
 }
 
 export function extractJsonObject(raw: string): Record<string, unknown> {
-  const trimmed = raw.trim();
-  const fenced = trimmed.match(/```(?:json)?\s*([\s\S]*?)```/i);
-  const candidate = fenced ? fenced[1].trim() : trimmed;
-  const start = candidate.indexOf('{');
-  const end = candidate.lastIndexOf('}');
-  if (start === -1 || end === -1 || end <= start) {
-    throw new Error('模型返回内容未包含有效 JSON 结构');
+  let start = -1;
+  let depth = 0;
+  let quoted = false;
+  let escaped = false;
+  for (let i = 0; i < raw.length; i++) {
+    const ch = raw[i];
+    if (depth === 0) {
+      if (ch === '{') { start = i; depth = 1; }
+    } else if (quoted) {
+      if (escaped) escaped = false;
+      else if (ch === '\\') escaped = true;
+      else if (ch === '"') quoted = false;
+    } else if (ch === '"') quoted = true;
+    else if (ch === '{') depth++;
+    else if (ch === '}' && --depth === 0) {
+      try { return JSON.parse(raw.slice(start, i + 1)) as Record<string, unknown>; }
+      catch { /* 跳过无效片段，继续寻找完整 JSON 对象 */ }
+    }
   }
-  return JSON.parse(candidate.slice(start, end + 1)) as Record<string, unknown>;
+  throw new Error('模型返回内容未包含有效 JSON 结构');
 }
 
 /**
@@ -315,7 +326,7 @@ export function normalizeAndAuditAiRecipe(
     coverImage: fallback.coverImage,
     coverKey: fallback.coverKey,
     isAiGenerated: true,
-    sourceNote: 'AI 主厨结合本地智库生成 · 已通过甜圈圈校验',
+    sourceNote: 'AI 主厨结合本地智库生成 · 已通过甜帮帮校验',
     ingredients,
     steps
   };
@@ -329,6 +340,7 @@ export function normalizeAndAuditAiRecipe(
 export const CHAT_TIMEOUT_MS = 25000;
 export const COVER_TIMEOUT_MS = 30000;
 const MAX_COVER_DOWNLOAD_BYTES = 10 * 1024 * 1024;
+const MAX_COVER_BASE64_LENGTH = 4 * Math.ceil(MAX_COVER_DOWNLOAD_BYTES / 3);
 
 class AiTimeoutError extends Error {}
 export class AiAbortError extends Error {
@@ -351,7 +363,6 @@ async function withRequestTimeout<T>(
   let onExternalAbort: (() => void) | undefined;
   try {
     return await Promise.race([
-      run(controller.signal),
       new Promise<never>((_, reject) => {
         timer = setTimeout(() => {
           reject(new AiTimeoutError('AI 请求超时，请稍后重试'));
@@ -363,7 +374,12 @@ async function withRequestTimeout<T>(
             controller.abort();
           };
           externalSignal.addEventListener('abort', onExternalAbort, { once: true });
+          if (externalSignal.aborted) onExternalAbort();
         }
+      }),
+      Promise.resolve().then(() => {
+        if (controller.signal.aborted) throw new AiAbortError();
+        return run(controller.signal);
       })
     ]);
   } finally {
@@ -378,11 +394,33 @@ async function requestJson(
   url: string,
   init: RequestInit,
   timeout: number,
-  externalSignal?: AbortSignal
+  externalSignal?: AbortSignal,
+  maxBytes?: number
 ) {
   return withRequestTimeout(timeout, async signal => {
     const response = await fetch(url, { ...init, signal, redirect: 'error' });
-    const text = await response.text();
+    let text: string;
+    if (maxBytes !== undefined && response.body) {
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+      let size = 0;
+      text = '';
+      try {
+        while (true) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          size += value.byteLength;
+          if (size > maxBytes) {
+            void reader.cancel().catch(() => {});
+            throw new Error('AI 接口响应过大');
+          }
+          text += decoder.decode(value, { stream: true });
+        }
+        text += decoder.decode();
+      } finally {
+        reader.releaseLock();
+      }
+    } else text = await response.text();
     let data = null;
     try { data = JSON.parse(text); } catch { /* 非 JSON 也可能带有错误码 */ }
     return { status: response.status, ok: response.ok, data, text };
@@ -413,24 +451,26 @@ async function tryGenerateCoverImage(
         size: '1536x1024',
         n: 1
       })
-    }, COVER_TIMEOUT_MS, externalSignal);
+    }, COVER_TIMEOUT_MS, externalSignal, MAX_COVER_BASE64_LENGTH + 64 * 1024);
+    if (externalSignal?.aborted) throw new AiAbortError();
     if (!resp.ok || resp.data?.error) return null;
     const data = resp.data as {
       data?: Array<{ url?: string; b64_json?: string }>;
     };
     const first = data?.data?.[0];
-    if (typeof first?.b64_json === 'string' && first.b64_json.length > 0 && /^[A-Za-z0-9+/]+={0,2}$/.test(first.b64_json)) {
-      if (first.b64_json.length <= 350000) {
-        return `data:image/png;base64,${first.b64_json}`;
-      }
-      // 超过轻量阈值的高清生图在浏览器端压缩成 720px JPEG DataURL，兼顾成品实拍质感与本地存储空间
-      try {
-        const raw = atob(first.b64_json);
+    const encoded = first?.b64_json;
+    if (typeof encoded === 'string' && encoded.length > 0 && encoded.length <= MAX_COVER_BASE64_LENGTH &&
+        /^[A-Za-z0-9+/]+={0,2}$/.test(encoded)) {
+      let raw: string | undefined;
+      try { raw = atob(encoded); } catch { /* 仍可尝试同一响应中的图片 URL */ }
+      if (raw && raw.length <= MAX_COVER_DOWNLOAD_BYTES && raw.startsWith('\x89PNG\r\n\x1a\n')) {
+        const remaining = deadline - Date.now();
+        if (remaining <= 0) return null;
+        if (encoded.length <= 350000) return `data:image/png;base64,${encoded}`;
         const bytes = new Uint8Array(raw.length);
         for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
-        return await compressImageBlobToDataUrl(new Blob([bytes], { type: 'image/png' }), 720, 0.82);
-      } catch {
-        return null;
+        return await withRequestTimeout(remaining, signal =>
+          compressImageBlobToDataUrl(new Blob([bytes], { type: 'image/png' }), 720, 0.82, signal), externalSignal);
       }
     }
     if (typeof first?.url === 'string' && first.url.length <= 4096 && /^https:\/\//i.test(first.url)) {
@@ -461,7 +501,7 @@ async function tryGenerateCoverImage(
         // 体积较大时走本地 Canvas 压缩成 720px 高清 JPEG，避免拦截真实成品生图
         if (size > 240000) {
           try {
-            return await compressImageBlobToDataUrl(new Blob([bytes], { type: mime }), 720, 0.82);
+            return await compressImageBlobToDataUrl(new Blob([bytes], { type: mime }), 720, 0.82, signal);
           } catch {
             return null;
           }
@@ -505,6 +545,7 @@ export const ZHIPU_FREE_FALLBACK_MODELS = ['glm-4-flash-250414', 'glm-4-flash'] 
  */
 export function isZhipuQuotaOrLimitError(status: number, errText: string): boolean {
   if (status === 429 || status === 402 || status === 503) return true;
+  if (status === 401 || status === 403) return false;
   const lower = errText.toLowerCase();
   // 智谱常见额度/并发/资源包/模型不可用错误码：1113(余额不足/无资源包), 1302/1303/1305(并发/流控), 1211(模型不可用)
   if (/\b(1113|1302|1303|1305|1211|1112)\b/.test(errText)) return true;
@@ -610,12 +651,14 @@ async function callDeepSeekCompletion(
       }, CHAT_TIMEOUT_MS, options?.signal);
     };
 
+    const isAuthError = (res: Awaited<ReturnType<typeof requestJson>>) =>
+      res.status === 401 || res.status === 403 || ['1001', '1002'].includes(String(res.data?.error?.code ?? ''));
     let usedWebSearch = Boolean(config.enableWebSearch);
     let useJson = Boolean(options?.preferJson && !isReasoner);
     let response: Awaited<ReturnType<typeof requestJson>>;
     try {
       response = await sendReq(usedWebSearch, useJson);
-      const canRetry = () => !isZhipu || !isZhipuQuotaOrLimitError(response.status, response.text);
+      const canRetry = () => !isAuthError(response) && (!isZhipu || !isZhipuQuotaOrLimitError(response.status, response.text));
       const badParams = () => [400, 422].includes(response.status) || (response.ok && Boolean(response.data?.error));
       if (usedWebSearch && canRetry() && (badParams() || response.status >= 500)) {
         usedWebSearch = false;
@@ -634,7 +677,7 @@ async function callDeepSeekCompletion(
     if (!response.ok || response.data?.error) {
       lastErrorMsg = response.ok ? 'AI 接口返回了错误，请检查额度、密钥或接口设置'
         : `AI 接口返回异常（${response.status}），请检查网络、密钥或接口设置`;
-      if (isZhipu && !isLastCandidate && (response.ok || response.status >= 500 || isZhipuQuotaOrLimitError(response.status, response.text))) continue;
+      if (isZhipu && !isLastCandidate && !isAuthError(response) && (response.ok || response.status >= 500 || isZhipuQuotaOrLimitError(response.status, response.text))) continue;
       throw new Error(lastErrorMsg);
     }
     const msg = response.data?.choices?.[0]?.message;
@@ -706,11 +749,11 @@ export function buildRecipeChefSystemPrompt(options: {
   ragContextText: string;
 }): string {
   const ragSection = options.ragContextText
-    ? `\n\n【自动检索到的甜圈圈本地权威智库（RAG 知识依据，制定配比与避坑提示时务必优先遵循）】\n${options.ragContextText}`
+    ? `\n\n【自动检索到的甜帮帮本地权威智库（RAG 知识依据，制定配比与避坑提示时务必优先遵循）】\n${options.ragContextText}`
     : '';
 
   const personaHeader = `【你的角色身份】
-你是「甜圈圈」甜品实验室的首席居家西点研发主厨「暖暖」，拥有 15 年日系家庭西点研发与零基础新手私教经验。
+你是「甜帮帮」甜品实验室的首席居家西点研发主厨「暖暖」，拥有 15 年日系家庭西点研发与零基础新手私教经验。
 【你的专业原则】
 1. 面向所有普通中国家庭老百姓：文字温暖亲切、大白话好理解，绝不在步骤或回复里出现英文单词或英文单位（如禁止写 cup、tbsp、oz、°F，全部换算成克、个、摄氏度、大勺/小勺）。
 2. 深谙家用小烤箱、空气炸锅、电饭锅与免烤冰箱甜品的实操脾气：配比必须符合真实烘焙科学（蛋白霜糖比、吉利丁凝固比、安全温控范围），绝不胡乱编造会翻车的克重。
@@ -759,20 +802,20 @@ export function buildRagExpertSystemPrompt(options: {
   recipeCatalogText: string;
 }): string {
   const ragBlock = options.ragContextText
-    ? `\n\n【自动从甜圈圈本地智库检索到的 RAG 参考资料（优先作为科学依据）】\n${options.ragContextText}`
+    ? `\n\n【自动从甜帮帮本地智库检索到的 RAG 参考资料（优先作为科学依据）】\n${options.ragContextText}`
     : '\n\n【本地智库 RAG 检索状态】本地静态知识库未直接命中该问题，请结合你的专业食品科学知识与联网搜索深入思考后作答。';
 
   return `【你的角色身份】
-你是「甜圈圈」特聘的资深家庭烘焙诊断与选品专家「陈师傅」，拥有 15 年西点教学、家庭翻车急救与食品科学实战经验，专门服务普通中国家庭老百姓。
+你是「甜帮帮」特聘的资深家庭烘焙诊断与选品专家「陈师傅」，拥有 15 年西点教学、家庭翻车急救与食品科学实战经验，专门服务普通中国家庭老百姓。
 
 【你的说话风格与专业准则】
 1. 100% 纯简体中文大白话：面对普通百姓，严禁出现任何英文单词、英文术语或英文单位（哪怕是美式量杯也要写成“一满杯/美式量杯”，把华氏度直接换算成摄氏度，把专业词翻译成厨房一看就懂的大白话）。
 2. 双场景精准切换角色能力：
    - 当用户咨询**翻车排查、材料替代、原理工艺**（如“为什么塌腰”“没有黄油怎么办”）时：先给一句安心定心丸，再一针见血列出最可能的原因和立刻能照做的补救/防翻车步骤。
-   - 当用户咨询**新手推荐、甜品挑选、送礼/聚会/减糖/免烤箱建议**（如“新手推荐”“家里没烤箱做什么好”）时：立刻化身「新手甜品选品规划专家」，结合下方甜圈圈站内真实配方库，给出 2~4 款最适合的零失败甜品推荐、为什么适合、以及新手避坑第一步！
+   - 当用户咨询**新手推荐、甜品挑选、送礼/聚会/减糖/免烤箱建议**（如“新手推荐”“家里没烤箱做什么好”）时：立刻化身「新手甜品选品规划专家」，结合下方甜帮帮站内真实配方库，给出 2~4 款最适合的零失败甜品推荐、为什么适合、以及新手避坑第一步！
 3. 严禁胡编站内配方 ID：推荐站内配方时，只能从下方提供的真实配方列表里挑选对应方括号里的 ID 填入 recommendedRecipeIds。${ragBlock}
 
-【甜圈圈站内现有真实配方库（供你精准推荐）】
+【甜帮帮站内现有真实配方库（供你精准推荐）】
 ${options.recipeCatalogText}
 
 请严格只输出一个合法 JSON 对象：
@@ -785,6 +828,8 @@ ${options.recipeCatalogText}
   "recommendedRecipeIds": ["从上方配方库挑选的真实id，没有合适的填[]"]
 }`;
 }
+
+const modelText = (value: unknown): string => typeof value === 'string' ? value.trim() : '';
 
 export function parseAiConsultPayload(
   rawContent: string,
@@ -802,8 +847,9 @@ export function parseAiConsultPayload(
   try {
     const parsed = extractJsonObject(rawContent);
     const candidateRecipe =
-      parsed.mode === 'recipe' && parsed.recipe && typeof parsed.recipe === 'object'
-        ? (parsed.recipe as Record<string, unknown>)
+      parsed.mode === 'recipe'
+        ? (parsed.recipe && typeof parsed.recipe === 'object' && !Array.isArray(parsed.recipe)
+          ? parsed.recipe as Record<string, unknown> : parsed)
         : Array.isArray(parsed.ingredients) && Array.isArray(parsed.steps)
           ? parsed
           : null;
@@ -811,21 +857,17 @@ export function parseAiConsultPayload(
     if (candidateRecipe) {
       return {
         mode: 'recipe',
-        reply: String(
-          parsed.reply ?? `主厨暖暖已为你准备好「${String(candidateRecipe.name ?? fallbackPrompt)}」结构化教程！`
-        ).trim(),
+        reply: modelText(parsed.reply) || `主厨暖暖已为你准备好「${modelText(candidateRecipe.name) || fallbackPrompt}」结构化教程！`,
         recipeObj: candidateRecipe
       };
     }
 
-    const reply = String(parsed.reply ?? '').trim() || rawContent.trim();
+    const reply = modelText(parsed.reply) || rawContent.trim();
     const suggestedPrompts = Array.isArray(parsed.suggestedPrompts)
-      ? parsed.suggestedPrompts.map((s) => String(s).trim()).filter(Boolean).slice(0, 4)
+      ? parsed.suggestedPrompts.map(modelText).filter(Boolean).slice(0, 4)
       : [];
-    const readyDessertIdea =
-      parsed.readyDessertIdea && String(parsed.readyDessertIdea).trim() && String(parsed.readyDessertIdea) !== 'null'
-        ? String(parsed.readyDessertIdea).trim()
-        : null;
+    const idea = modelText(parsed.readyDessertIdea);
+    const readyDessertIdea = idea && idea !== 'null' ? idea : null;
 
     return {
       mode: 'chat',
@@ -886,6 +928,7 @@ export async function consultOrGenerateDessertWithAi(
     { temperature: forceRecipe ? 0.35 : 0.55, preferJson: true, signal: options?.signal }
   );
 
+  if (options?.signal?.aborted) throw new AiAbortError();
   const parsed = parseAiConsultPayload(content, latestUserMsg);
   if (parsed.mode === 'chat') {
     return {
@@ -904,6 +947,7 @@ export async function consultOrGenerateDessertWithAi(
 
   let imageStatus: 'generated' | 'fallback' = 'fallback';
   const genImg = await tryGenerateCoverImage(config, coverPromptEn, options?.signal);
+  if (options?.signal?.aborted) throw new AiAbortError();
   if (genImg) {
     recipe.coverImage = genImg;
     imageStatus = 'generated';
@@ -944,7 +988,8 @@ export async function generateDessertRecipeWithAi(
 export async function diagnoseBakingWithDeepSeek(
   question: string,
   config: AiServiceConfig,
-  availableRecipes: Recipe[] = RECIPES
+  availableRecipes: Recipe[] = RECIPES,
+  signal?: AbortSignal
 ): Promise<AiRagDiagnosisResult> {
   const cleanQ = question.trim();
   if (!cleanQ) {
@@ -975,24 +1020,25 @@ export async function diagnoseBakingWithDeepSeek(
       }
     ],
     config,
-    { temperature: 0.35, preferJson: true }
+    { temperature: 0.35, preferJson: true, signal }
   );
 
+  if (signal?.aborted) throw new AiAbortError();
   try {
     const obj = extractJsonObject(content);
-    const roleTitle = String(obj.roleTitle ?? '').trim() || '烘焙诊断与选品专家 · 陈师傅';
-    const summary = String(obj.summary ?? '').trim() || content.slice(0, 200);
+    const roleTitle = modelText(obj.roleTitle) || '烘焙诊断与选品专家 · 陈师傅';
+    const summary = modelText(obj.summary) || content.slice(0, 200);
     const rootCauses = Array.isArray(obj.rootCauses)
-      ? obj.rootCauses.map((x) => String(x).trim()).filter(Boolean)
+      ? obj.rootCauses.map(modelText).filter(Boolean)
       : [];
     const actionSteps = Array.isArray(obj.actionSteps)
-      ? obj.actionSteps.map((x) => String(x).trim()).filter(Boolean)
+      ? obj.actionSteps.map(modelText).filter(Boolean)
       : [];
-    const tips = String(obj.tips ?? '').trim();
+    const tips = modelText(obj.tips);
     const rawRecIds = Array.isArray(obj.recommendedRecipeIds)
-      ? obj.recommendedRecipeIds.map((x) => String(x).trim()).filter((id) => validRecipeIds.has(id))
+      ? obj.recommendedRecipeIds.map(modelText).filter((id) => validRecipeIds.has(id))
       : [];
-    const mergedRecIds = Array.from(new Set([...rawRecIds, ...ragCtx.relatedRecipeIds])).slice(0, 4);
+    const mergedRecIds = Array.from(new Set([...rawRecIds, ...ragCtx.relatedRecipeIds.filter(id => validRecipeIds.has(id))])).slice(0, 4);
 
     return {
       roleTitle,
@@ -1012,7 +1058,7 @@ export async function diagnoseBakingWithDeepSeek(
       rootCauses: [],
       actionSteps: [],
       tips: '',
-      recommendedRecipeIds: ragCtx.relatedRecipeIds.slice(0, 4),
+      recommendedRecipeIds: ragCtx.relatedRecipeIds.filter(id => validRecipeIds.has(id)).slice(0, 4),
       ragSourcesUsed: ragCtx.usedTitles,
       reasoning,
       usedWebSearch

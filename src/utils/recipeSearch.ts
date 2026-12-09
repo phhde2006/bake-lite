@@ -12,8 +12,10 @@ export function filterRecipesByQuery(
   rawQuery: string,
   filter: RecipeFilterKey
 ): Recipe[] {
-  const clean = rawQuery.trim().toLowerCase();
-  const terms = clean ? clean.split(/\s+/).filter(Boolean) : [];
+  const trimmed = rawQuery.trim();
+  if (trimmed.length > 2048) return [];
+  const clean = trimmed.normalize('NFKC').toLowerCase();
+  const terms = clean ? [...new Set(clean.split(/\s+/))] : [];
 
   return recipes.filter((r) => {
     // 非搜索态下才按顶部分类胶囊过滤；输入关键词搜索时全库精准查找
@@ -41,6 +43,7 @@ export function filterRecipesByQuery(
       ...r.ingredients.map((i) => i.name)
     ]
       .join(' ')
+      .normalize('NFKC')
       .toLowerCase();
 
     return terms.every((term) => haystack.includes(term));
