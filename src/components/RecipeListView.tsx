@@ -1,0 +1,280 @@
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Clock, HelpCircle, Search, Sparkles, X } from 'lucide-react';
+import type {
+  ActiveTimer,
+  CookingSession,
+  Recipe,
+  RecipeTweakRecord
+} from '../types/baking';
+import { formatMMSS } from '../utils/bakingMath';
+import { filterRecipesByQuery, type RecipeFilterKey } from '../utils/recipeSearch';
+import { RecipeCover } from './RecipeCover';
+
+interface RecipeListViewProps {
+  recipes: Recipe[];
+  tweaks: Record<string, RecipeTweakRecord>;
+  suspendedSession: CookingSession | null;
+  timers: ActiveTimer[];
+  presetFilter?: RecipeFilterKey | null;
+  onConsumedPresetFilter?: () => void;
+  onSelectRecipe: (recipeId: string) => void;
+  onResumeSession: () => void;
+  onOpenAiCreator: (initialPrompt?: string) => void;
+  onOpenGuide: () => void;
+}
+
+export const RecipeListView: React.FC<RecipeListViewProps> = ({
+  recipes,
+  tweaks,
+  suspendedSession,
+  timers,
+  presetFilter,
+  onConsumedPresetFilter,
+  onSelectRecipe,
+  onResumeSession,
+  onOpenAiCreator,
+  onOpenGuide
+}) => {
+  const [query, setQuery] = useState('');
+  const [filter, setFilter] = useState<RecipeFilterKey>('all');
+  const inputRef = useRef<HTMLInputElement | null>(null);
+  const listScrollRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (presetFilter) {
+      setFilter(presetFilter);
+      setQuery('');
+      listScrollRef.current?.scrollTo({ top: 0 });
+      onConsumedPresetFilter?.();
+    }
+  }, [presetFilter, onConsumedPresetFilter]);
+
+  const suspendedRecipe = suspendedSession
+    ? recipes.find((r) => r.id === suspendedSession.recipeId)
+    : null;
+
+  const hasAiRecipes = recipes.some((r) => r.isAiGenerated);
+  const trimmedQuery = query.trim();
+
+  const filtered = useMemo(
+    () => filterRecipesByQuery(recipes, query, filter),
+    [recipes, query, filter]
+  );
+
+  const syncInputValue = (val: string) => {
+    setQuery(val);
+    listScrollRef.current?.scrollTo({ top: 0 });
+  };
+
+  const handleSearchSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const domVal = inputRef.current?.value ?? query;
+    setQuery(domVal);
+    listScrollRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
+    inputRef.current?.blur();
+  };
+
+  const filterChips: { key: RecipeFilterKey; label: string }[] = [
+    { key: 'all', label: `全部 ${recipes.length}` },
+    ...(hasAiRecipes ? [{ key: 'ai' as const, label: 'AI 创建' }] : []),
+    { key: 'easy', label: '新手' },
+    { key: 'no_oven', label: '免烤箱' },
+    { key: '蛋糕', label: '蛋糕' },
+    { key: '芝士', label: '芝士' },
+    { key: '饼干', label: '饼干' },
+    { key: '泡芙塔派', label: '泡芙塔派' },
+    { key: '布丁慕斯', label: '布丁慕斯' },
+    { key: '面包司康', label: '面包司康' }
+  ];
+
+  return (
+    <div className="flex-1 flex flex-col min-h-0">
+      {/* 极简顶栏 */}
+      <header className="px-4 pt-3.5 pb-3 border-b border-[#E8DDD0] space-y-2.5 bg-[#FBF6EE] shrink-0">
+        <div className="flex items-center justify-between gap-2">
+          <h1 className="text-xl font-extrabold tracking-tight">配方</h1>
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => onOpenAiCreator()}
+              className="px-3 py-1.5 rounded-xl bg-[#C45D22] text-white text-xs font-bold flex items-center gap-1 cursor-pointer active:scale-95"
+            >
+              <Sparkles className="w-3.5 h-3.5" />
+              <span>AI 创建</span>
+            </button>
+            <button
+              type="button"
+              onClick={onOpenGuide}
+              aria-label="使用指南"
+              className="p-2 rounded-xl bg-white border border-[#E8DDD0] text-[#6E5E52] cursor-pointer active:scale-95"
+            >
+              <HelpCircle className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+
+        {/* 挂起恢复横幅 */}
+        {suspendedSession && suspendedRecipe && (
+          <button
+            type="button"
+            onClick={onResumeSession}
+            className="w-full text-left p-3 rounded-2xl bg-[#2B1F17] text-[#FFF8F0] shadow-sm cursor-pointer active:scale-[0.99]"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <div className="min-w-0">
+                <div className="text-xs text-[#E5CFC0] flex items-center gap-1.5">
+                  <span className="w-2 h-2 rounded-full bg-[#F59E0B] animate-pulse" />
+                  <span>制作中 · 第 {suspendedSession.stepIdx + 1}/{suspendedRecipe.steps.length} 步</span>
+                </div>
+                <div className="text-sm font-extrabold truncate mt-0.5">{suspendedRecipe.name}</div>
+              </div>
+              <span className="px-3 py-1.5 rounded-xl bg-[#C45D22] text-white text-xs font-bold shrink-0">
+                继续做
+              </span>
+            </div>
+            {timers.length > 0 && (
+              <div className="mt-2 pt-1.5 border-t border-white/15 flex flex-wrap gap-1.5 text-xs text-[#FDE6D2] tabular-nums">
+                {timers.map((t) => (
+                  <span key={t.id} className="px-2 py-0.5 rounded-lg bg-white/10">
+                    {t.theme === 'oven' ? '🔥' : '⏳'} {t.label} {formatMMSS(t.remaining)}
+                  </span>
+                ))}
+              </div>
+            )}
+          </button>
+        )}
+
+        {/* 搜索栏（完整兼容安卓中文输入法合成 + 显式搜索与清空按钮） */}
+        <form onSubmit={handleSearchSubmit} className="flex items-center gap-1.5">
+          <div className="relative flex-1">
+            <Search className="w-4 h-4 text-[#6E5E52] absolute left-3 top-2.5" />
+            <input
+              ref={inputRef}
+              type="search"
+              enterKeyHint="search"
+              value={query}
+              onChange={(e) => syncInputValue(e.target.value)}
+              onInput={(e) => syncInputValue((e.target as HTMLInputElement).value)}
+              onCompositionEnd={(e) => syncInputValue((e.target as HTMLInputElement).value)}
+              placeholder="搜甜品（如：焦糖、戚风、蛋挞、免烤箱）"
+              className="w-full pl-9 pr-8 py-2 rounded-xl bg-white border border-[#E8DDD0] text-xs text-[#2B1F17] placeholder:text-[#9A8A7D] outline-none focus:border-[#C45D22]"
+            />
+            {query && (
+              <button
+                type="button"
+                onClick={() => syncInputValue('')}
+                aria-label="清空搜索"
+                className="p-1 rounded-full bg-[#F3EAE0] text-[#6E5E52] absolute right-2 top-1.5 cursor-pointer"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </div>
+          <button
+            type="submit"
+            className="px-3 py-2 rounded-xl bg-[#2B1F17] text-[#FFF8F0] text-xs font-bold shrink-0 cursor-pointer active:scale-95"
+          >
+            搜索
+          </button>
+        </form>
+
+        {/* 搜索结果状态条或横向分类胶囊 */}
+        {trimmedQuery ? (
+          <div className="flex items-center justify-between px-1 text-xs">
+            <span className="font-bold text-[#9E4615]">
+              搜索「{trimmedQuery}」共找到 {filtered.length} 款相关配方
+            </span>
+            <button
+              type="button"
+              onClick={() => syncInputValue('')}
+              className="font-bold text-[#6E5E52] underline cursor-pointer"
+            >
+              返回全部
+            </button>
+          </div>
+        ) : (
+          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+            {filterChips.map((chip) => {
+              const active = filter === chip.key;
+              return (
+                <button
+                  key={chip.key}
+                  type="button"
+                  onClick={() => setFilter(chip.key)}
+                  className={`px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap border cursor-pointer transition-colors ${
+                    active
+                      ? 'bg-[#2B1F17] text-[#FFF8F0] border-[#2B1F17]'
+                      : 'bg-white text-[#6E5E52] border-[#E8DDD0]'
+                  }`}
+                >
+                  {chip.label}
+                </button>
+              );
+            })}
+          </div>
+        )}
+      </header>
+
+      {/* 清爽双列甜品画册网格 */}
+      <div ref={listScrollRef} className="flex-1 overflow-y-auto no-scrollbar px-4 py-3 pb-24">
+        {filtered.length === 0 ? (
+          <div className="py-14 text-center space-y-3">
+            <div className="text-sm font-bold">配方库暂未收录「{trimmedQuery}」</div>
+            <button
+              type="button"
+              onClick={() => onOpenAiCreator(trimmedQuery)}
+              className="px-4 py-2.5 rounded-xl bg-[#C45D22] text-white text-xs font-bold cursor-pointer"
+            >
+              让 DeepSeek 立刻创建「{trimmedQuery}」教程 →
+            </button>
+          </div>
+        ) : (
+          <div className="grid grid-cols-2 gap-3">
+            {filtered.map((recipe) => {
+              const tweak = tweaks[recipe.id];
+              return (
+                <button
+                  key={recipe.id}
+                  type="button"
+                  onClick={() => onSelectRecipe(recipe.id)}
+                  className="text-left rounded-2xl bg-white border border-[#E8DDD0] overflow-hidden shadow-xs cursor-pointer active:scale-[0.98] transition-transform flex flex-col"
+                >
+                  <div className="relative">
+                    <RecipeCover recipe={recipe} className="w-full h-28" />
+                    {recipe.noOven && (
+                      <span className="absolute top-2 left-2 px-2 py-0.5 rounded-full text-[11px] font-bold bg-[#2D7452]/90 text-white">
+                        免烤箱
+                      </span>
+                    )}
+                    {recipe.isAiGenerated && (
+                      <span className="absolute top-2 right-2 px-2 py-0.5 rounded-full text-[11px] font-bold bg-[#2B1F17]/80 text-[#FFF8F0]">
+                        AI
+                      </span>
+                    )}
+                    {tweak && !recipe.isAiGenerated && (
+                      <span className="absolute top-2 right-2 px-2 py-0.5 rounded-full text-[11px] font-bold bg-[#FDF0E5] text-[#9E4615]">
+                        已微调
+                      </span>
+                    )}
+                  </div>
+                  <div className="p-2.5 space-y-1 flex-1 flex flex-col justify-between">
+                    <h2 className="text-sm font-extrabold leading-snug line-clamp-1">
+                      {recipe.name}
+                    </h2>
+                    <div className="flex items-center justify-between text-xs text-[#6E5E52] tabular-nums">
+                      <span>{recipe.difficulty === 1 ? '新手' : recipe.difficulty === 2 ? '进阶' : '挑战'}</span>
+                      <span className="inline-flex items-center gap-0.5">
+                        <Clock className="w-3 h-3" />
+                        {recipe.totalMinutes}分
+                      </span>
+                    </div>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};

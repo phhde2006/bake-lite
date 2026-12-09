@@ -1,0 +1,210 @@
+@import "tailwindcss";
+
+@theme {
+  --color-bake-bg: #FBF6EE;
+  --color-bake-card: #FFFFFF;
+  --color-bake-oat: #F3EAE0;
+  --color-bake-border: #E8DDD0;
+  --color-bake-border-strong: #D9CCB9;
+  --color-bake-ink: #2B1F17;
+  --color-bake-muted: #6E5E52;
+  --color-bake-primary: #C45D22;       /* 用于图标、描边、大号标题高亮 */
+  --color-bake-primary-deep: #9E4615;  /* 白字主按钮与气泡底色（约 6.3:1 对比度） */
+  --color-bake-primary-soft: #FDF0E5;
+  --color-bake-matcha: #2D7452;
+  --color-bake-matcha-soft: #E7F4ED;
+  --color-bake-honey: #8A4F08;
+  --color-bake-honey-soft: #FFF4DB;
+  --color-bake-honey-border: #F0CE82;
+  --color-bake-berry: #B83227;
+  --color-bake-berry-soft: #FDECEC;
+
+  --radius-sheet: 24px;
+  --radius-card: 20px;
+
+  --shadow-card: 0 1px 2px rgb(43 31 23 / 0.06), 0 6px 16px rgb(43 31 23 / 0.05);
+  --shadow-sheet: 0 -8px 32px rgb(43 31 23 / 0.18);
+
+  --font-sans: system-ui, "HarmonyOS Sans SC", "MiSans", "OPPO Sans", "Noto Sans CJK SC", "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+
+  --ease-sheet: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --animate-fade-up: fade-up 200ms var(--ease-sheet);
+
+  @keyframes fade-up {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+}
+
+/* 兼容旧变量命名：平滑过渡到 Tailwind @theme 语义令牌 */
+:root {
+  --bake-bg: var(--color-bake-bg);
+  --bake-card: var(--color-bake-card);
+  --bake-oat: var(--color-bake-oat);
+  --bake-border: var(--color-bake-border);
+  --bake-border-strong: var(--color-bake-border-strong);
+  --bake-ink: var(--color-bake-ink);
+  --bake-muted: var(--color-bake-muted);
+  --bake-primary: var(--color-bake-primary);
+  --bake-primary-deep: var(--color-bake-primary-deep);
+  --bake-primary-soft: var(--color-bake-primary-soft);
+  --bake-matcha: var(--color-bake-matcha);
+  --bake-matcha-soft: var(--color-bake-matcha-soft);
+  --bake-honey-ink: var(--color-bake-honey);
+  --bake-honey-bg: var(--color-bake-honey-soft);
+  --bake-honey-border: var(--color-bake-honey-border);
+  --bake-berry: var(--color-bake-berry);
+  --bake-berry-soft: var(--color-bake-berry-soft);
+}
+
+@utility pb-safe {
+  padding-bottom: max(12px, env(safe-area-inset-bottom));
+}
+
+@utility pt-safe {
+  padding-top: env(safe-area-inset-top);
+}
+
+@layer base {
+  * {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+    touch-action: manipulation;
+  }
+
+  body {
+    margin: 0;
+    background-color: var(--color-bake-bg);
+    color: var(--color-bake-ink);
+    font-family: var(--font-sans);
+    overscroll-behavior-y: contain;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-bake-primary);
+    outline-offset: 2px;
+  }
+
+  button:not(:disabled):active {
+    filter: brightness(0.95);
+  }
+}
+
+/* 仅建议用于横向筛选胶囊行；竖向滚动区默认保留滚动反馈 */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+@keyframes pulseRing {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(196, 93, 34, 0.45);
+  }
+  50% {
+    box-shadow: 0 0 0 10px rgba(196, 93, 34, 0);
+  }
+}
+
+.timer-alert-pulse {
+  animation: pulseRing 1.2s ease-in-out infinite;
+}
+
+@keyframes waveBar {
+  0%, 100% {
+    transform: scaleY(0.35);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+.voice-bar {
+  transform-origin: center;
+  animation: waveBar 0.7s ease-in-out infinite;
+}
+.voice-bar:nth-child(2) {
+  animation-delay: 0.12s;
+}
+.voice-bar:nth-child(3) {
+  animation-delay: 0.24s;
+}
+.voice-bar:nth-child(4) {
+  animation-delay: 0.36s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  /* 计时到期在减弱动效模式下改为静态强提示，不能直接消失 */
+  .timer-alert-pulse {
+    animation: none;
+    outline: 3px solid var(--color-bake-berry);
+    outline-offset: 2px;
+  }
+}
+
+/* 烤箱温差滑块：放大触控热区至 44px 并支持轨道填充与 Firefox */
+input[type="range"].oven-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 10px;
+  border-radius: 999px;
+  padding: 17px 0;
+  background-clip: content-box;
+  background-color: var(--color-bake-border);
+  background-image: linear-gradient(
+    to right,
+    var(--color-bake-primary-deep) 0%,
+    var(--color-bake-primary-deep) var(--val, 0%),
+    var(--color-bake-border) var(--val, 0%),
+    var(--color-bake-border) 100%
+  );
+  outline: none;
+  touch-action: pan-y;
+}
+
+input[type="range"].oven-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--color-bake-primary-deep);
+  border: 3px solid var(--color-bake-card);
+  box-shadow: 0 2px 8px rgba(43, 31, 23, 0.28);
+  cursor: pointer;
+}
+
+input[type="range"].oven-slider::-moz-range-thumb {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--color-bake-primary-deep);
+  border: 3px solid var(--color-bake-card);
+  box-shadow: 0 2px 8px rgba(43, 31, 23, 0.28);
+  cursor: pointer;
+}
+
+input[type="range"].oven-slider::-moz-range-track {
+  height: 10px;
+  border-radius: 999px;
+  background: transparent;
+}

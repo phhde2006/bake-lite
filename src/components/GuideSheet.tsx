@@ -1,0 +1,186 @@
+import React, { useState } from 'react';
+import { ArrowRight, ChevronDown, ChevronUp, Lock, Volume1, Volume2 } from 'lucide-react';
+import { BottomSheet } from './BottomSheet';
+
+export type GuideQuickAction = 'recipes' | 'ai' | 'works' | 'tweaks' | 'rag' | 'oven';
+
+interface GuideSheetProps {
+  open: boolean;
+  onClose: () => void;
+  onQuickAction?: (action: GuideQuickAction) => void;
+}
+
+interface GuideSection {
+  id: string;
+  title: string;
+  points: string[];
+  action?: GuideQuickAction;
+  actionLabel?: string;
+  showKitchenQuickCard?: boolean;
+}
+
+const GUIDE_SECTIONS: GuideSection[] = [
+  {
+    id: 'cooking',
+    title: '手脏了怎么翻页？厨房实操速查',
+    showKitchenQuickCard: true,
+    points: [
+      '屏幕自动保持常亮，不用频繁点亮手机。',
+      '大多数安卓手机都能用侧边音量键翻页，手沾面粉也不用碰屏。',
+      '点虚线词 → 看状态对比图；点右上角锁 → 防误触，长按底部 1 秒解锁。',
+      '中途要接电话或离开，点左上角「暂停」，计时器会在后台继续跑。'
+    ],
+    action: 'recipes',
+    actionLabel: '挑一款去试试 →'
+  },
+  {
+    id: 'mold',
+    title: '怎么换模具算克重？',
+    points: [
+      '内置 30 款常见甜品，按分类、新手或免烤箱一眼就能挑到。',
+      '进配方后点自家模具尺寸，所有材料克重会自动重新算准。',
+      '家里有特别尺寸的烤盘，可在「烤箱 → 常备模具」自己加进去。',
+      '每称好一样材料就轻点打勾，避免中途漏放糖或面粉。'
+    ],
+    action: 'recipes',
+    actionLabel: '去选配方 →'
+  },
+  {
+    id: 'ai',
+    title: '想做的新甜品找不到怎么办？',
+    points: [
+      '打开就能用，不用注册、不用设置。',
+      '点配方页右上角「AI 创建」，说个甜品名，主厨暖暖就会写好克重和步骤。',
+      '还没想好做什么，也可以直接跟暖暖聊口味、家里有什么工具，聊定再写成教程。'
+    ],
+    action: 'ai',
+    actionLabel: '找暖暖写教程 →'
+  },
+  {
+    id: 'rag',
+    title: '翻车了或者看不懂术语怎么办？',
+    points: [
+      '「智库」里有 28 篇纯中文大白话攻略，连量杯、大勺都换算成了克重，断网也能查。',
+      '智库里查不到的问题（比如“新手推荐”），点「查一查」就会转给烘焙专家陈师傅帮你出主意。'
+    ],
+    action: 'rag',
+    actionLabel: '去问陈师傅 →'
+  },
+  {
+    id: 'oven',
+    title: '烤箱偏温怎么办？',
+    points: [
+      '在「烤箱」页填一次旋钮温度和实测温度，就能自动算出温差。',
+      '设好以后，每个配方里的烤温都会自动帮你换算好，不用再心算。'
+    ],
+    action: 'oven',
+    actionLabel: '去校准烤箱 →'
+  },
+  {
+    id: 'tweaks_works',
+    title: '怎么记下自己的减糖版和成品照？',
+    points: [
+      '烤完花 10 秒记下减了多少糖、烤了多久，下次打开就能一键按你的版本做。',
+      '底部「成品」页可以拍照留档每次出炉的甜品，照片自动压缩，只存在你手机里。'
+    ],
+    action: 'works',
+    actionLabel: '看看成品区 →'
+  }
+];
+
+export const GuideSheet: React.FC<GuideSheetProps> = ({ open, onClose, onQuickAction }) => {
+  const [openId, setOpenId] = useState<string>('cooking');
+
+  return (
+    <BottomSheet
+      open={open}
+      title="轻焙怎么用"
+      subtitle="点你想了解的问题，随时都能回来查"
+      closeLabel="知道了"
+      onClose={onClose}
+    >
+      <div className="space-y-3">
+        {GUIDE_SECTIONS.map((sec) => {
+          const expanded = openId === sec.id;
+          const panelId = `guide-panel-${sec.id}`;
+          return (
+            <div
+              key={sec.id}
+              className="rounded-2xl bg-bake-card border border-bake-border overflow-hidden shadow-card"
+            >
+              <button
+                type="button"
+                aria-expanded={expanded}
+                aria-controls={panelId}
+                onClick={() => setOpenId(expanded ? '' : sec.id)}
+                className="w-full min-h-12 px-4 py-3 flex items-center justify-between gap-3 text-left text-base font-extrabold text-bake-ink cursor-pointer"
+              >
+                <span className="leading-snug">{sec.title}</span>
+                {expanded ? (
+                  <ChevronUp className="w-5 h-5 text-bake-muted shrink-0" aria-hidden="true" />
+                ) : (
+                  <ChevronDown className="w-5 h-5 text-bake-muted shrink-0" aria-hidden="true" />
+                )}
+              </button>
+
+              {expanded && (
+                <div
+                  id={panelId}
+                  className="px-4 pb-4 pt-3 border-t border-bake-border/70 space-y-3"
+                >
+                  {sec.showKitchenQuickCard && (
+                    <div
+                      className="grid grid-cols-3 gap-2 p-2.5 rounded-xl bg-bake-primary-soft border border-bake-border text-center"
+                      aria-label="厨房免触屏速查"
+                    >
+                      <div className="p-2 rounded-lg bg-bake-card space-y-1">
+                        <Volume1 className="w-5 h-5 mx-auto text-bake-primary-deep" aria-hidden="true" />
+                        <div className="text-xs font-extrabold text-bake-ink">音量下键</div>
+                        <div className="text-xs font-semibold text-bake-muted">下一步</div>
+                      </div>
+                      <div className="p-2 rounded-lg bg-bake-card space-y-1">
+                        <Volume2 className="w-5 h-5 mx-auto text-bake-primary-deep" aria-hidden="true" />
+                        <div className="text-xs font-extrabold text-bake-ink">音量上键</div>
+                        <div className="text-xs font-semibold text-bake-muted">上一步</div>
+                      </div>
+                      <div className="p-2 rounded-lg bg-bake-card space-y-1">
+                        <Lock className="w-5 h-5 mx-auto text-bake-matcha" aria-hidden="true" />
+                        <div className="text-xs font-extrabold text-bake-ink">右上角锁</div>
+                        <div className="text-xs font-semibold text-bake-muted">防误触</div>
+                      </div>
+                    </div>
+                  )}
+
+                  <ul className="space-y-2.5 text-[15px] text-bake-ink leading-7">
+                    {sec.points.map((p, i) => (
+                      <li key={i} className="flex items-start gap-2">
+                        <span className="text-bake-primary-deep font-extrabold shrink-0" aria-hidden="true">
+                          •
+                        </span>
+                        <span>{p}</span>
+                      </li>
+                    ))}
+                  </ul>
+
+                  {onQuickAction && sec.action && sec.actionLabel && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onClose();
+                        onQuickAction(sec.action!);
+                      }}
+                      className="w-full min-h-11 px-4 rounded-xl bg-bake-oat text-bake-ink text-sm font-extrabold flex items-center justify-center gap-1.5 cursor-pointer active:scale-[0.98]"
+                    >
+                      <span>{sec.actionLabel.replace(/\s*→$/, '')}</span>
+                      <ArrowRight className="w-4 h-4 text-bake-primary-deep" aria-hidden="true" />
+                    </button>
+                  )}
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </div>
+    </BottomSheet>
+  );
+};

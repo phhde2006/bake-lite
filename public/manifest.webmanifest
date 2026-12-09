@@ -1,0 +1,18 @@
+{
+  "name": "轻焙 BakeLite · 厨房烘焙助手",
+  "short_name": "轻焙",
+  "description": "面向烘焙新手与居家甜品爱好者的轻量化实用工具：智能模具换算、厨房防翻车实操、双计时器、微调本与烤箱温差校准。",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#FBF6EE",
+  "theme_color": "#C45D22",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
