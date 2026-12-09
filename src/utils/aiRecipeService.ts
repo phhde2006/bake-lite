@@ -8,6 +8,7 @@ import type {
   TermKey
 } from '../types/baking';
 import { RECIPES } from '../data/recipes';
+import { compressImageBlobToDataUrl } from './imageUtils';
 import { buildRagContextForDeepSeek } from './ragEngine';
 import { logger } from './logger';
 
@@ -69,13 +70,27 @@ function pickFallbackCover(category: RecipeCategory, name: string): {
 } {
   const n = name.toLowerCase();
   if (n.includes('提拉米苏')) return { coverImage: '/recipes/tiramisu.webp', coverKey: 'tiramisu' };
+  if (n.includes('曲奇') || n.includes('饼干')) return { coverImage: '/recipes/cookie.webp', coverKey: 'cookie' };
+  if (n.includes('蛋挞') || n.includes('葡式')) return { coverImage: '/recipes/egg_tart.webp', coverKey: 'pudding' };
+  if (n.includes('草莓') || n.includes('奶油杯') || n.includes('慕斯')) {
+    return { coverImage: '/recipes/strawberry_mousse.webp', coverKey: 'tiramisu' };
+  }
+  if (n.includes('苹果') || n.includes('肉桂') || n.includes('燕麦') || n.includes('派')) {
+    return { coverImage: '/recipes/apple_pie.webp', coverKey: 'cookie' };
+  }
+  if (n.includes('生巧')) return { coverImage: '/recipes/nama_chocolate.webp', coverKey: 'tiramisu' };
   if (n.includes('抹茶')) return { coverImage: '/recipes/matcha_basque.webp', coverKey: 'basque' };
-  if (n.includes('蛋挞') || n.includes('挞')) return { coverImage: '/recipes/egg_tart.webp', coverKey: 'pudding' };
+  if (n.includes('柠檬') || n.includes('塔') || n.includes('挞')) {
+    return { coverImage: '/recipes/lemon_tart.webp', coverKey: 'pudding' };
+  }
   if (n.includes('泡芙')) return { coverImage: '/recipes/choux_puff.webp', coverKey: 'pudding' };
+  if (n.includes('焦糖') || n.includes('布蕾')) return { coverImage: '/recipes/creme_brulee.webp', coverKey: 'pudding' };
+  if (n.includes('布丁') || n.includes('奶冻')) return { coverImage: '/recipes/pudding.webp', coverKey: 'pudding' };
   if (n.includes('布朗尼') || n.includes('巧克力')) return { coverImage: '/recipes/brownie.webp', coverKey: 'basque' };
   if (n.includes('吐司') || n.includes('面包')) return { coverImage: '/recipes/milk_toast.webp', coverKey: 'chiffon' };
   if (n.includes('司康')) return { coverImage: '/recipes/scone.webp', coverKey: 'cookie' };
-  if (n.includes('慕斯')) return { coverImage: '/recipes/strawberry_mousse.webp', coverKey: 'tiramisu' };
+  if (n.includes('巴斯克') || n.includes('芝士')) return { coverImage: '/recipes/basque.webp', coverKey: 'basque' };
+  if (n.includes('蛋糕卷') || n.includes('瑞士卷')) return { coverImage: '/recipes/swiss_roll.webp', coverKey: 'chiffon' };
 
   switch (category) {
     case '芝士':
@@ -83,7 +98,7 @@ function pickFallbackCover(category: RecipeCategory, name: string): {
     case '饼干':
       return { coverImage: '/recipes/cookie.webp', coverKey: 'cookie' };
     case '泡芙塔派':
-      return { coverImage: '/recipes/choux_puff.webp', coverKey: 'pudding' };
+      return { coverImage: '/recipes/egg_tart.webp', coverKey: 'pudding' };
     case '布丁慕斯':
       return { coverImage: '/recipes/pudding.webp', coverKey: 'pudding' };
     case '面包司康':
@@ -312,7 +327,8 @@ export function normalizeAndAuditAiRecipe(
 }
 
 export const CHAT_TIMEOUT_MS = 25000;
-export const COVER_TIMEOUT_MS = 12000;
+export const COVER_TIMEOUT_MS = 30000;
+const MAX_COVER_DOWNLOAD_BYTES = 10 * 1024 * 1024;
 
 class AiTimeoutError extends Error {}
 export class AiAbortError extends Error {
@@ -403,8 +419,19 @@ async function tryGenerateCoverImage(
       data?: Array<{ url?: string; b64_json?: string }>;
     };
     const first = data?.data?.[0];
-    if (typeof first?.b64_json === 'string' && first.b64_json.length <= 350000 && /^[A-Za-z0-9+/]+={0,2}$/.test(first.b64_json)) {
-      return `data:image/png;base64,${first.b64_json}`;
+    if (typeof first?.b64_json === 'string' && first.b64_json.length > 0 && /^[A-Za-z0-9+/]+={0,2}$/.test(first.b64_json)) {
+      if (first.b64_json.length <= 350000) {
+        return `data:image/png;base64,${first.b64_json}`;
+      }
+      // 超过轻量阈值的高清生图在浏览器端压缩成 720px JPEG DataURL，兼顾成品实拍质感与本地存储空间
+      try {
+        const raw = atob(first.b64_json);
+        const bytes = new Uint8Array(raw.length);
+        for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
+        return await compressImageBlobToDataUrl(new Blob([bytes], { type: 'image/png' }), 720, 0.82);
+      } catch {
+        return null;
+      }
     }
     if (typeof first?.url === 'string' && first.url.length <= 4096 && /^https:\/\//i.test(first.url)) {
       const remaining = deadline - Date.now();
@@ -421,7 +448,7 @@ async function tryGenerateCoverImage(
             const { done, value } = await reader.read();
             if (done) break;
             size += value.byteLength;
-            if (size > 262500) { void reader.cancel().catch(() => {}); return null; }
+            if (size > MAX_COVER_DOWNLOAD_BYTES) { void reader.cancel().catch(() => {}); return null; }
             chunks.push(value);
           }
         } finally {
@@ -431,6 +458,14 @@ async function tryGenerateCoverImage(
         const bytes = new Uint8Array(size);
         let offset = 0;
         for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.length; }
+        // 体积较大时走本地 Canvas 压缩成 720px 高清 JPEG，避免拦截真实成品生图
+        if (size > 240000) {
+          try {
+            return await compressImageBlobToDataUrl(new Blob([bytes], { type: mime }), 720, 0.82);
+          } catch {
+            return null;
+          }
+        }
         let binary = '';
         for (let i = 0; i < bytes.length; i += 8192) binary += String.fromCharCode(...bytes.subarray(i, i + 8192));
         return `data:${mime};base64,${btoa(binary)}`;

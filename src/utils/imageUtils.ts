@@ -1,20 +1,23 @@
 const MAX_FILE_BYTES = 32 * 1024 * 1024;
 const MAX_SOURCE_PIXELS = 48_000_000;
 
-/** 等比例缩小照片，并以 JPEG DataURL 存入本地。 */
-export function compressImageFileToDataUrl(
-  file: File,
+/** 等比例缩小图片 Blob/File，并以轻量 JPEG DataURL 存入本地。 */
+export function compressImageBlobToDataUrl(
+  blob: Blob,
   maxEdge = 840,
   quality = 0.78
 ): Promise<string> {
-  if (!file.size) return Promise.reject(new Error('图片内容为空'));
-  if (file.size > MAX_FILE_BYTES) return Promise.reject(new Error('图片文件超过 32 MB，请先缩小后重试'));
+  if (!blob.size) return Promise.reject(new Error('图片内容为空'));
+  if (blob.size > MAX_FILE_BYTES) return Promise.reject(new Error('图片文件超过 32 MB，请先缩小后重试'));
+  if (typeof window === 'undefined' || typeof Image === 'undefined' || typeof document === 'undefined') {
+    return Promise.reject(new Error('当前环境不支持图片压缩'));
+  }
   const edge = Number.isFinite(maxEdge) ? Math.max(1, Math.min(2048, Math.floor(maxEdge))) : 840;
   const jpegQuality = Number.isFinite(quality) ? Math.max(0, Math.min(1, quality)) : 0.78;
 
   return new Promise((resolve, reject) => {
     const img = new Image();
-    const source = URL.createObjectURL(file);
+    const source = URL.createObjectURL(blob);
     const timeout = window.setTimeout(() => {
       cleanup();
       reject(new Error('图片读取超时，请缩小图片后重试'));
@@ -64,6 +67,15 @@ export function compressImageFileToDataUrl(
       reject(error);
     }
   });
+}
+
+/** 等比例缩小照片文件，并以 JPEG DataURL 存入本地。 */
+export function compressImageFileToDataUrl(
+  file: File,
+  maxEdge = 840,
+  quality = 0.78
+): Promise<string> {
+  return compressImageBlobToDataUrl(file, maxEdge, quality);
 }
 
 export function formatTodayYMD(): string {
