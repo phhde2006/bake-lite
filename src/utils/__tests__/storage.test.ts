@@ -135,4 +135,53 @@ describe('导入兼容与存储异常', () => {
     expect(result).toMatchObject({ ok: false, reason });
     expect(JSON.stringify(result)).not.toContain('private detail');
   });
+
+  it('持久化完整保留家常料理分类、savory 封面键及 1/2/4 人份挂起会话，不污染烘焙常备模具', () => {
+    const payload = {
+      app: '甜帮帮',
+      data: {
+        oven: { ownedMoldIds: ['round_6', 'serving_2'], defaultMoldId: 'serving_2' },
+        customRecipes: [
+          {
+            id: 'pair_dish_1',
+            name: '麻辣干锅土豆片',
+            category: '家常料理',
+            recipeKind: 'culinary',
+            coverKey: 'savory',
+            noOven: true,
+            baseMoldId: 'serving_2',
+            supportedMoldIds: ['serving_1', 'serving_2', 'serving_4'],
+            ingredients: [{ id: 'i1', name: '土豆', amount: 300, unit: '克', stepIndex: 1 }],
+            steps: [{ instruction: '小火煎金黄' }]
+          }
+        ],
+        session: {
+          recipeId: 'pair_dish_1',
+          moldId: 'serving_4',
+          stepIdx: 0,
+          useMyTweak: false,
+          suspended: true,
+          startedAt: '2026-12-10T11:00:00Z',
+          checkedIngredientIds: ['i1']
+        }
+      }
+    };
+    const parsed = parseBackupJson(JSON.stringify(payload));
+    expect(parsed.ok).toBe(true);
+    if (parsed.ok) {
+      expect(parsed.state.customRecipes[0]).toMatchObject({
+        category: '家常料理',
+        recipeKind: 'culinary',
+        coverKey: 'savory',
+        baseMoldId: 'serving_2'
+      });
+      expect(parsed.state.customRecipes[0].supportedMoldIds).toHaveLength(3);
+      expect(parsed.state.customRecipes[0].supportedMoldIds).toEqual(
+        expect.arrayContaining(['serving_1', 'serving_2', 'serving_4'])
+      );
+      expect(parsed.state.session?.moldId).toBe('serving_4');
+      expect(parsed.state.oven.ownedMoldIds).toEqual(['round_6']);
+      expect(parsed.state.oven.defaultMoldId).toBe('round_6');
+    }
+  });
 });

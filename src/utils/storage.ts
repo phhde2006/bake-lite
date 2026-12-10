@@ -1,6 +1,6 @@
 import type { AiServiceConfig, AppPersistedState, OvenProfile, RecipeTweakRecord } from '../types/baking';
 import { RECIPES } from '../data/recipes';
-import { BUILTIN_MOLD_IDS } from './bakingMath';
+import { BUILTIN_MOLD_IDS, SERVING_IDS } from './bakingMath';
 import { logger } from './logger';
 import { MAX_IMAGE_DATA_URL_LENGTH } from './imageUtils';
 
@@ -129,15 +129,17 @@ function normalizeState(data: Record<string, unknown>, oven: Record<string, unkn
   const defaults = createDefaultOvenProfile();
   const prefs = record(oven.prefs);
   const moldIds = new Set<string>(BUILTIN_MOLD_IDS);
+  const reservedServingIds = new Set<string>(SERVING_IDS);
   const customMolds: OvenProfile['customMolds'] = [];
   for (const m of rows(oven.customMolds)) {
     const id = str(m.id);
     const factor = num(m.factorFrom6Inch, 0);
-    if (!id.trim() || moldIds.has(id) || Object.hasOwn(Object.prototype, id) || !str(m.name).trim() || factor <= 0) continue;
+    if (!id.trim() || moldIds.has(id) || reservedServingIds.has(id) || Object.hasOwn(Object.prototype, id) || !str(m.name).trim() || factor <= 0) continue;
     moldIds.add(id);
     customMolds.push({ id, name: str(m.name), spec: str(m.spec), factorFrom6Inch: factor, isCustom: true,
       shape: m.shape === 'round' || m.shape === 'rect' || m.shape === 'custom' ? m.shape : undefined });
   }
+  const recipeMoldIds = new Set<string>([...moldIds, ...SERVING_IDS]);
   const ownedMoldIds = strings(oven.ownedMoldIds).filter(id => moldIds.has(id));
   if (!ownedMoldIds.length) ownedMoldIds.push('round_6');
   const defaultMoldId = str(oven.defaultMoldId);
@@ -166,13 +168,23 @@ function normalizeState(data: Record<string, unknown>, oven: Record<string, unkn
           typeof record(step.termInline)?.key === 'string' ? step.termInline : undefined };
     });
     if (!id.trim() || recipes.has(id) || Object.hasOwn(Object.prototype, id) || !str(r.name).trim() || !ingredients.length || !steps.length) continue;
-    const baseMoldId = moldIds.has(str(r.baseMoldId)) ? str(r.baseMoldId) : 'round_6';
+    const category = ['蛋糕','芝士','饼干','泡芙塔派','布丁慕斯','面包司康','免烤箱','家常料理'].includes(str(r.category))
+      ? r.category
+      : '蛋糕';
+    const recipeKind = r.recipeKind === 'culinary' ? 'culinary'
+      : r.recipeKind === 'baking' ? 'baking'
+      : category === '家常料理' ? 'culinary' : undefined;
+    const defaultBaseMold = recipeKind === 'culinary' ? 'serving_2' : 'round_6';
+    const baseMoldId = recipeMoldIds.has(str(r.baseMoldId)) ? str(r.baseMoldId) : defaultBaseMold;
     const recipe = { ...r, id, name: str(r.name), subtitle: str(r.subtitle), sourceNote: str(r.sourceNote) || undefined,
-      category: ['蛋糕','芝士','饼干','泡芙塔派','布丁慕斯','面包司康','免烤箱'].includes(str(r.category)) ? r.category : '蛋糕',
+      category,
+      ...(recipeKind ? { recipeKind } : {}),
       difficulty: r.difficulty === 2 || r.difficulty === 3 ? r.difficulty : 1, totalMinutes: pos(r.totalMinutes) ? r.totalMinutes : 45,
       coverImage: normalizeCoverImage(r.coverImage), noOven: bool(r.noOven), isAiGenerated: bool(r.isAiGenerated),
-      coverKey: ['chiffon','basque','cookie','pudding','tiramisu'].includes(str(r.coverKey)) ? r.coverKey : 'chiffon',
-      tools: strings(r.tools), baseMoldId, supportedMoldIds: [...new Set([baseMoldId, ...strings(r.supportedMoldIds).filter(key => moldIds.has(key))])],
+      coverKey: ['chiffon','basque','cookie','pudding','tiramisu','savory'].includes(str(r.coverKey))
+        ? r.coverKey
+        : (recipeKind === 'culinary' ? 'savory' : 'chiffon'),
+      tools: strings(r.tools), baseMoldId, supportedMoldIds: [...new Set([baseMoldId, ...strings(r.supportedMoldIds).filter(key => recipeMoldIds.has(key))])],
       ingredients: ingredients.map(i => { const fields = i as Record<string, unknown>; return { ...i,
         note: str(fields.note) || undefined, discrete: bool(fields.discrete), isSugar: bool(fields.isSugar),
         stepIndex: Math.min(steps.length, Math.max(1, Math.trunc(num(fields.stepIndex, 1)))) }; }), steps
@@ -190,7 +202,7 @@ function normalizeState(data: Record<string, unknown>, oven: Record<string, unkn
       if (!logId.trim() || logIds.has(logId) || !isTag(log.statusTag)) return [];
       logIds.add(logId);
       return [{ id: logId, date: str(log.date), runNo: Math.max(1, Math.trunc(num(log.runNo, 1))),
-        statusTag: log.statusTag, isPerfect: bool(log.isPerfect), moldId: moldIds.has(str(log.moldId)) ? str(log.moldId) : 'round_6',
+        statusTag: log.statusTag, isPerfect: bool(log.isPerfect), moldId: recipeMoldIds.has(str(log.moldId)) ? str(log.moldId) : 'round_6',
         sugarDelta: num(log.sugarDelta, 0), actualTemp: pos(log.actualTemp) ? num(log.actualTemp, 0) : undefined,
         actualMins: pos(log.actualMins) ? num(log.actualMins, 0) : undefined, note: str(log.note), hasPhoto: bool(log.hasPhoto) }];
     });
@@ -212,7 +224,7 @@ function normalizeState(data: Record<string, unknown>, oven: Record<string, unkn
   const savedSession = record(data.session);
   const recipe = recipes.get(str(savedSession?.recipeId));
   const stepIdx = num(savedSession?.stepIdx, -1);
-  const session = recipe && savedSession && moldIds.has(str(savedSession.moldId)) &&
+  const session = recipe && savedSession && recipeMoldIds.has(str(savedSession.moldId)) &&
     Number.isInteger(stepIdx) && stepIdx >= 0 && stepIdx < recipe.steps.length ? {
       recipeId: recipe.id, moldId: str(savedSession.moldId), stepIdx, useMyTweak: bool(savedSession.useMyTweak),
       suspended: bool(savedSession.suspended), startedAt: str(savedSession.startedAt),

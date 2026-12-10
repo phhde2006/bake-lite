@@ -1,4 +1,20 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+
+const nativeMocks = vi.hoisted(() => ({
+  isNative: false,
+  request: vi.fn(),
+  get: vi.fn()
+}));
+
+vi.mock('@capacitor/core', () => ({
+  Capacitor: {
+    isNativePlatform: () => nativeMocks.isNative
+  },
+  CapacitorHttp: {
+    request: (...args: unknown[]) => nativeMocks.request(...args),
+    get: (...args: unknown[]) => nativeMocks.get(...args)
+  }
+}));
 import { compressImageBlobToDataUrl } from '../imageUtils';
 import {
   buildModelFallbackChain,
@@ -11,7 +27,8 @@ import {
   isZhipuQuotaOrLimitError,
   normalizeAndAuditAiRecipe,
   parseAiConsultPayload,
-  resolveChatEndpoint
+  resolveChatEndpoint,
+  tryGenerateCoverImage
 } from '../aiRecipeService';
 
 describe('aiRecipeService 结构化规范与烘焙科学体检', () => {
@@ -169,7 +186,14 @@ describe('AI 响应与图片边界', () => {
     imageModel: ''
   };
   const chat = (content: string) => Response.json({ choices: [{ message: { content } }] });
-  afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); vi.restoreAllMocks(); });
+  afterEach(() => {
+    nativeMocks.isNative = false;
+    nativeMocks.request.mockReset();
+    nativeMocks.get.mockReset();
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
 
   it('从多个片段中提取合法对象，不误切字符串内的括号和围栏', () => {
     const payload = { summary: '文字 } \" 内嵌 \`\`\`', nested: { ok: true } };
@@ -227,5 +251,108 @@ describe('AI 响应与图片边界', () => {
     expect(img.onerror).toBeNull();
     expect(revoke).toHaveBeenCalledExactlyOnceWith('blob:test');
     await expect(compressImageBlobToDataUrl(new Blob(['mock'], { type: 'text/html' }))).rejects.toThrow('格式不受支持');
+  });
+
+  it('在安卓原生端走 CapacitorHttp.request 绕过 WebView CORS 并解析返回结果', async () => {
+    nativeMocks.isNative = true;
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+    nativeMocks.request.mockResolvedValue({
+      status: 200,
+      headers: { 'content-type': 'application/json' },
+      url: 'https://open.bigmodel.cn/api/paas/v4/chat/completions',
+      data: {
+        choices: [
+          {
+            message: {
+              content: JSON.stringify({
+                roleTitle: '烘焙诊断与选品专家 · 陈师傅',
+                summary: '新手建议先做巴斯克或蛋挞。',
+                rootCauses: ['步骤容错率高'],
+                actionSteps: ['拌匀入炉即可'],
+                tips: '别过度搅拌',
+                recommendedRecipeIds: ['basque']
+              })
+            }
+          }
+        ]
+      }
+    });
+
+    const diag = await diagnoseBakingWithDeepSeek('新手推荐', {
+      ...config,
+      baseUrl: 'https://open.bigmodel.cn/api/paas/v4/chat/completions',
+      model: 'glm-5.3-flash'
+    }, []);
+    expect(nativeMocks.request).toHaveBeenCalledOnce();
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(diag.summary).toContain('巴斯克');
+  });
+
+  it('封面生图优先请求 url+jpeg 轻量格式，并能在安卓原生通道按魔数识别 JPEG 实拍图', async () => {
+    nativeMocks.isNative = true;
+    const jpegBytes = new Uint8Array([0xff, 0xd8, 0xff, 0xdb, 0x00, 0x43, 0x01, 0x02, 0x03, 0x04]);
+    const jpegBase64WithNewlines = `${btoa(String.fromCharCode(...jpegBytes)).slice(0, 8)}\n${btoa(String.fromCharCode(...jpegBytes)).slice(8)}`;
+
+    nativeMocks.request.mockResolvedValueOnce({
+      status: 200,
+      headers: { 'content-type': 'application/json' },
+      url: 'https://cn.ai-pixel.online/v1/images/generations',
+      data: {
+        data: [
+          {
+            url: 'https://cdn.example.test/images/ganguo.jpg'
+          }
+        ]
+      }
+    });
+    nativeMocks.get.mockResolvedValueOnce({
+      status: 200,
+      headers: { 'Content-Type': 'application/octet-stream' },
+      url: 'https://cdn.example.test/images/ganguo.jpg',
+      data: jpegBase64WithNewlines
+    });
+
+    const dataUrl = await tryGenerateCoverImage(
+      {
+        ...config,
+        imageBaseUrl: 'https://cn.ai-pixel.online',
+        imageApiKey: 'img-secret-test',
+        imageModel: 'gpt-image-2.6-flare'
+      },
+      'Overhead food photo of spicy dry pot potatoes'
+    );
+
+    expect(nativeMocks.request).toHaveBeenCalledOnce();
+    const sentPayload = nativeMocks.request.mock.calls[0][0].data as Record<string, unknown>;
+    expect(sentPayload.response_format).toBe('url');
+    expect(sentPayload.output_format).toBe('jpeg');
+    expect(nativeMocks.get).toHaveBeenCalledOnce();
+    expect(dataUrl).toMatch(/^data:image\/jpeg;base64,/);
+  });
+
+  it('封面生图支持内联 JPEG b64_json，并在第三方接口报 400 时自动回退基础参数重试', async () => {
+    const jpegBytes = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46]);
+    const jpegB64 = btoa(String.fromCharCode(...jpegBytes));
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(new Response('{"error":"unsupported parameter output_format"}', { status: 400 }))
+      .mockResolvedValueOnce(Response.json({ data: [{ b64_json: jpegB64 }] }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    const dataUrl = await tryGenerateCoverImage(
+      {
+        ...config,
+        imageBaseUrl: 'https://custom-img.example.test',
+        imageApiKey: 'img-secret-test',
+        imageModel: 'gpt-image-2.6-flare'
+      },
+      'Spicy dry pot potatoes'
+    );
+
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    const secondBody = JSON.parse(String(fetchMock.mock.calls[1][1].body));
+    expect(secondBody.output_format).toBeUndefined();
+    expect(dataUrl).toBe(`data:image/jpeg;base64,${jpegB64}`);
   });
 });

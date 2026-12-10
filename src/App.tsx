@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { BookOpen, Camera, Flame, PenLine, Sparkles } from 'lucide-react';
+import { BookMarked, BookOpen, Flame, Sparkles, UtensilsCrossed } from 'lucide-react';
 import { RECIPES, getRecipeById } from './data/recipes';
 import type {
   ActiveTimer,
@@ -25,17 +25,17 @@ import { logger } from './utils/logger';
 import { RecipeListView } from './components/RecipeListView';
 import { RecipeDetailView } from './components/RecipeDetailView';
 import { CookingModeView } from './components/CookingModeView';
-import { TweaksView } from './components/TweaksView';
 import { OvenProfileView } from './components/OvenProfileView';
 import { RagKnowledgeView } from './components/RagKnowledgeView';
-import { WorksView } from './components/WorksView';
+import { PairingView } from './components/PairingView';
+import { RecordsView, type RecordsSubTab } from './components/RecordsView';
 import { OnboardingModal, type OnboardingChoice } from './components/OnboardingModal';
 import { GuideSheet, type GuideQuickAction } from './components/GuideSheet';
 import { AiRecipeCreatorSheet } from './components/AiRecipeCreatorSheet';
 import { getActiveBottomSheetCount, SHEET_STACK_EVENT } from './components/BottomSheet';
 import type { RecipeFilterKey } from './utils/recipeSearch';
 
-type ActiveTab = 'recipes' | 'works' | 'tweaks' | 'rag' | 'oven';
+type ActiveTab = 'recipes' | 'pairing' | 'records' | 'rag' | 'oven';
 
 function formatShortDate(): string {
   const d = new Date();
@@ -47,6 +47,7 @@ function formatShortDate(): string {
 export const App: React.FC = () => {
   const [persisted, setPersisted] = useState<AppPersistedState>(() => loadAppState());
   const [activeTab, setActiveTab] = useState<ActiveTab>('recipes');
+  const [recordsSubTab, setRecordsSubTab] = useState<RecordsSubTab>('works');
   const [selectedRecipeId, setSelectedRecipeId] = useState<string | null>(null);
   const [selectedTweakRecipeId, setSelectedTweakRecipeId] = useState<string | null>(null);
   const [guideOpen, setGuideOpen] = useState(false);
@@ -200,6 +201,15 @@ export const App: React.FC = () => {
     },
     [showToast]
   );
+
+  const updateCustomRecipeCover = useCallback((recipeId: string, coverImage: string) => {
+    setPersisted((prev) => ({
+      ...prev,
+      customRecipes: prev.customRecipes.map((r) =>
+        r.id === recipeId ? { ...r, coverImage } : r
+      )
+    }));
+  }, []);
 
   const addBakeWork = useCallback(
     (work: BakeWork) => {
@@ -422,14 +432,17 @@ export const App: React.FC = () => {
           <RecipeDetailView
             recipe={detailRecipe}
             oven={persisted.oven}
+            aiConfig={persisted.aiConfig}
             tweakRecord={persisted.tweaks[detailRecipe.id]}
             recipeWorks={(persisted.works ?? []).filter((w) => w.recipeId === detailRecipe.id)}
             onBack={() => setSelectedRecipeId(null)}
             onDeleteCustomRecipe={deleteCustomRecipe}
+            onUpdateCustomRecipeCover={updateCustomRecipeCover}
             onAddWork={addBakeWork}
             onGoWorksTab={() => {
               setSelectedRecipeId(null);
-              setActiveTab('works');
+              setRecordsSubTab('works');
+              setActiveTab('records');
             }}
             onStartCooking={(moldId, useMyTweak, checkedIds) =>
               startCooking(detailRecipe.id, moldId, useMyTweak, checkedIds)
@@ -452,34 +465,43 @@ export const App: React.FC = () => {
                   setAiInitialPrompt(initialPrompt ?? '');
                   setAiCreatorOpen(true);
                 }}
+                onGoPairingTab={() => setActiveTab('pairing')}
                 onOpenGuide={() => setGuideOpen(true)}
               />
             )}
 
-            {activeTab === 'works' && (
-              <WorksView
-                works={persisted.works ?? []}
-                recipes={allRecipes}
-                oven={persisted.oven}
-                onAddWork={addBakeWork}
-                onDeleteWork={deleteBakeWork}
-                onOpenRecipe={(recipeId) => {
-                  setActiveTab('recipes');
-                  setSelectedRecipeId(recipeId);
+            {activeTab === 'pairing' && (
+              <PairingView
+                aiConfig={persisted.aiConfig}
+                existingRecipes={allRecipes}
+                onSaveRecipe={(recipe) => {
+                  setPersisted((prev) => ({
+                    ...prev,
+                    customRecipes: [recipe, ...prev.customRecipes]
+                  }));
                 }}
-                onGoRecipesTab={() => setActiveTab('recipes')}
+                onOpenRecipe={(recipeId) => setSelectedRecipeId(recipeId)}
+                onResetAiDefault={() => {
+                  updateAiConfig(createDefaultAiConfig());
+                  showToast('已恢复默认服务');
+                }}
                 onOpenGuide={() => setGuideOpen(true)}
                 onToast={showToast}
               />
             )}
 
-            {activeTab === 'tweaks' && (
-              <TweaksView
+            {activeTab === 'records' && (
+              <RecordsView
+                subTab={recordsSubTab}
+                onChangeSubTab={setRecordsSubTab}
+                works={persisted.works ?? []}
                 recipes={allRecipes}
                 tweaks={persisted.tweaks}
                 oven={persisted.oven}
-                selectedRecipeId={selectedTweakRecipeId}
-                onSelectRecipeId={setSelectedTweakRecipeId}
+                selectedTweakRecipeId={selectedTweakRecipeId}
+                onSelectTweakRecipeId={setSelectedTweakRecipeId}
+                onAddWork={addBakeWork}
+                onDeleteWork={deleteBakeWork}
                 onAddTweakLog={addTweakLog}
                 onSetDefaultLog={setDefaultTweakLog}
                 onSyncOvenOffset={(newOffset) => {
@@ -487,8 +509,13 @@ export const App: React.FC = () => {
                   showToast(`已同步烤箱偏高 ${newOffset}℃`);
                 }}
                 onCookWithTweak={(recipeId, moldId) => startCooking(recipeId, moldId, true, [])}
+                onOpenRecipe={(recipeId) => {
+                  setActiveTab('recipes');
+                  setSelectedRecipeId(recipeId);
+                }}
                 onGoRecipesTab={() => setActiveTab('recipes')}
                 onOpenGuide={() => setGuideOpen(true)}
+                onToast={showToast}
               />
             )}
 
@@ -500,13 +527,9 @@ export const App: React.FC = () => {
                   setActiveTab('recipes');
                   setSelectedRecipeId(recipeId);
                 }}
-                onGoConfigureAi={() => {
-                  setActiveTab('oven');
-                  setAutoOpenAiSettings(true);
-                }}
-                onQuickSaveApiKey={(apiKey, baseUrl) => {
-                  updateAiConfig({ apiKey, ...(baseUrl ? { baseUrl } : {}) });
-                  showToast('DeepSeek 密钥已保存到本机');
+                onResetAiDefault={() => {
+                  updateAiConfig(createDefaultAiConfig());
+                  showToast('已恢复默认服务');
                 }}
                 onOpenGuide={() => setGuideOpen(true)}
               />
@@ -533,8 +556,8 @@ export const App: React.FC = () => {
                 <div className="w-full max-w-[480px] min-h-[66px] px-1 pt-1 pb-safe bg-white/95 backdrop-blur border-t border-bake-border grid grid-cols-5 items-center pointer-events-auto">
                   {[
                     { key: 'recipes' as const, label: '配方', Icon: BookOpen },
-                    { key: 'works' as const, label: '成品', Icon: Camera },
-                    { key: 'tweaks' as const, label: '微调本', Icon: PenLine },
+                    { key: 'pairing' as const, label: '搭一搭', Icon: UtensilsCrossed },
+                    { key: 'records' as const, label: '记录', Icon: BookMarked },
                     { key: 'rag' as const, label: '智库', Icon: Sparkles },
                     { key: 'oven' as const, label: '烤箱', Icon: Flame }
                   ].map(({ key, label, Icon }) => {
@@ -585,6 +608,9 @@ export const App: React.FC = () => {
             if (action === 'ai') {
               setActiveTab('recipes');
               setAiCreatorOpen(true);
+            } else if (action === 'works' || action === 'tweaks') {
+              setRecordsSubTab(action);
+              setActiveTab('records');
             } else {
               setActiveTab(action);
             }

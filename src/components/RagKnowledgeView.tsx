@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   BookMarked,
   BookOpenCheck,
@@ -6,10 +6,8 @@ import {
   ChevronUp,
   Globe,
   HelpCircle,
-  KeyRound,
   Loader2,
   Search,
-  Settings,
   Sparkles,
   UserCheck,
   X
@@ -18,17 +16,18 @@ import { RAG_KNOWLEDGE_BASE, type RagCategory, type RagChunk } from '../data/rag
 import type { AiServiceConfig, Recipe } from '../types/baking';
 import { queryLocalBakingRag } from '../utils/ragEngine';
 import {
+  AiAbortError,
   diagnoseBakingWithDeepSeek,
   type AiRagDiagnosisResult
 } from '../utils/aiRecipeService';
+import { toFriendlyPairingError } from '../utils/aiPairingService';
 import { logger } from '../utils/logger';
 
 interface RagKnowledgeViewProps {
   aiConfig: AiServiceConfig;
   recipes: Recipe[];
   onOpenRecipe: (recipeId: string) => void;
-  onGoConfigureAi: () => void;
-  onQuickSaveApiKey: (apiKey: string, baseUrl?: string) => void;
+  onResetAiDefault: () => void;
   onOpenGuide: () => void;
 }
 
@@ -55,8 +54,7 @@ export const RagKnowledgeView: React.FC<RagKnowledgeViewProps> = ({
   aiConfig,
   recipes,
   onOpenRecipe,
-  onGoConfigureAi,
-  onQuickSaveApiKey,
+  onResetAiDefault,
   onOpenGuide
 }) => {
   const [query, setQuery] = useState('');
@@ -66,18 +64,26 @@ export const RagKnowledgeView: React.FC<RagKnowledgeViewProps> = ({
   // 陈师傅（烘焙诊断与选品专家）联网诊断状态
   const [aiLoading, setAiLoading] = useState(false);
   const [aiError, setAiError] = useState<string | null>(null);
+  const [needResetHint, setNeedResetHint] = useState(false);
   const [aiDiagnosis, setAiDiagnosis] = useState<AiRagDiagnosisResult | null>(null);
   const [aiDiagnosisQuery, setAiDiagnosisQuery] = useState<string>('');
   const [showReasoning, setShowReasoning] = useState(false);
 
-  // 未配置 Key 时点击「查一查」可在当前页直接展开快捷填写，不阻拦用户
-  const [showInlineKeyBox, setShowInlineKeyBox] = useState(false);
-  const [inlineKey, setInlineKey] = useState(aiConfig.apiKey);
-  const [inlineBaseUrl, setInlineBaseUrl] = useState(aiConfig.baseUrl || 'https://api.deepseek.com');
-
   const inputRef = useRef<HTMLInputElement | null>(null);
   const expertCardRef = useRef<HTMLDivElement | null>(null);
-  const hasAiKey = aiConfig.apiKey.trim().length > 0;
+  const abortRef = useRef<AbortController | null>(null);
+
+  useEffect(() => {
+    return () => {
+      abortRef.current?.abort();
+    };
+  }, []);
+
+  const cancelExpert = () => {
+    abortRef.current?.abort();
+    abortRef.current = null;
+    setAiLoading(false);
+  };
 
   const ragResult = useMemo(() => {
     const res = queryLocalBakingRag(query, { category, topK: 6 });
@@ -104,15 +110,17 @@ export const RagKnowledgeView: React.FC<RagKnowledgeViewProps> = ({
     }
 
     if (!activeCfg.apiKey.trim()) {
-      setInlineKey('');
-      setInlineBaseUrl(activeCfg.baseUrl || 'https://api.deepseek.com');
-      setShowInlineKeyBox(true);
-      setAiError('填写 DeepSeek 密钥后，陈师傅即可立刻为你联网诊断并给出专属建议');
+      setNeedResetHint(true);
+      setAiError('当前智能服务连不上了，点下方「恢复默认服务」即可继续问陈师傅。');
       return;
     }
 
-    setShowInlineKeyBox(false);
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
+
     setAiError(null);
+    setNeedResetHint(false);
     setAiDiagnosis(null);
     setShowReasoning(false);
     setAiDiagnosisQuery(q);
@@ -123,11 +131,18 @@ export const RagKnowledgeView: React.FC<RagKnowledgeViewProps> = ({
     }, 60);
 
     try {
-      const res = await diagnoseBakingWithDeepSeek(q, activeCfg, recipes);
+      const res = await diagnoseBakingWithDeepSeek(q, activeCfg, recipes, controller.signal);
       setAiDiagnosis(res);
     } catch (err) {
-      setAiError(err instanceof Error ? err.message : String(err));
+      if (err instanceof AiAbortError) return;
+      const friendly = toFriendlyPairingError(err) || '陈师傅暂时没连上，点「重试」再问一次。';
+      setAiError(friendly);
+      const rawMsg = err instanceof Error ? err.message : '';
+      setNeedResetHint(/401|403|密钥|api key/i.test(rawMsg));
     } finally {
+      if (abortRef.current === controller) {
+        abortRef.current = null;
+      }
       setAiLoading(false);
     }
   };
@@ -156,19 +171,6 @@ export const RagKnowledgeView: React.FC<RagKnowledgeViewProps> = ({
     if (needExpert && !aiLoading) {
       void triggerDeepSeekExpert(q);
     }
-  };
-
-  const handleSaveInlineKeyAndAsk = () => {
-    const k = inlineKey.trim();
-    const u = inlineBaseUrl.trim() || 'https://api.deepseek.com';
-    if (!k) {
-      setAiError('请输入有效的 DeepSeek 密钥（通常以 sk- 开头）');
-      return;
-    }
-    onQuickSaveApiKey(k, u);
-    const merged: AiServiceConfig = { ...aiConfig, apiKey: k, baseUrl: u };
-    setShowInlineKeyBox(false);
-    void triggerDeepSeekExpert(query, merged);
   };
 
   const handleQueryChange = (val: string) => {
@@ -234,7 +236,7 @@ export const RagKnowledgeView: React.FC<RagKnowledgeViewProps> = ({
           <button
             type="submit"
             disabled={aiLoading}
-            className="px-3.5 py-2 rounded-xl bg-[#C45D22] text-white text-xs font-extrabold shrink-0 cursor-pointer active:scale-95 disabled:opacity-55"
+            className="min-h-10 px-3.5 py-2 rounded-xl bg-bake-primary-deep text-white text-xs font-extrabold shrink-0 cursor-pointer active:scale-95 disabled:opacity-55"
           >
             {aiLoading ? '咨询中…' : '查一查'}
           </button>
@@ -281,66 +283,63 @@ export const RagKnowledgeView: React.FC<RagKnowledgeViewProps> = ({
           </div>
         )}
 
-        {/* 快捷填 Key 卡（若用户点查一查但还没配 DeepSeek Key，直接在当前页完成不跳转丢词） */}
-        {showInlineKeyBox && !hasAiKey && (
-          <div className="p-3.5 rounded-2xl bg-[#FFF4DB] border border-[#F0CE82] text-[#8A4F08] text-xs space-y-2.5">
-            <div className="flex items-center justify-between gap-2">
-              <span className="font-extrabold flex items-center gap-1.5">
-                <KeyRound className="w-3.5 h-3.5 shrink-0" />
-                <span>填入 DeepSeek 密钥，立即请专家陈师傅解答</span>
-              </span>
-              <button
-                type="button"
-                onClick={onGoConfigureAi}
-                className="px-2.5 py-1 rounded-lg bg-white border border-[#E8DDD0] text-[#8A4F08] font-bold flex items-center gap-1 shrink-0 cursor-pointer"
-              >
-                <Settings className="w-3 h-3" />
-                <span>完整设置</span>
-              </button>
-            </div>
-            <input
-              type="password"
-              value={inlineKey}
-              onChange={(e) => setInlineKey(e.target.value)}
-              placeholder="粘贴 DeepSeek API Key（sk-...，仅存本机）"
-              className="w-full px-3 py-2 rounded-xl bg-white border border-[#E8DDD0] text-[#2B1F17] font-mono outline-none"
-            />
-            <input
-              type="url"
-              value={inlineBaseUrl}
-              onChange={(e) => setInlineBaseUrl(e.target.value)}
-              placeholder="接口地址，默认 https://api.deepseek.com"
-              className="w-full px-3 py-1.5 rounded-xl bg-white border border-[#E8DDD0] text-[#2B1F17] font-mono outline-none"
-            />
-            <button
-              type="button"
-              onClick={handleSaveInlineKeyAndAsk}
-              className="w-full py-2.5 rounded-xl bg-[#C45D22] text-white font-extrabold cursor-pointer"
-            >
-              保存密钥并立刻问专家 →
-            </button>
-          </div>
-        )}
-
         {isSearching ? (
           <div className="space-y-3">
             {/* 专家诊断 / 选品建议卡片锚点（本地搜不到时置顶直达！） */}
             <div ref={expertCardRef} className="space-y-2.5">
               {aiLoading && (
-                <section className="p-4 rounded-2xl bg-white border-2 border-[#2D7452]/40 space-y-2">
-                  <div className="flex items-center gap-2 text-xs font-extrabold text-[#2D7452]">
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                    <span>烘焙诊断与选品专家「陈师傅」正在联网思考并检索智库…</span>
+                <section
+                  role="status"
+                  aria-live="polite"
+                  className="p-4 rounded-2xl bg-white border-2 border-[#2D7452]/40 space-y-2"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 text-xs font-extrabold text-[#2D7452] min-w-0">
+                      <Loader2 className="w-4 h-4 animate-spin shrink-0" />
+                      <span className="truncate">陈师傅正在联网查资料…</span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={cancelExpert}
+                      className="min-h-9 px-3 rounded-xl bg-bake-oat text-bake-ink text-xs font-bold cursor-pointer shrink-0"
+                    >
+                      取消
+                    </button>
                   </div>
                   <p className="text-xs text-[#6E5E52]">
-                    针对「{aiDiagnosisQuery || query}」正在结合本地智库与 30 款站内配方整理通俗方案
+                    针对「{aiDiagnosisQuery || query}」正在结合离线智库整理大白话建议
                   </p>
                 </section>
               )}
 
               {aiError && (
-                <div className="p-3 rounded-2xl bg-[#FDECEC] text-[#B83227] text-xs font-semibold leading-relaxed">
-                  {aiError}
+                <div
+                  role="alert"
+                  className="p-3.5 rounded-2xl bg-[#FDECEC] text-[#B83227] text-xs font-semibold leading-relaxed space-y-2"
+                >
+                  <div>{aiError}</div>
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      onClick={() => void triggerDeepSeekExpert()}
+                      className="min-h-9 px-3 rounded-xl bg-bake-primary-deep text-white font-extrabold cursor-pointer"
+                    >
+                      重试
+                    </button>
+                    {needResetHint && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onResetAiDefault();
+                          setAiError(null);
+                          setNeedResetHint(false);
+                        }}
+                        className="min-h-9 px-3 rounded-xl bg-white border border-bake-border text-bake-ink font-bold cursor-pointer"
+                      >
+                        恢复默认服务
+                      </button>
+                    )}
+                  </div>
                 </div>
               )}
 
@@ -405,7 +404,7 @@ export const RagKnowledgeView: React.FC<RagKnowledgeViewProps> = ({
                             key={rec.id}
                             type="button"
                             onClick={() => onOpenRecipe(rec.id)}
-                            className="px-3 py-1.5 rounded-xl bg-[#C45D22] text-white text-xs font-bold cursor-pointer active:scale-95"
+                            className="min-h-10 px-3 py-1.5 rounded-xl bg-bake-primary-deep text-white text-xs font-extrabold cursor-pointer active:scale-95"
                           >
                             {rec.name} →
                           </button>
@@ -477,9 +476,9 @@ export const RagKnowledgeView: React.FC<RagKnowledgeViewProps> = ({
                     type="button"
                     disabled={aiLoading}
                     onClick={() => void triggerDeepSeekExpert()}
-                    className={`w-full py-2.5 px-3 rounded-xl text-xs font-extrabold flex items-center justify-center gap-1.5 cursor-pointer active:scale-[0.99] disabled:opacity-60 ${
+                    className={`w-full min-h-11 py-2.5 px-3 rounded-xl text-xs font-extrabold flex items-center justify-center gap-1.5 cursor-pointer active:scale-[0.99] disabled:opacity-60 ${
                       noLocalHit
-                        ? 'bg-[#C45D22] text-white shadow'
+                        ? 'bg-bake-primary-deep text-white shadow'
                         : 'bg-[#FDF0E5] border border-[#F2C9A8] text-[#9E4615]'
                     }`}
                   >
@@ -561,7 +560,7 @@ export const RagKnowledgeView: React.FC<RagKnowledgeViewProps> = ({
                 <button
                   type="button"
                   onClick={() => onOpenRecipe(chunk.relatedRecipeId!)}
-                  className="px-3 py-1 rounded-xl bg-[#C45D22] text-white font-bold cursor-pointer"
+                  className="min-h-9 px-3 py-1 rounded-xl bg-bake-primary-deep text-white font-bold cursor-pointer"
                 >
                   打开配方 →
                 </button>

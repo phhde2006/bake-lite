@@ -133,7 +133,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({ open, onFinish
                 第一次做甜品？
               </h2>
               <p className="text-base text-bake-ink/85 leading-7">
-                从最不容易失败的一款开始，跟着大字一步步做。
+                从零失败入门款开始，跟着大字一步步做。
               </p>
             </div>
           )}

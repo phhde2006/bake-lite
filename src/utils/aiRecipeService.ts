@@ -1,3 +1,4 @@
+import { Capacitor, CapacitorHttp } from '@capacitor/core';
 import type {
   AiServiceConfig,
   Ingredient,
@@ -338,9 +339,75 @@ export function normalizeAndAuditAiRecipe(
 }
 
 export const CHAT_TIMEOUT_MS = 25000;
-export const COVER_TIMEOUT_MS = 30000;
+export const COVER_TIMEOUT_MS = 55000;
+const COVER_DOWNLOAD_TIMEOUT_MS = 20000;
 const MAX_COVER_DOWNLOAD_BYTES = 10 * 1024 * 1024;
 const MAX_COVER_BASE64_LENGTH = 4 * Math.ceil(MAX_COVER_DOWNLOAD_BYTES / 3);
+const DIRECT_DATA_URL_MAX_B64 = 320000;
+const FALLBACK_DATA_URL_MAX_B64 = 900000;
+
+type SupportedImageMime = 'image/png' | 'image/jpeg' | 'image/webp' | 'image/gif';
+
+function detectImageMimeFromBinary(raw: string): SupportedImageMime | null {
+  if (raw.startsWith('\x89PNG\r\n\x1a\n')) return 'image/png';
+  if (raw.length >= 3 && raw.charCodeAt(0) === 0xff && raw.charCodeAt(1) === 0xd8 && raw.charCodeAt(2) === 0xff) {
+    return 'image/jpeg';
+  }
+  if (raw.length >= 12 && raw.startsWith('RIFF') && raw.slice(8, 12) === 'WEBP') return 'image/webp';
+  if (raw.startsWith('GIF87a') || raw.startsWith('GIF89a')) return 'image/gif';
+  return null;
+}
+
+function detectImageMimeFromBytes(bytes: Uint8Array): SupportedImageMime | null {
+  if (
+    bytes.length >= 8 &&
+    bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47 &&
+    bytes[4] === 0x0d && bytes[5] === 0x0a && bytes[6] === 0x1a && bytes[7] === 0x0a
+  ) {
+    return 'image/png';
+  }
+  if (bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) {
+    return 'image/jpeg';
+  }
+  if (
+    bytes.length >= 12 &&
+    bytes[0] === 0x52 && bytes[1] === 0x49 && bytes[2] === 0x46 && bytes[3] === 0x46 &&
+    bytes[8] === 0x57 && bytes[9] === 0x45 && bytes[10] === 0x42 && bytes[11] === 0x50
+  ) {
+    return 'image/webp';
+  }
+  if (
+    bytes.length >= 6 &&
+    bytes[0] === 0x47 && bytes[1] === 0x49 && bytes[2] === 0x46 && bytes[3] === 0x38 &&
+    (bytes[4] === 0x37 || bytes[4] === 0x39) && bytes[5] === 0x61
+  ) {
+    return 'image/gif';
+  }
+  return null;
+}
+
+function normalizeHeaderImageMime(rawHeader?: string | null): SupportedImageMime | null {
+  const mime = (rawHeader || '').split(';')[0].trim().toLowerCase();
+  if (mime === 'image/jpg') return 'image/jpeg';
+  if (mime === 'image/png' || mime === 'image/jpeg' || mime === 'image/webp' || mime === 'image/gif') {
+    return mime;
+  }
+  return null;
+}
+
+export function buildCoverPromptForRecipe(recipe: Pick<Recipe, 'name' | 'category' | 'recipeKind' | 'ingredients'>): string {
+  const topIngredients = recipe.ingredients
+    .slice(0, 4)
+    .map((ing) => ing.name)
+    .filter(Boolean)
+    .join(', ');
+  const subject = topIngredients ? `${recipe.name} (${topIngredients})` : recipe.name;
+  const isCulinary = recipe.recipeKind === 'culinary' || recipe.category === '家常料理';
+  if (isCulinary) {
+    return `Warm natural daylight overhead Chinese home-cooked food photography of ${subject}, plated in a ceramic bowl on a warm wooden table, rich appetizing texture, realistic macro photography, no text, no watermark`;
+  }
+  return `Japanese bakery magazine macro food photography of ${subject}, warm morning window light, soft cream linen tablecloth, white ceramic plate, warm butter cream palette, shallow depth of field, appetizing, no text, no watermark`;
+}
 
 class AiTimeoutError extends Error {}
 export class AiAbortError extends Error {
@@ -398,6 +465,53 @@ async function requestJson(
   maxBytes?: number
 ) {
   return withRequestTimeout(timeout, async signal => {
+    // 安卓原生 WebView 中直接 fetch 外部模型接口易被 CORS 预检拦截，统一走 Capacitor 原生 HTTP 通道
+    if (Capacitor.isNativePlatform()) {
+      const headers: Record<string, string> = {};
+      if (init.headers && typeof init.headers === 'object' && !Array.isArray(init.headers)) {
+        for (const [k, v] of Object.entries(init.headers as Record<string, string>)) {
+          if (typeof v === 'string') headers[k] = v;
+        }
+      }
+      let payload: unknown = init.body;
+      if (typeof init.body === 'string') {
+        try {
+          payload = JSON.parse(init.body);
+        } catch {
+          payload = init.body;
+        }
+      }
+      const res = await CapacitorHttp.request({
+        url,
+        method: (init.method || 'GET').toUpperCase(),
+        headers,
+        data: payload,
+        connectTimeout: timeout,
+        readTimeout: timeout,
+        disableRedirects: true,
+        responseType: 'text'
+      });
+      if (signal.aborted) throw new AiAbortError();
+      const rawData = res.data;
+      const text =
+        typeof rawData === 'string'
+          ? rawData
+          : rawData != null
+            ? JSON.stringify(rawData)
+            : '';
+      if (maxBytes !== undefined && text.length > maxBytes) {
+        throw new Error('AI 接口响应过大');
+      }
+      let data: any = null;
+      if (rawData && typeof rawData === 'object') {
+        data = rawData;
+      } else if (text) {
+        try { data = JSON.parse(text); } catch { /* 非 JSON 也可能带有错误码 */ }
+      }
+      const status = typeof res.status === 'number' ? res.status : 0;
+      return { status, ok: status >= 200 && status < 300, data, text };
+    }
+
     const response = await fetch(url, { ...init, signal, redirect: 'error' });
     let text: string;
     if (maxBytes !== undefined && response.body) {
@@ -427,7 +541,7 @@ async function requestJson(
   }, externalSignal);
 }
 
-async function tryGenerateCoverImage(
+export async function tryGenerateCoverImage(
   config: AiServiceConfig,
   promptEn: string,
   externalSignal?: AbortSignal
@@ -438,48 +552,127 @@ async function tryGenerateCoverImage(
   if (!baseUrl || !apiKey) return null;
 
   try {
-    const deadline = Date.now() + COVER_TIMEOUT_MS;
-    const resp = await requestJson(`${baseUrl}/v1/images/generations`, {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify({
-        model: config.imageModel || 'gpt-image-2.6-flare',
+    const model = (config.imageModel || '').trim() || 'gpt-image-2.6-flare';
+    const requestCover = (payload: Record<string, unknown>) =>
+      requestJson(
+        `${baseUrl}/v1/images/generations`,
+        {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${apiKey}`,
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify(payload)
+        },
+        COVER_TIMEOUT_MS,
+        externalSignal,
+        MAX_COVER_BASE64_LENGTH + 64 * 1024
+      );
+
+    // 优先请求 url + jpeg 轻量格式（约 540 KB / ~20 秒），避免默认 3.5 MB 原始 PNG Base64 传输超时断流
+    let resp = await requestCover({
+      model,
+      prompt: promptEn,
+      size: '1536x1024',
+      n: 1,
+      response_format: 'url',
+      output_format: 'jpeg',
+      quality: 'medium'
+    });
+    if (externalSignal?.aborted) throw new AiAbortError();
+
+    // 兼容第三方自定义生图接口不识别 output_format/quality 时自动回退基础参数重试一次
+    if (!resp.ok && (resp.status === 400 || resp.status === 422)) {
+      resp = await requestCover({
+        model,
         prompt: promptEn,
         size: '1536x1024',
         n: 1
-      })
-    }, COVER_TIMEOUT_MS, externalSignal, MAX_COVER_BASE64_LENGTH + 64 * 1024);
-    if (externalSignal?.aborted) throw new AiAbortError();
+      });
+      if (externalSignal?.aborted) throw new AiAbortError();
+    }
+
     if (!resp.ok || resp.data?.error) return null;
     const data = resp.data as {
       data?: Array<{ url?: string; b64_json?: string }>;
     };
     const first = data?.data?.[0];
-    const encoded = first?.b64_json;
-    if (typeof encoded === 'string' && encoded.length > 0 && encoded.length <= MAX_COVER_BASE64_LENGTH &&
-        /^[A-Za-z0-9+/]+={0,2}$/.test(encoded)) {
+    const rawEncoded = typeof first?.b64_json === 'string' ? first.b64_json.replace(/\s+/g, '') : '';
+    if (
+      rawEncoded.length > 0 &&
+      rawEncoded.length <= MAX_COVER_BASE64_LENGTH &&
+      /^[A-Za-z0-9+/]+={0,2}$/.test(rawEncoded)
+    ) {
       let raw: string | undefined;
-      try { raw = atob(encoded); } catch { /* 仍可尝试同一响应中的图片 URL */ }
-      if (raw && raw.length <= MAX_COVER_DOWNLOAD_BYTES && raw.startsWith('\x89PNG\r\n\x1a\n')) {
-        const remaining = deadline - Date.now();
-        if (remaining <= 0) return null;
-        if (encoded.length <= 350000) return `data:image/png;base64,${encoded}`;
+      try {
+        raw = atob(rawEncoded);
+      } catch {
+        /* 仍可尝试同一响应中的图片 URL */
+      }
+      const detectedMime = raw && raw.length <= MAX_COVER_DOWNLOAD_BYTES ? detectImageMimeFromBinary(raw) : null;
+      if (raw && detectedMime) {
+        if (rawEncoded.length <= DIRECT_DATA_URL_MAX_B64) {
+          return `data:${detectedMime};base64,${rawEncoded}`;
+        }
         const bytes = new Uint8Array(raw.length);
         for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
-        return await withRequestTimeout(remaining, signal =>
-          compressImageBlobToDataUrl(new Blob([bytes], { type: 'image/png' }), 720, 0.82, signal), externalSignal);
+        try {
+          return await withRequestTimeout(
+            COVER_DOWNLOAD_TIMEOUT_MS,
+            (signal) => compressImageBlobToDataUrl(new Blob([bytes], { type: detectedMime }), 720, 0.82, signal),
+            externalSignal
+          );
+        } catch (err) {
+          if (err instanceof AiAbortError) throw err;
+          if (rawEncoded.length <= FALLBACK_DATA_URL_MAX_B64) {
+            return `data:${detectedMime};base64,${rawEncoded}`;
+          }
+        }
       }
     }
+
     if (typeof first?.url === 'string' && first.url.length <= 4096 && /^https:\/\//i.test(first.url)) {
-      const remaining = deadline - Date.now();
-      if (remaining <= 0) return null;
-      return await withRequestTimeout(remaining, async signal => {
-        const image = await fetch(first.url!, { signal, credentials: 'omit', referrerPolicy: 'no-referrer' });
-        const mime = image.headers.get('content-type')?.split(';')[0]?.trim().toLowerCase();
-        if (!image.ok || !mime || !/^image\/(png|jpeg|webp|gif)$/.test(mime) || !image.body) return null;
+      const imageUrl = first.url;
+      return await withRequestTimeout(COVER_DOWNLOAD_TIMEOUT_MS, async (signal) => {
+        if (Capacitor.isNativePlatform()) {
+          const imgRes = await CapacitorHttp.get({
+            url: imageUrl,
+            headers: { 'User-Agent': 'Mozilla/5.0' },
+            responseType: 'blob',
+            connectTimeout: COVER_DOWNLOAD_TIMEOUT_MS,
+            readTimeout: COVER_DOWNLOAD_TIMEOUT_MS
+          });
+          if (signal.aborted) throw new AiAbortError();
+          const status = typeof imgRes.status === 'number' ? imgRes.status : 0;
+          if (status < 200 || status >= 300 || typeof imgRes.data !== 'string') return null;
+          const b64 = imgRes.data.replace(/\s+/g, '');
+          if (!b64 || b64.length > MAX_COVER_BASE64_LENGTH || !/^[A-Za-z0-9+/]+={0,2}$/.test(b64)) return null;
+          let bin: string;
+          try {
+            bin = atob(b64);
+          } catch {
+            return null;
+          }
+          if (!bin || bin.length > MAX_COVER_DOWNLOAD_BYTES) return null;
+          const headerEntry = Object.entries(imgRes.headers ?? {}).find(
+            ([k]) => k.toLowerCase() === 'content-type'
+          );
+          const mime = detectImageMimeFromBinary(bin) ?? normalizeHeaderImageMime(headerEntry?.[1]);
+          if (!mime) return null;
+          if (b64.length <= DIRECT_DATA_URL_MAX_B64) return `data:${mime};base64,${b64}`;
+          const bytes = new Uint8Array(bin.length);
+          for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+          try {
+            return await compressImageBlobToDataUrl(new Blob([bytes], { type: mime }), 720, 0.82, signal);
+          } catch (err) {
+            if (err instanceof AiAbortError) throw err;
+            return b64.length <= FALLBACK_DATA_URL_MAX_B64 ? `data:${mime};base64,${b64}` : imageUrl;
+          }
+        }
+
+        const image = await fetch(imageUrl, { signal, credentials: 'omit', referrerPolicy: 'no-referrer' });
+        if (!image.ok || !image.body) return null;
+        const headerMime = normalizeHeaderImageMime(image.headers.get('content-type'));
         const reader = image.body.getReader();
         const chunks: Uint8Array[] = [];
         let size = 0;
@@ -488,7 +681,10 @@ async function tryGenerateCoverImage(
             const { done, value } = await reader.read();
             if (done) break;
             size += value.byteLength;
-            if (size > MAX_COVER_DOWNLOAD_BYTES) { void reader.cancel().catch(() => {}); return null; }
+            if (size > MAX_COVER_DOWNLOAD_BYTES) {
+              void reader.cancel().catch(() => {});
+              return null;
+            }
             chunks.push(value);
           }
         } finally {
@@ -497,17 +693,24 @@ async function tryGenerateCoverImage(
         if (!size) return null;
         const bytes = new Uint8Array(size);
         let offset = 0;
-        for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.length; }
-        // 体积较大时走本地 Canvas 压缩成 720px 高清 JPEG，避免拦截真实成品生图
+        for (const chunk of chunks) {
+          bytes.set(chunk, offset);
+          offset += chunk.length;
+        }
+        const mime = detectImageMimeFromBytes(bytes) ?? headerMime;
+        if (!mime) return null;
         if (size > 240000) {
           try {
             return await compressImageBlobToDataUrl(new Blob([bytes], { type: mime }), 720, 0.82, signal);
-          } catch {
-            return null;
+          } catch (err) {
+            if (err instanceof AiAbortError) throw err;
+            if (size > 650000) return imageUrl;
           }
         }
         let binary = '';
-        for (let i = 0; i < bytes.length; i += 8192) binary += String.fromCharCode(...bytes.subarray(i, i + 8192));
+        for (let i = 0; i < bytes.length; i += 8192) {
+          binary += String.fromCharCode(...bytes.subarray(i, i + 8192));
+        }
         return `data:${mime};base64,${btoa(binary)}`;
       }, externalSignal);
     }
@@ -517,6 +720,14 @@ async function tryGenerateCoverImage(
     logger.warn('AiRecipe', '生图接口调用失败，已自动使用本地奶油封面兜底');
     return null;
   }
+}
+
+export async function generateCoverForRecipe(
+  recipe: Pick<Recipe, 'name' | 'category' | 'recipeKind' | 'ingredients'>,
+  config: AiServiceConfig,
+  externalSignal?: AbortSignal
+): Promise<string | null> {
+  return tryGenerateCoverImage(config, buildCoverPromptForRecipe(recipe), externalSignal);
 }
 
 /**
@@ -584,10 +795,10 @@ export function buildModelFallbackChain(primaryModel: string, isZhipu: boolean):
  * - DeepSeek/中转接口自动使用 enable_search 并支持 400/422 优雅降级；
  * - 兼容推理模型 reasoning_content 思考过程读取。
  */
-async function callDeepSeekCompletion(
+export async function callDeepSeekCompletion(
   messages: Array<{ role: 'system' | 'user' | 'assistant'; content: string }>,
   config: AiServiceConfig,
-  options?: { temperature?: number; preferJson?: boolean; signal?: AbortSignal }
+  options?: { temperature?: number; preferJson?: boolean; disableWebSearch?: boolean; signal?: AbortSignal }
 ): Promise<{ content: string; reasoning?: string; usedWebSearch: boolean; actualModel: string }> {
   const apiKey = config.apiKey.trim();
   if (!apiKey) {
@@ -653,7 +864,7 @@ async function callDeepSeekCompletion(
 
     const isAuthError = (res: Awaited<ReturnType<typeof requestJson>>) =>
       res.status === 401 || res.status === 403 || ['1001', '1002'].includes(String(res.data?.error?.code ?? ''));
-    let usedWebSearch = Boolean(config.enableWebSearch);
+    let usedWebSearch = options?.disableWebSearch ? false : Boolean(config.enableWebSearch);
     let useJson = Boolean(options?.preferJson && !isReasoner);
     let response: Awaited<ReturnType<typeof requestJson>>;
     try {

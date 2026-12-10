@@ -15,6 +15,7 @@ import { compressImageFileToDataUrl, formatTodayYMD } from '../utils/imageUtils'
 import { BottomSheet } from './BottomSheet';
 
 interface WorksViewProps {
+  embedded?: boolean;
   works: BakeWork[];
   recipes: Recipe[];
   oven: OvenProfile;
@@ -27,6 +28,7 @@ interface WorksViewProps {
 }
 
 export const WorksView: React.FC<WorksViewProps> = ({
+  embedded = false,
   works,
   recipes,
   oven,
@@ -131,70 +133,86 @@ export const WorksView: React.FC<WorksViewProps> = ({
 
   return (
     <div className="flex-1 flex flex-col min-h-0">
-      <header className="px-4 pt-3.5 pb-3 border-b border-[#E8DDD0] space-y-2.5 bg-[#FBF6EE] shrink-0">
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <h1 className="text-xl font-extrabold tracking-tight">成品区</h1>
-            <span className="px-2 py-0.5 rounded-full bg-[#FDF0E5] text-[#9E4615] text-xs font-bold tabular-nums">
-              {works.length} 件
-            </span>
-          </div>
-          <div className="flex items-center gap-1.5">
-            <button
-              type="button"
-              onClick={openUploadSheet}
-              className="px-3 py-1.5 rounded-xl bg-[#C45D22] text-white text-xs font-bold flex items-center gap-1 cursor-pointer active:scale-95"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              <span>上传成品</span>
-            </button>
-            <button
-              type="button"
-              onClick={onOpenGuide}
-              aria-label="使用指南"
-              className="p-2 rounded-xl bg-white border border-[#E8DDD0] text-[#6E5E52] cursor-pointer"
-            >
-              <HelpCircle className="w-4 h-4" />
-            </button>
-          </div>
-        </div>
-
-        {works.length > 0 && (
-          <>
-            <div className="relative">
-              <Search className="w-4 h-4 text-[#6E5E52] absolute left-3 top-2.5" />
-              <input
-                type="text"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder="搜甜品名、关联教程或心得…"
-                className="w-full pl-9 pr-3 py-2 rounded-xl bg-white border border-[#E8DDD0] text-xs outline-none focus:border-[#C45D22]"
-              />
-            </div>
-
-            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
-              {[
-                { key: 'all' as const, label: `全部 ${works.length}` },
-                { key: 'tutorial' as const, label: `教程跟做 ${tutorialCount}` },
-                { key: 'free' as const, label: `自由记录 ${freeCount}` }
-              ].map((tab) => (
+      {(!embedded || works.length > 0) && (
+        <header className="px-4 pt-3 pb-2.5 border-b border-[#E8DDD0] space-y-2.5 bg-[#FBF6EE] shrink-0">
+          {!embedded && (
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <h1 className="text-xl font-extrabold tracking-tight">成品区</h1>
+                <span className="px-2 py-0.5 rounded-full bg-[#FDF0E5] text-[#9E4615] text-xs font-bold tabular-nums">
+                  {works.length} 件
+                </span>
+              </div>
+              <div className="flex items-center gap-1.5">
                 <button
-                  key={tab.key}
                   type="button"
-                  onClick={() => setFilter(tab.key)}
-                  className={`px-3 py-1.5 rounded-full text-xs font-bold border whitespace-nowrap cursor-pointer ${
-                    filter === tab.key
-                      ? 'bg-[#2B1F17] text-[#FFF8F0] border-[#2B1F17]'
-                      : 'bg-white text-[#6E5E52] border-[#E8DDD0]'
-                  }`}
+                  onClick={openUploadSheet}
+                  className="min-h-10 px-3 py-1.5 rounded-xl bg-bake-primary-deep text-white text-xs font-extrabold flex items-center gap-1 cursor-pointer active:scale-95"
                 >
-                  {tab.label}
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>上传成品</span>
                 </button>
-              ))}
+                <button
+                  type="button"
+                  onClick={onOpenGuide}
+                  aria-label="使用指南"
+                  className="p-2 rounded-xl bg-white border border-[#E8DDD0] text-[#6E5E52] cursor-pointer"
+                >
+                  <HelpCircle className="w-4 h-4" />
+                </button>
+              </div>
             </div>
-          </>
-        )}
-      </header>
+          )}
+
+          {works.length > 0 && (
+            <>
+              <div className="flex items-center gap-1.5">
+                <div className="relative flex-1">
+                  <Search className="w-4 h-4 text-[#6E5E52] absolute left-3 top-2.5" />
+                  <input
+                    type="text"
+                    value={query}
+                    onChange={(e) => setQuery(e.target.value)}
+                    placeholder="搜菜名、关联教程或心得…"
+                    className="w-full min-h-10 pl-9 pr-3 py-2 rounded-xl bg-white border border-[#E8DDD0] text-xs outline-none focus:border-[#C45D22]"
+                  />
+                </div>
+                {embedded && (
+                  <button
+                    type="button"
+                    onClick={openUploadSheet}
+                    className="min-h-10 px-3 rounded-xl bg-bake-primary-deep text-white text-xs font-extrabold flex items-center gap-1 cursor-pointer active:scale-95 shrink-0"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>上传</span>
+                  </button>
+                )}
+              </div>
+
+              <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+                {[
+                  { key: 'all' as const, label: `全部 ${works.length}` },
+                  { key: 'tutorial' as const, label: `教程跟做 ${tutorialCount}` },
+                  { key: 'free' as const, label: `自由记录 ${freeCount}` }
+                ].map((tab) => (
+                  <button
+                    key={tab.key}
+                    type="button"
+                    onClick={() => setFilter(tab.key)}
+                    className={`px-3 py-1.5 rounded-full text-xs font-bold border whitespace-nowrap cursor-pointer ${
+                      filter === tab.key
+                        ? 'bg-[#2B1F17] text-[#FFF8F0] border-[#2B1F17]'
+                        : 'bg-white text-[#6E5E52] border-[#E8DDD0]'
+                    }`}
+                  >
+                    {tab.label}
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
+        </header>
+      )}
 
       <div className="flex-1 overflow-y-auto no-scrollbar px-4 py-3.5 pb-24">
         {works.length === 0 ? (

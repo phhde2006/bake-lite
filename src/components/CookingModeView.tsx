@@ -27,11 +27,13 @@ import type {
 } from '../types/baking';
 import { BAKING_TERMS } from '../data/terms';
 import {
+  SERVING_IDS,
   calculateRecommendedBakeParams,
   calibrateStepOvenTemp,
   formatMMSS,
   getMoldOption,
   getMoldScaleFactor,
+  isCulinaryRecipe,
   scaleIngredient
 } from '../utils/bakingMath';
 import { compressImageFileToDataUrl, formatTodayYMD } from '../utils/imageUtils';
@@ -127,12 +129,16 @@ export const CookingModeView: React.FC<CookingModeViewProps> = ({
     ? tweakRecord.logs.find((l) => l.id === tweakRecord.activeLogId) ?? tweakRecord.logs[0]
     : null;
 
+  const isCulinary = isCulinaryRecipe(recipe);
   const currentStep = recipe.steps[session.stepIdx] ?? recipe.steps[0];
   const scaleFactor = getMoldScaleFactor(recipe.baseMoldId, session.moldId, oven.customMolds);
   const currentMoldLabel = getMoldOption(session.moldId, oven.customMolds).name.replace('活底', '');
   const switchableMoldIds = useMemo(
-    () => Array.from(new Set([...recipe.supportedMoldIds, ...(oven.customMolds ?? []).map((m) => m.id)])),
-    [recipe.supportedMoldIds, oven.customMolds]
+    () =>
+      isCulinary
+        ? [...SERVING_IDS]
+        : Array.from(new Set([...recipe.supportedMoldIds, ...(oven.customMolds ?? []).map((m) => m.id)])),
+    [isCulinary, recipe.supportedMoldIds, oven.customMolds]
   );
   const bakeParams = calculateRecommendedBakeParams(recipe, oven, activeTweakLog, session.useMyTweak);
 
@@ -476,7 +482,7 @@ export const CookingModeView: React.FC<CookingModeViewProps> = ({
             <button
               type="button"
               onClick={onDismissAlarm}
-              className="px-4 py-2.5 rounded-xl bg-[#C45D22] text-white text-xs font-extrabold cursor-pointer shrink-0"
+              className="min-h-11 px-4 py-2.5 rounded-xl bg-[#9E4615] text-white text-xs font-extrabold cursor-pointer shrink-0"
             >
               知道了
             </button>
@@ -660,30 +666,39 @@ export const CookingModeView: React.FC<CookingModeViewProps> = ({
             )}
           </section>
 
-          {/* 状态参考图卡片 */}
-          <section
-            onClick={() => {
-              if (currentStep.visual.termKey) {
-                setSheet({ type: 'term', termKey: currentStep.visual.termKey });
-              } else {
-                onToast('当前为本步目标状态参考示意图');
-              }
-            }}
-            className="p-3.5 rounded-2xl bg-white border border-[#E8DDD0] space-y-2 cursor-pointer active:scale-[0.99] transition-transform"
-          >
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-extrabold">👁️ {currentStep.visual.label}</span>
-              {currentStep.visual.termKey && (
-                <span className="px-2 py-0.5 rounded-full bg-[#FDF0E5] text-[#9E4615] text-xs font-bold">
-                  三态对比 ›
-                </span>
-              )}
-            </div>
-            <StateIllustrationSvg svgKey={currentStep.visual.illustrationKey} className="w-full" />
-            <p className="text-xs font-semibold text-[#2D7452] leading-relaxed">
-              判断标准：{currentStep.visual.cue}
-            </p>
-          </section>
+          {/* 状态参考图卡片（家常料理无烘焙术语时展示清爽大字火候/熟度判断卡，不强塞切拌面糊图） */}
+          {isCulinary && !currentStep.visual.termKey ? (
+            <section className="p-4 rounded-2xl bg-[#E7F4ED] border border-[#A8D7BE] space-y-1">
+              <div className="text-xs font-extrabold text-[#2D7452]">👁️ 完成判断标准</div>
+              <p className="text-[15px] font-bold text-[#2B1F17] leading-relaxed">
+                {currentStep.visual.cue}
+              </p>
+            </section>
+          ) : (
+            <section
+              onClick={() => {
+                if (currentStep.visual.termKey) {
+                  setSheet({ type: 'term', termKey: currentStep.visual.termKey });
+                } else {
+                  onToast('当前为本步目标状态参考示意图');
+                }
+              }}
+              className="p-3.5 rounded-2xl bg-white border border-[#E8DDD0] space-y-2 cursor-pointer active:scale-[0.99] transition-transform"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-extrabold">👁️ {currentStep.visual.label}</span>
+                {currentStep.visual.termKey && (
+                  <span className="px-2 py-0.5 rounded-full bg-[#FDF0E5] text-[#9E4615] text-xs font-bold">
+                    三态对比 ›
+                  </span>
+                )}
+              </div>
+              <StateIllustrationSvg svgKey={currentStep.visual.illustrationKey} className="w-full" />
+              <p className="text-sm font-semibold text-[#2D7452] leading-relaxed">
+                判断标准：{currentStep.visual.cue}
+              </p>
+            </section>
+          )}
         </main>
 
         {/* ==================== 区段 4：免手语音 & 音量键状态条 ==================== */}
@@ -711,7 +726,7 @@ export const CookingModeView: React.FC<CookingModeViewProps> = ({
         </div>
 
         {/* ==================== 区段 5：底部非对称超大触控操作区 ==================== */}
-        <footer className="px-4 pt-2.5 pb-4 shrink-0 bg-white border-t border-[#E8DDD0]">
+        <footer className="px-4 pt-2.5 pb-safe shrink-0 bg-white border-t border-[#E8DDD0]">
           {!screenLocked ? (
             <div className="flex items-center gap-3">
               <button
@@ -726,9 +741,15 @@ export const CookingModeView: React.FC<CookingModeViewProps> = ({
               <button
                 type="button"
                 onClick={() => handleStepChange(1, 'touch')}
-                className="flex-1 h-[60px] rounded-2xl bg-[#C45D22] hover:bg-[#B2521C] text-white text-base font-extrabold flex items-center justify-center gap-1.5 shadow-md cursor-pointer active:scale-95"
+                className="flex-1 h-[60px] rounded-2xl bg-[#9E4615] text-white text-base font-extrabold flex items-center justify-center gap-1.5 shadow-md cursor-pointer active:scale-95"
               >
-                <span>{session.stepIdx === recipe.steps.length - 1 ? '完成制作 · 记微调' : '下一步'}</span>
+                <span>
+                  {session.stepIdx === recipe.steps.length - 1
+                    ? isCulinary
+                      ? '完成出锅 · 记心得'
+                      : '完成制作 · 记微调'
+                    : '下一步'}
+                </span>
                 <ChevronRight className="w-5 h-5" />
               </button>
             </div>
@@ -770,12 +791,12 @@ export const CookingModeView: React.FC<CookingModeViewProps> = ({
         <BottomSheet
           open={sheet?.type === 'ingredients'}
           title="配料总表（不中断当前步骤）"
-          subtitle="可随时核对全部克重或临时切换模具"
+          subtitle={isCulinary ? '可随时核对用量或临时切换份量' : '可随时核对全部克重或临时切换模具'}
           onClose={() => setSheet(null)}
         >
           <div className="space-y-4">
             <div className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-white border border-[#E8DDD0]">
-              <span className="text-xs font-bold">临时切换模具：</span>
+              <span className="text-xs font-bold">{isCulinary ? '临时切换份量：' : '临时切换模具：'}</span>
               <div className="flex flex-wrap gap-1.5">
                 {switchableMoldIds.map((mid) => {
                   const mOpt = getMoldOption(mid, oven.customMolds);
@@ -787,9 +808,9 @@ export const CookingModeView: React.FC<CookingModeViewProps> = ({
                         onUpdateSession({ moldId: mid });
                         onToast(`已换算为 ${mOpt.name}`);
                       }}
-                      className={`px-2.5 py-1 rounded-lg text-xs font-bold cursor-pointer ${
+                      className={`min-h-9 px-2.5 py-1 rounded-lg text-xs font-bold cursor-pointer ${
                         session.moldId === mid
-                          ? 'bg-[#C45D22] text-white'
+                          ? 'bg-[#9E4615] text-white'
                           : 'bg-[#F3EAE0] text-[#2B1F17]'
                       }`}
                     >
@@ -926,7 +947,7 @@ export const CookingModeView: React.FC<CookingModeViewProps> = ({
                   <button
                     type="button"
                     onClick={() => onAdjustTimer(t.id, 'toggle')}
-                    className="py-3 rounded-2xl bg-[#C45D22] text-white text-xs font-extrabold cursor-pointer"
+                    className="py-3 rounded-2xl bg-[#9E4615] text-white text-xs font-extrabold cursor-pointer"
                   >
                     {t.running ? '暂停计时' : '继续计时'}
                   </button>
@@ -1017,11 +1038,15 @@ export const CookingModeView: React.FC<CookingModeViewProps> = ({
           </div>
         </BottomSheet>
 
-        {/* ==================== 抽屉 5：制作完成 10 秒记微调 ==================== */}
+        {/* ==================== 抽屉 5：制作完成 10 秒记微调 / 心得 ==================== */}
         <BottomSheet
           open={sheet?.type === 'finish'}
-          title="🎉 制作完成！10 秒记一笔微调"
-          subtitle="下次再做这款甜品自动套用你的专属版本"
+          title={isCulinary ? '🎉 出锅啦！10 秒记一笔心得' : '🎉 制作完成！10 秒记一笔微调'}
+          subtitle={
+            isCulinary
+              ? '下次再做这道菜自动保留你的做法心得'
+              : '下次再做这款甜品自动套用你的专属版本'
+          }
           closeLabel="先跳过"
           onClose={() => {
             setSheet(null);
@@ -1030,17 +1055,20 @@ export const CookingModeView: React.FC<CookingModeViewProps> = ({
         >
           <div className="space-y-3.5">
             <div className="flex flex-wrap gap-1.5">
-              {(['完美定版', '略甜', '烤色偏深', '内部偏湿', '略干偏硬', '翻车复盘'] as TweakStatusTag[]).map(
+              {(isCulinary
+                ? (['完美定版', '翻车复盘'] as TweakStatusTag[])
+                : (['完美定版', '略甜', '烤色偏深', '内部偏湿', '略干偏硬', '翻车复盘'] as TweakStatusTag[])
+              ).map(
                 (tag) => (
                   <button
                     key={tag}
                     type="button"
                     onClick={() => setFinishTag(tag)}
-                    className={`px-3 py-1.5 rounded-xl text-xs font-bold border cursor-pointer ${
+                    className={`min-h-10 px-3 py-1.5 rounded-xl text-xs font-bold border cursor-pointer ${
                       finishTag === tag
                         ? tag === '完美定版'
                           ? 'bg-[#2D7452] text-white border-[#2D7452]'
-                          : 'bg-[#C45D22] text-white border-[#C45D22]'
+                          : 'bg-[#9E4615] text-white border-[#9E4615]'
                         : 'bg-white text-[#2B1F17] border-[#E8DDD0]'
                     }`}
                   >
@@ -1050,79 +1078,83 @@ export const CookingModeView: React.FC<CookingModeViewProps> = ({
               )}
             </div>
 
-            <div className="p-3.5 rounded-2xl bg-white border border-[#E8DDD0] space-y-2.5 text-xs">
-              <div className="flex items-center justify-between">
-                <span className="font-bold">糖量微调</span>
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setFinishSugarDelta((v) => v - 5)}
-                    className="w-8 h-8 rounded-xl bg-[#FBF6EE] border border-[#E8DDD0] font-bold cursor-pointer"
-                  >
-                    −5
-                  </button>
-                  <span className="w-12 text-center font-extrabold text-[#9E4615] tabular-nums">
-                    {finishSugarDelta > 0 ? `+${finishSugarDelta}g` : `${finishSugarDelta}g`}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => setFinishSugarDelta((v) => v + 5)}
-                    className="w-8 h-8 rounded-xl bg-[#FBF6EE] border border-[#E8DDD0] font-bold cursor-pointer"
-                  >
-                    +5
-                  </button>
-                </div>
-              </div>
-
-              {!recipe.noOven && (
-                <>
-                  <div className="flex items-center justify-between pt-2 border-t border-[#F0E7DB]">
-                    <span className="font-bold">实际设定温度</span>
+            {(!isCulinary || !recipe.noOven) && (
+              <div className="p-3.5 rounded-2xl bg-white border border-[#E8DDD0] space-y-2.5 text-xs">
+                {!isCulinary && (
+                  <div className="flex items-center justify-between">
+                    <span className="font-bold">糖量微调</span>
                     <div className="flex items-center gap-2">
                       <button
                         type="button"
-                        onClick={() => setFinishTemp((v) => Math.max(80, v - 5))}
-                        className="w-8 h-8 rounded-xl bg-[#FBF6EE] border border-[#E8DDD0] font-bold cursor-pointer"
+                        onClick={() => setFinishSugarDelta((v) => v - 5)}
+                        className="w-9 h-9 rounded-xl bg-[#FBF6EE] border border-[#E8DDD0] font-bold cursor-pointer"
                       >
                         −5
                       </button>
                       <span className="w-12 text-center font-extrabold text-[#9E4615] tabular-nums">
-                        {finishTemp}℃
+                        {finishSugarDelta > 0 ? `+${finishSugarDelta}g` : `${finishSugarDelta}g`}
                       </span>
                       <button
                         type="button"
-                        onClick={() => setFinishTemp((v) => Math.min(250, v + 5))}
-                        className="w-8 h-8 rounded-xl bg-[#FBF6EE] border border-[#E8DDD0] font-bold cursor-pointer"
+                        onClick={() => setFinishSugarDelta((v) => v + 5)}
+                        className="w-9 h-9 rounded-xl bg-[#FBF6EE] border border-[#E8DDD0] font-bold cursor-pointer"
                       >
                         +5
                       </button>
                     </div>
                   </div>
-                  <div className="flex items-center justify-between pt-2 border-t border-[#F0E7DB]">
-                    <span className="font-bold">实际烘烤时长</span>
-                    <div className="flex items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={() => setFinishMins((v) => Math.max(5, v - 2))}
-                        className="w-8 h-8 rounded-xl bg-[#FBF6EE] border border-[#E8DDD0] font-bold cursor-pointer"
-                      >
-                        −2
-                      </button>
-                      <span className="w-12 text-center font-extrabold text-[#9E4615] tabular-nums">
-                        {finishMins}分
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => setFinishMins((v) => v + 2)}
-                        className="w-8 h-8 rounded-xl bg-[#FBF6EE] border border-[#E8DDD0] font-bold cursor-pointer"
-                      >
-                        +2
-                      </button>
+                )}
+
+                {!recipe.noOven && (
+                  <>
+                    <div className={`flex items-center justify-between ${!isCulinary ? 'pt-2 border-t border-[#F0E7DB]' : ''}`}>
+                      <span className="font-bold">实际设定温度</span>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setFinishTemp((v) => Math.max(80, v - 5))}
+                          className="w-9 h-9 rounded-xl bg-[#FBF6EE] border border-[#E8DDD0] font-bold cursor-pointer"
+                        >
+                          −5
+                        </button>
+                        <span className="w-12 text-center font-extrabold text-[#9E4615] tabular-nums">
+                          {finishTemp}℃
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => setFinishTemp((v) => Math.min(250, v + 5))}
+                          className="w-9 h-9 rounded-xl bg-[#FBF6EE] border border-[#E8DDD0] font-bold cursor-pointer"
+                        >
+                          +5
+                        </button>
+                      </div>
                     </div>
-                  </div>
-                </>
-              )}
-            </div>
+                    <div className="flex items-center justify-between pt-2 border-t border-[#F0E7DB]">
+                      <span className="font-bold">实际烘烤时长</span>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setFinishMins((v) => Math.max(5, v - 2))}
+                          className="w-9 h-9 rounded-xl bg-[#FBF6EE] border border-[#E8DDD0] font-bold cursor-pointer"
+                        >
+                          −2
+                        </button>
+                        <span className="w-12 text-center font-extrabold text-[#9E4615] tabular-nums">
+                          {finishMins}分
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => setFinishMins((v) => v + 2)}
+                          className="w-9 h-9 rounded-xl bg-[#FBF6EE] border border-[#E8DDD0] font-bold cursor-pointer"
+                        >
+                          +2
+                        </button>
+                      </div>
+                    </div>
+                  </>
+                )}
+              </div>
+            )}
 
             {/* 顺手拍一张成品照，直接上传到成品区并关联本教程 */}
             <div className="p-3 rounded-2xl bg-white border border-[#E8DDD0] space-y-2 text-xs">
@@ -1172,7 +1204,7 @@ export const CookingModeView: React.FC<CookingModeViewProps> = ({
                   recipeId: recipe.id,
                   statusTag: finishTag,
                   moldId: session.moldId,
-                  sugarDelta: finishSugarDelta,
+                  sugarDelta: isCulinary ? 0 : finishSugarDelta,
                   actualTemp: recipe.noOven ? undefined : finishTemp,
                   actualMins: recipe.noOven ? undefined : finishMins,
                   note: finalNote,
@@ -1195,9 +1227,13 @@ export const CookingModeView: React.FC<CookingModeViewProps> = ({
                 setSheet(null);
                 onExitSession(true);
               }}
-              className="w-full py-3.5 rounded-2xl bg-[#C45D22] text-white text-sm font-extrabold shadow cursor-pointer disabled:opacity-50"
+              className="w-full min-h-12 py-3.5 rounded-2xl bg-[#9E4615] text-white text-sm font-extrabold shadow cursor-pointer disabled:opacity-50"
             >
-              {finishPhotoUrl ? '保存微调并上传成品到成品区' : '保存到我的微调本并完成'}
+              {finishPhotoUrl
+                ? '保存记录并上传成品'
+                : isCulinary
+                  ? '保存心得并完成'
+                  : '保存到我的微调本并完成'}
             </button>
           </div>
         </BottomSheet>

@@ -75,6 +75,28 @@ export const RecipeCoverSvg: React.FC<{ coverKey?: Recipe['coverKey'] | string; 
           <rect x="68" y="45" width="104" height="9" rx="4" fill="#5A331D" />
         </svg>
       );
+    case 'savory':
+      return (
+        <svg viewBox="0 0 240 140" className={className} role="img" aria-label="家常料理封面" preserveAspectRatio="xMidYMid slice">
+          <defs>
+            <linearGradient id={gradId} x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stopColor="#FCEEE0" />
+              <stop offset="100%" stopColor="#F2DFC8" />
+            </linearGradient>
+          </defs>
+          <rect width="240" height="140" fill={`url(#${gradId})`} />
+          <path d="M98 34 Q94 24 100 16" stroke="#C45D22" strokeWidth="2.5" strokeLinecap="round" fill="none" opacity="0.55" />
+          <path d="M120 30 Q116 20 122 12" stroke="#C45D22" strokeWidth="2.5" strokeLinecap="round" fill="none" opacity="0.65" />
+          <path d="M142 34 Q138 24 144 16" stroke="#C45D22" strokeWidth="2.5" strokeLinecap="round" fill="none" opacity="0.55" />
+          <ellipse cx="120" cy="108" rx="76" ry="15" fill="#D8BEA2" />
+          <path d="M62 66 Q66 106 120 106 Q174 106 178 66 Z" fill="#9E4615" />
+          <ellipse cx="120" cy="66" rx="58" ry="16" fill="#FFF8F0" stroke="#9E4615" strokeWidth="3" />
+          <ellipse cx="120" cy="66" rx="47" ry="11" fill="#E89B4C" />
+          <circle cx="102" cy="65" r="7" fill="#F4C77B" />
+          <circle cx="136" cy="67" r="6.5" fill="#C45D22" />
+          <ellipse cx="120" cy="62" rx="10" ry="5" fill="#2D7452" />
+        </svg>
+      );
     default:
       return (
         <svg viewBox="0 0 240 140" className={className} role="img" aria-label="甜品封面" preserveAspectRatio="xMidYMid slice">

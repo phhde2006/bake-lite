@@ -7,11 +7,12 @@ import type {
   RecipeTweakRecord,
   TweakStatusTag
 } from '../types/baking';
-import { detectOvenDriftSuggestion, getMoldOption } from '../utils/bakingMath';
+import { detectOvenDriftSuggestion, getMoldOption, isCulinaryRecipe } from '../utils/bakingMath';
 import { BottomSheet } from './BottomSheet';
 import { RecipeCover } from './RecipeCover';
 
 interface TweaksViewProps {
+  embedded?: boolean;
   recipes: Recipe[];
   tweaks: Record<string, RecipeTweakRecord>;
   oven: OvenProfile;
@@ -35,6 +36,7 @@ interface TweaksViewProps {
 }
 
 export const TweaksView: React.FC<TweaksViewProps> = ({
+  embedded = false,
   recipes,
   tweaks,
   oven,
@@ -177,7 +179,7 @@ export const TweaksView: React.FC<TweaksViewProps> = ({
           }
         : null,
       {
-        label: '模具',
+        label: isCulinaryRecipe(recipe) ? '份量' : '模具',
         base: getMoldOption(recipe.baseMoldId, oven.customMolds).name.replace('活底', ''),
         mine: getMoldOption(activeLog.moldId, oven.customMolds).name.replace('活底', ''),
         delta: '已换',
@@ -202,7 +204,7 @@ export const TweaksView: React.FC<TweaksViewProps> = ({
           <button
             type="button"
             onClick={() => openQuickRecord(recipe.id)}
-            className="px-3 py-1.5 rounded-xl bg-[#C45D22] text-white text-xs font-bold cursor-pointer shrink-0"
+            className="min-h-10 px-3 py-1.5 rounded-xl bg-bake-primary-deep text-white text-xs font-extrabold cursor-pointer shrink-0"
           >
             + 记一次
           </button>
@@ -314,7 +316,7 @@ export const TweaksView: React.FC<TweaksViewProps> = ({
             <button
               type="button"
               onClick={() => onCookWithTweak(recipe.id, activeLog.moldId)}
-              className="flex-1 h-[52px] rounded-2xl bg-[#C45D22] text-white text-sm font-extrabold shadow cursor-pointer"
+              className="flex-1 h-[52px] rounded-2xl bg-bake-primary-deep text-white text-sm font-extrabold shadow cursor-pointer"
             >
               用此版开始做 →
             </button>
@@ -495,65 +497,81 @@ export const TweaksView: React.FC<TweaksViewProps> = ({
 
   return (
     <div className="flex-1 flex flex-col min-h-0 relative">
-      <header className="px-4 pt-3.5 pb-3 border-b border-[#E8DDD0] space-y-2.5 bg-[#FBF6EE] shrink-0">
-        <div className="flex items-center justify-between gap-2">
-          <h1 className="text-xl font-extrabold tracking-tight">微调本</h1>
-          <div className="flex items-center gap-1.5">
-            <button
-              type="button"
-              onClick={() => openQuickRecord()}
-              className="px-3 py-1.5 rounded-xl bg-[#C45D22] text-white text-xs font-bold flex items-center gap-1 cursor-pointer"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              <span>记一笔</span>
-            </button>
-            <button
-              type="button"
-              onClick={onOpenGuide}
-              aria-label="使用指南"
-              className="p-2 rounded-xl bg-white border border-[#E8DDD0] text-[#6E5E52] cursor-pointer"
-            >
-              <HelpCircle className="w-4 h-4" />
-            </button>
-          </div>
-        </div>
-
-        {allRecs.length > 0 && (
-          <>
-            <div className="relative">
-              <Search className="w-4 h-4 text-[#6E5E52] absolute left-3 top-2.5" />
-              <input
-                type="text"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder="搜甜品或心得…"
-                className="w-full pl-9 pr-3 py-2 rounded-xl bg-white border border-[#E8DDD0] text-xs outline-none focus:border-[#C45D22]"
-              />
-            </div>
-
-            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
-              {[
-                { key: 'all' as const, label: `全部 ${allRecs.length}` },
-                { key: 'finalized' as const, label: `已定版 ${finalizedCount}` },
-                { key: 'tuning' as const, label: `调优中 ${tuningCount}` }
-              ].map((c) => (
+      {(!embedded || allRecs.length > 0) && (
+        <header className="px-4 pt-3 pb-2.5 border-b border-[#E8DDD0] space-y-2.5 bg-[#FBF6EE] shrink-0">
+          {!embedded && (
+            <div className="flex items-center justify-between gap-2">
+              <h1 className="text-xl font-extrabold tracking-tight">微调本</h1>
+              <div className="flex items-center gap-1.5">
                 <button
-                  key={c.key}
                   type="button"
-                  onClick={() => setFilter(c.key)}
-                  className={`px-3 py-1.5 rounded-full text-xs font-bold border whitespace-nowrap cursor-pointer ${
-                    filter === c.key
-                      ? 'bg-[#2B1F17] text-[#FFF8F0] border-[#2B1F17]'
-                      : 'bg-white text-[#6E5E52] border-[#E8DDD0]'
-                  }`}
+                  onClick={() => openQuickRecord()}
+                  className="min-h-10 px-3 py-1.5 rounded-xl bg-bake-primary-deep text-white text-xs font-extrabold flex items-center gap-1 cursor-pointer"
                 >
-                  {c.label}
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>记一笔</span>
                 </button>
-              ))}
+                <button
+                  type="button"
+                  onClick={onOpenGuide}
+                  aria-label="使用指南"
+                  className="p-2 rounded-xl bg-white border border-[#E8DDD0] text-[#6E5E52] cursor-pointer"
+                >
+                  <HelpCircle className="w-4 h-4" />
+                </button>
+              </div>
             </div>
-          </>
-        )}
-      </header>
+          )}
+
+          {allRecs.length > 0 && (
+            <>
+              <div className="flex items-center gap-1.5">
+                <div className="relative flex-1">
+                  <Search className="w-4 h-4 text-[#6E5E52] absolute left-3 top-2.5" />
+                  <input
+                    type="text"
+                    value={query}
+                    onChange={(e) => setQuery(e.target.value)}
+                    placeholder="搜菜名或心得…"
+                    className="w-full min-h-10 pl-9 pr-3 py-2 rounded-xl bg-white border border-[#E8DDD0] text-xs outline-none focus:border-[#C45D22]"
+                  />
+                </div>
+                {embedded && (
+                  <button
+                    type="button"
+                    onClick={() => openQuickRecord()}
+                    className="min-h-10 px-3 rounded-xl bg-bake-primary-deep text-white text-xs font-extrabold flex items-center gap-1 cursor-pointer shrink-0"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>记一笔</span>
+                  </button>
+                )}
+              </div>
+
+              <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+                {[
+                  { key: 'all' as const, label: `全部 ${allRecs.length}` },
+                  { key: 'finalized' as const, label: `已定版 ${finalizedCount}` },
+                  { key: 'tuning' as const, label: `调优中 ${tuningCount}` }
+                ].map((c) => (
+                  <button
+                    key={c.key}
+                    type="button"
+                    onClick={() => setFilter(c.key)}
+                    className={`px-3 py-1.5 rounded-full text-xs font-bold border whitespace-nowrap cursor-pointer ${
+                      filter === c.key
+                        ? 'bg-[#2B1F17] text-[#FFF8F0] border-[#2B1F17]'
+                        : 'bg-white text-[#6E5E52] border-[#E8DDD0]'
+                    }`}
+                  >
+                    {c.label}
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
+        </header>
+      )}
 
       <div className="flex-1 overflow-y-auto no-scrollbar px-4 py-4 space-y-3 pb-24">
         {allRecs.length === 0 ? (
@@ -572,10 +590,10 @@ export const TweaksView: React.FC<TweaksViewProps> = ({
               <button
                 type="button"
                 onClick={onGoRecipesTab}
-                className="py-3 rounded-2xl bg-[#C45D22] text-white text-xs font-extrabold flex items-center justify-center gap-1 cursor-pointer"
+                className="min-h-11 py-3 rounded-2xl bg-bake-primary-deep text-white text-xs font-extrabold flex items-center justify-center gap-1 cursor-pointer"
               >
                 <BookOpen className="w-3.5 h-3.5" />
-                <span>去挑甜品</span>
+                <span>去挑配方</span>
               </button>
               <button
                 type="button"

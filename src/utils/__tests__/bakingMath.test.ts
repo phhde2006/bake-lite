@@ -9,6 +9,7 @@ import {
   formatMMSS,
   getMoldOption,
   getMoldScaleFactor,
+  isCulinaryRecipe,
   scaleIngredient
 } from '../bakingMath';
 import { createDefaultOvenProfile } from '../storage';
@@ -152,5 +153,12 @@ describe('bakingMath 核心换算与烤箱温差校准引擎', () => {
     const scaled = scaleIngredient(salt, 0.45);
     expect(scaled.amount).toBe(0.68);
     expect(scaled.display).toBe('0.68g');
+  });
+
+  it('家常料理 1人食 / 2人份 / 4人份 换算倍率准确且可正确识别料理类型', () => {
+    expect(getMoldScaleFactor('serving_2', 'serving_1')).toBe(0.5);
+    expect(getMoldScaleFactor('serving_2', 'serving_4')).toBe(2);
+    expect(isCulinaryRecipe({ category: '家常料理' })).toBe(true);
+    expect(isCulinaryRecipe({ category: '蛋糕', recipeKind: 'baking' })).toBe(false);
   });
 });

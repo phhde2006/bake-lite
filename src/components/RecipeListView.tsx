@@ -20,6 +20,7 @@ interface RecipeListViewProps {
   onSelectRecipe: (recipeId: string) => void;
   onResumeSession: () => void;
   onOpenAiCreator: (initialPrompt?: string) => void;
+  onGoPairingTab?: () => void;
   onOpenGuide: () => void;
 }
 
@@ -33,6 +34,7 @@ export const RecipeListView: React.FC<RecipeListViewProps> = ({
   onSelectRecipe,
   onResumeSession,
   onOpenAiCreator,
+  onGoPairingTab,
   onOpenGuide
 }) => {
   const [query, setQuery] = useState('');
@@ -84,7 +86,8 @@ export const RecipeListView: React.FC<RecipeListViewProps> = ({
     { key: '饼干', label: '饼干' },
     { key: '泡芙塔派', label: '泡芙塔派' },
     { key: '布丁慕斯', label: '布丁慕斯' },
-    { key: '面包司康', label: '面包司康' }
+    { key: '面包司康', label: '面包司康' },
+    { key: '家常料理', label: '家常料理' }
   ];
 
   return (
@@ -97,7 +100,7 @@ export const RecipeListView: React.FC<RecipeListViewProps> = ({
             <button
               type="button"
               onClick={() => onOpenAiCreator()}
-              className="px-3 py-1.5 rounded-xl bg-[#C45D22] text-white text-xs font-bold flex items-center gap-1 cursor-pointer active:scale-95"
+              className="min-h-10 px-3 py-1.5 rounded-xl bg-bake-primary-deep text-white text-xs font-extrabold flex items-center gap-1 cursor-pointer active:scale-95"
             >
               <Sparkles className="w-3.5 h-3.5" />
               <span>AI 创建</span>
@@ -219,14 +222,43 @@ export const RecipeListView: React.FC<RecipeListViewProps> = ({
       <div ref={listScrollRef} className="flex-1 overflow-y-auto no-scrollbar px-4 py-3 pb-24">
         {filtered.length === 0 ? (
           <div className="py-14 text-center space-y-3">
-            <div className="text-sm font-bold">配方库暂未收录「{trimmedQuery}」</div>
-            <button
-              type="button"
-              onClick={() => onOpenAiCreator(trimmedQuery)}
-              className="min-h-11 px-4 py-2.5 rounded-xl bg-bake-primary-deep text-white text-sm font-extrabold cursor-pointer active:scale-95"
-            >
-              让主厨暖暖帮你写「{trimmedQuery}」教程 →
-            </button>
+            {trimmedQuery ? (
+              <>
+                <div className="text-sm font-bold">配方库暂未收录「{trimmedQuery}」</div>
+                <button
+                  type="button"
+                  onClick={() => onOpenAiCreator(trimmedQuery)}
+                  className="min-h-11 px-4 py-2.5 rounded-xl bg-bake-primary-deep text-white text-sm font-extrabold cursor-pointer active:scale-95"
+                >
+                  让主厨暖暖帮你写「{trimmedQuery}」教程 →
+                </button>
+              </>
+            ) : filter === '家常料理' ? (
+              <>
+                <div className="text-sm font-bold">还没有保存过家常料理</div>
+                <p className="text-xs text-bake-muted">去「搭一搭」挑手头食材，看中一键就能生成教程</p>
+                {onGoPairingTab && (
+                  <button
+                    type="button"
+                    onClick={onGoPairingTab}
+                    className="min-h-11 px-4 py-2.5 rounded-xl bg-bake-primary-deep text-white text-sm font-extrabold cursor-pointer active:scale-95"
+                  >
+                    去「搭一搭」找搭配 →
+                  </button>
+                )}
+              </>
+            ) : (
+              <>
+                <div className="text-sm font-bold">这个分类暂时还没有配方</div>
+                <button
+                  type="button"
+                  onClick={() => setFilter('all')}
+                  className="min-h-11 px-4 py-2.5 rounded-xl bg-bake-oat text-bake-ink text-sm font-bold cursor-pointer active:scale-95"
+                >
+                  查看全部配方
+                </button>
+              </>
+            )}
           </div>
         ) : (
           <div className="grid grid-cols-2 gap-3">
@@ -239,7 +271,7 @@ export const RecipeListView: React.FC<RecipeListViewProps> = ({
                   onClick={() => onSelectRecipe(recipe.id)}
                   className="text-left rounded-2xl bg-white border border-[#E8DDD0] overflow-hidden shadow-xs cursor-pointer active:scale-[0.98] transition-transform flex flex-col"
                 >
-                  <div className="relative">
+                  <div className="relative w-full">
                     <RecipeCover recipe={recipe} className="w-full h-28" />
                     {recipe.noOven && (
                       <span className="absolute top-2 left-2 px-2 py-0.5 rounded-full text-[11px] font-bold bg-[#2D7452]/90 text-white">
@@ -257,7 +289,7 @@ export const RecipeListView: React.FC<RecipeListViewProps> = ({
                       </span>
                     )}
                   </div>
-                  <div className="p-2.5 space-y-1 flex-1 flex flex-col justify-between">
+                  <div className="w-full p-2.5 space-y-1 flex-1 flex flex-col justify-between">
                     <h2 className="text-sm font-extrabold leading-snug line-clamp-1">
                       {recipe.name}
                     </h2>

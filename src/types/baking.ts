@@ -1,5 +1,7 @@
 export type BuiltinMoldId = 'round_4' | 'round_6' | 'round_8' | 'toast_450' | 'pan_28' | 'cup_6';
-export type MoldId = BuiltinMoldId | (string & {});
+export type ServingMoldId = 'serving_1' | 'serving_2' | 'serving_4';
+export type MoldId = BuiltinMoldId | ServingMoldId | (string & {});
+export type RecipeKind = 'baking' | 'culinary';
 
 export interface MoldOption {
   id: MoldId;
@@ -69,13 +71,16 @@ export type RecipeCategory =
   | '泡芙塔派'
   | '布丁慕斯'
   | '面包司康'
-  | '免烤箱';
+  | '免烤箱'
+  | '家常料理';
 
 export interface Recipe {
   id: string;
   name: string;
   subtitle: string;
   category: RecipeCategory;
+  /** 配方类型：烘焙甜品按模具换算；家常料理按 1/2/4 人份换算 */
+  recipeKind?: RecipeKind;
   difficulty: 1 | 2 | 3;
   totalMinutes: number;
   noOven?: boolean;
@@ -87,7 +92,7 @@ export interface Recipe {
   /** 静态封面图片路径（如 /recipes/chiffon.webp）或 AI 生成/网络封面 URL */
   coverImage?: string;
   /** 兜底矢量封面键 */
-  coverKey: 'chiffon' | 'basque' | 'cookie' | 'pudding' | 'tiramisu';
+  coverKey: 'chiffon' | 'basque' | 'cookie' | 'pudding' | 'tiramisu' | 'savory';
   /** 是否为 AI 自主搜索创建的自定义教程 */
   isAiGenerated?: boolean;
   /** 开源来源或 AI 检索参考标注 */
@@ -211,4 +216,43 @@ export interface LogEntry {
   module: string;
   message: string;
   meta?: string;
+}
+
+export type PairingToolFilter = 'any' | 'wok' | 'pot' | 'airfryer' | 'oven' | 'no_fire';
+export type PairingTasteFilter = 'any' | 'quick' | 'mild' | 'rice_killer' | 'light';
+export type PairingIngredientGroup = 'seasoning' | 'pantry' | 'baking_leftover';
+
+export interface OfflinePairingIdea {
+  id: string;
+  title: string;
+  kind: RecipeKind;
+  cooker: Exclude<PairingToolFilter, 'any'>;
+  cookerLabel: string;
+  minutes: number;
+  tasteTags: Exclude<PairingTasteFilter, 'any'>[];
+  coreIngredients: string[];
+  optionalExtras?: string[];
+  oneLineTip: string;
+}
+
+export interface OfflineIngredientEntry {
+  id: string;
+  name: string;
+  aliases?: string[];
+  group: PairingIngredientGroup;
+  formula: string;
+  ideas: OfflinePairingIdea[];
+}
+
+export interface PairingDishIdea extends OfflinePairingIdea {
+  haveIngredients: string[];
+  missingIngredients: string[];
+}
+
+export interface PairingSuggestionResult {
+  mode: 'single' | 'pantry';
+  source: 'offline' | 'ai';
+  formula: string;
+  ideas: PairingDishIdea[];
+  ingredientsUsed: string[];
 }

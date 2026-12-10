@@ -161,21 +161,22 @@
   }
 }
 
-/* 烤箱温差滑块：放大触控热区至 44px 并支持轨道填充与 Firefox */
+/* 烤箱温差滑块：content-box 保留 8px 可见轨道，同时上下 18px 扩充触控热区至 44px */
 input[type="range"].oven-slider {
   -webkit-appearance: none;
   appearance: none;
-  height: 10px;
+  box-sizing: content-box;
+  height: 8px;
   border-radius: 999px;
-  padding: 17px 0;
+  padding: 18px 0;
   background-clip: content-box;
-  background-color: var(--color-bake-border);
+  background-color: var(--color-bake-border-strong);
   background-image: linear-gradient(
     to right,
     var(--color-bake-primary-deep) 0%,
-    var(--color-bake-primary-deep) var(--val, 0%),
-    var(--color-bake-border) var(--val, 0%),
-    var(--color-bake-border) 100%
+    var(--color-bake-primary-deep) var(--val, 50%),
+    var(--color-bake-border-strong) var(--val, 50%),
+    var(--color-bake-border-strong) 100%
   );
   outline: none;
   touch-action: pan-y;

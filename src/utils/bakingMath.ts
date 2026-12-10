@@ -5,6 +5,7 @@ import type {
   MoldOption,
   OvenProfile,
   Recipe,
+  ServingMoldId,
   TweakLog
 } from '../types/baking';
 
@@ -30,11 +31,27 @@ export const MOLD_CATALOG: Record<BuiltinMoldId, MoldOption> = {
   cup_6: { id: 'cup_6', name: '6连马芬/布丁杯', spec: '标准杯 6 个', factorFrom6Inch: 1.0, shape: 'custom' }
 };
 
+export const SERVING_IDS: ServingMoldId[] = ['serving_1', 'serving_2', 'serving_4'];
+
+export const SERVING_CATALOG: Record<ServingMoldId, MoldOption> = {
+  serving_1: { id: 'serving_1', name: '1人食', spec: '独享小份', factorFrom6Inch: 0.5, shape: 'custom' },
+  serving_2: { id: 'serving_2', name: '2人份', spec: '标准家常份', factorFrom6Inch: 1.0, shape: 'custom' },
+  serving_4: { id: 'serving_4', name: '4人份', spec: '家庭分享份', factorFrom6Inch: 2.0, shape: 'custom' }
+};
+
+export function isCulinaryRecipe(recipe: Pick<Recipe, 'recipeKind' | 'category'>): boolean {
+  return recipe.recipeKind === 'culinary' || recipe.category === '家常料理';
+}
+
 /**
- * 合并内置模具与用户自定义常备模具
+ * 合并内置模具、家常份量与用户自定义常备模具
  */
 export function getAllMoldCatalog(customMolds: MoldOption[] = []): Record<string, MoldOption> {
-  const map: Record<string, MoldOption> = Object.assign(Object.create(null), MOLD_CATALOG);
+  const map: Record<string, MoldOption> = Object.assign(
+    Object.create(null),
+    MOLD_CATALOG,
+    SERVING_CATALOG
+  );
   for (const m of customMolds) {
     if (m?.id && !map[m.id] && positive(m.factorFrom6Inch) && m.factorFrom6Inch >= 0.15 && m.factorFrom6Inch <= 5) {
       map[m.id] = m;

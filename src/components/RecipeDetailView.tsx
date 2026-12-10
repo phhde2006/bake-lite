@@ -1,12 +1,15 @@
-import React, { useMemo, useRef, useState } from 'react';
-import { ArrowLeft, Camera, Check, Flame, RotateCcw, Sparkles, Star, Trash2 } from 'lucide-react';
-import type { BakeWork, MoldId, OvenProfile, Recipe, RecipeTweakRecord } from '../types/baking';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { ArrowLeft, Camera, Check, Flame, ImagePlus, Loader2, RotateCcw, Sparkles, Star, Trash2 } from 'lucide-react';
+import type { AiServiceConfig, BakeWork, MoldId, OvenProfile, Recipe, RecipeTweakRecord } from '../types/baking';
 import {
+  SERVING_IDS,
   calculateRecommendedBakeParams,
   getMoldOption,
   getMoldScaleFactor,
+  isCulinaryRecipe,
   scaleIngredient
 } from '../utils/bakingMath';
+import { AiAbortError, generateCoverForRecipe } from '../utils/aiRecipeService';
 import { compressImageFileToDataUrl, formatTodayYMD } from '../utils/imageUtils';
 import { BottomSheet } from './BottomSheet';
 import { RecipeCover } from './RecipeCover';
@@ -14,10 +17,12 @@ import { RecipeCover } from './RecipeCover';
 interface RecipeDetailViewProps {
   recipe: Recipe;
   oven: OvenProfile;
+  aiConfig?: AiServiceConfig;
   tweakRecord?: RecipeTweakRecord;
   recipeWorks: BakeWork[];
   onBack: () => void;
   onDeleteCustomRecipe?: (recipeId: string) => void;
+  onUpdateCustomRecipeCover?: (recipeId: string, coverImage: string) => void;
   onAddWork: (work: BakeWork) => void;
   onGoWorksTab: () => void;
   onStartCooking: (moldId: MoldId, useMyTweak: boolean, checkedIds: string[]) => void;
@@ -27,10 +32,12 @@ interface RecipeDetailViewProps {
 export const RecipeDetailView: React.FC<RecipeDetailViewProps> = ({
   recipe,
   oven,
+  aiConfig,
   tweakRecord,
   recipeWorks,
   onBack,
   onDeleteCustomRecipe,
+  onUpdateCustomRecipeCover,
   onAddWork,
   onGoWorksTab,
   onStartCooking,
@@ -46,25 +53,76 @@ export const RecipeDetailView: React.FC<RecipeDetailViewProps> = ({
   const [workRating, setWorkRating] = useState<1 | 2 | 3 | 4 | 5>(5);
   const [workNote, setWorkNote] = useState('');
   const [compressing, setCompressing] = useState(false);
+  const [generatingCover, setGeneratingCover] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const coverAbortRef = useRef<AbortController | null>(null);
 
-  // 将用户自定义添加的常备模具自动合并进本配方可选换算列表
+  useEffect(() => {
+    return () => {
+      coverAbortRef.current?.abort();
+    };
+  }, []);
+
+  const canGenerateAiCover = Boolean(
+    recipe.isAiGenerated &&
+      onUpdateCustomRecipeCover &&
+      aiConfig?.imageBaseUrl?.trim() &&
+      aiConfig?.imageApiKey?.trim()
+  );
+
+  const handleRegenerateCover = async () => {
+    if (!aiConfig || !onUpdateCustomRecipeCover) return;
+    if (generatingCover) {
+      coverAbortRef.current?.abort();
+      coverAbortRef.current = null;
+      setGeneratingCover(false);
+      return;
+    }
+    const controller = new AbortController();
+    coverAbortRef.current = controller;
+    setGeneratingCover(true);
+    try {
+      const img = await generateCoverForRecipe(recipe, aiConfig, controller.signal);
+      if (img) {
+        onUpdateCustomRecipeCover(recipe.id, img);
+        onToast('已配好实拍成品图');
+      } else {
+        onToast('封面暂时没画出来，稍后再点一次试试');
+      }
+    } catch (err) {
+      if (!(err instanceof AiAbortError)) {
+        onToast('封面生成受阻，请检查网络后重试');
+      }
+    } finally {
+      if (coverAbortRef.current === controller) {
+        coverAbortRef.current = null;
+      }
+      setGeneratingCover(false);
+    }
+  };
+
+  const isCulinary = isCulinaryRecipe(recipe);
+
+  // 烘焙配方合并自定义常备模具；家常料理仅提供 1人食 / 2人份 / 4人份 切换
   const availableMoldIds = useMemo(() => {
+    if (isCulinary) return [...SERVING_IDS];
     const customIds = (oven.customMolds ?? []).map((m) => m.id);
     const merged = [...recipe.supportedMoldIds, ...customIds];
     return Array.from(new Set(merged));
-  }, [recipe.supportedMoldIds, oven.customMolds]);
+  }, [isCulinary, recipe.supportedMoldIds, oven.customMolds]);
 
   const orderedMolds = useMemo(() => {
+    if (isCulinary) return availableMoldIds;
     return [...availableMoldIds].sort((a, b) => {
       const aDef = a === oven.defaultMoldId ? 2 : oven.ownedMoldIds.includes(a) ? 1 : 0;
       const bDef = b === oven.defaultMoldId ? 2 : oven.ownedMoldIds.includes(b) ? 1 : 0;
       return bDef - aDef;
     });
-  }, [availableMoldIds, oven.ownedMoldIds, oven.defaultMoldId]);
+  }, [isCulinary, availableMoldIds, oven.ownedMoldIds, oven.defaultMoldId]);
 
-  const initialMold: MoldId =
-    activeTweakLog && availableMoldIds.includes(activeTweakLog.moldId)
+  const initialMold: MoldId = isCulinary
+    ? (availableMoldIds.includes(recipe.baseMoldId) ? recipe.baseMoldId : 'serving_2')
+    : activeTweakLog && availableMoldIds.includes(activeTweakLog.moldId)
       ? activeTweakLog.moldId
       : availableMoldIds.includes(oven.defaultMoldId)
         ? oven.defaultMoldId
@@ -156,7 +214,34 @@ export const RecipeDetailView: React.FC<RecipeDetailViewProps> = ({
       </header>
 
       <div className="flex-1 overflow-y-auto no-scrollbar pb-28">
-        <RecipeCover recipe={recipe} className="w-full h-44" />
+        <div className="relative">
+          <RecipeCover recipe={recipe} className="w-full h-44" eager />
+          {canGenerateAiCover && (
+            <button
+              type="button"
+              onClick={() => void handleRegenerateCover()}
+              className={`absolute bottom-2.5 right-3 min-h-10 px-3 rounded-xl text-xs font-extrabold flex items-center gap-1.5 shadow-md cursor-pointer active:scale-95 ${
+                generatingCover
+                  ? 'bg-[#2B1F17]/88 text-white'
+                  : !recipe.coverImage
+                    ? 'bg-[#9E4615] text-white'
+                    : 'bg-[#2B1F17]/75 text-white'
+              }`}
+            >
+              {generatingCover ? (
+                <>
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
+                  <span>配图中 · 点取消</span>
+                </>
+              ) : (
+                <>
+                  <ImagePlus className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>{recipe.coverImage ? '换封面图' : 'AI 配实拍图'}</span>
+                </>
+              )}
+            </button>
+          )}
+        </div>
 
         <div className="px-4 py-3.5 space-y-3">
           {/* 原版 vs 微调版切换 */}
@@ -203,30 +288,30 @@ export const RecipeDetailView: React.FC<RecipeDetailViewProps> = ({
             </div>
           )}
 
-          {/* 模具换算 */}
+          {/* 模具 / 份量换算 */}
           <div className="p-3.5 rounded-2xl bg-white border border-[#E8DDD0] space-y-2">
             <div className="flex items-center justify-between">
-              <h2 className="text-sm font-extrabold">模具换算</h2>
+              <h2 className="text-sm font-extrabold">{isCulinary ? '份量换算' : '模具换算'}</h2>
               <span className="text-xs text-[#6E5E52] tabular-nums">×{scaleFactor.toFixed(2)}</span>
             </div>
             <div className="flex flex-wrap gap-1.5">
               {orderedMolds.map((mid) => {
                 const m = getMoldOption(mid, oven.customMolds);
                 const selected = selectedMoldId === mid;
-                const owned = oven.ownedMoldIds.includes(mid);
+                const owned = !isCulinary && oven.ownedMoldIds.includes(mid);
                 return (
                   <button
                     key={mid}
                     type="button"
                     onClick={() => setSelectedMoldId(mid)}
-                    className={`px-3 py-1.5 rounded-xl border text-xs font-bold cursor-pointer ${
+                    className={`min-h-10 px-3 py-1.5 rounded-xl border text-xs font-bold cursor-pointer ${
                       selected
-                        ? 'bg-[#C45D22] text-white border-[#C45D22]'
+                        ? 'bg-[#9E4615] text-white border-[#9E4615]'
                         : 'bg-[#FBF6EE] text-[#2B1F17] border-[#E8DDD0]'
                     }`}
                   >
                     {m.name.replace('活底', '')}
-                    {m.isCustom && !selected ? ' · 自添' : owned && !selected ? ' · 有' : ''}
+                    {!isCulinary && m.isCustom && !selected ? ' · 自添' : owned && !selected ? ' · 有' : ''}
                   </button>
                 );
               })}
@@ -328,7 +413,9 @@ export const RecipeDetailView: React.FC<RecipeDetailViewProps> = ({
 
             {recipeWorks.length === 0 ? (
               <p className="text-xs text-[#6E5E52]">
-                做完这款甜品后点右上角拍一张，自动同步到「成品区」与本教程名下。
+                {isCulinary
+                  ? '做完这道菜后点右上角拍一张，自动存入「记录 → 成品相册」。'
+                  : '做完这款甜品后点右上角拍一张，自动存入「记录 → 成品相册」。'}
               </p>
             ) : (
               <div className="space-y-2">
@@ -361,7 +448,7 @@ export const RecipeDetailView: React.FC<RecipeDetailViewProps> = ({
       <BottomSheet
         open={uploadOpen}
         title={`上传「${recipe.name}」成品`}
-        subtitle="自动归档到成品区并关联本教程"
+        subtitle="自动归档到「记录 → 成品相册」并关联本教程"
         onClose={() => setUploadOpen(false)}
       >
         <div className="space-y-3 text-xs">
@@ -426,7 +513,7 @@ export const RecipeDetailView: React.FC<RecipeDetailViewProps> = ({
             type="button"
             disabled={compressing}
             onClick={handleSaveRecipeWork}
-            className="w-full py-3.5 rounded-2xl bg-[#C45D22] text-white text-sm font-extrabold cursor-pointer disabled:opacity-50"
+            className="w-full min-h-12 py-3.5 rounded-2xl bg-[#9E4615] text-white text-sm font-extrabold cursor-pointer disabled:opacity-50"
           >
             上传成品并归档
           </button>
@@ -435,11 +522,11 @@ export const RecipeDetailView: React.FC<RecipeDetailViewProps> = ({
 
       {/* 底部极简大按钮 */}
       <div className="fixed bottom-0 inset-x-0 z-20 flex justify-center pointer-events-none">
-        <div className="w-full max-w-[480px] px-4 pt-2.5 pb-4 bg-white/95 border-t border-[#E8DDD0] pointer-events-auto">
+        <div className="w-full max-w-[480px] px-4 pt-2.5 pb-safe bg-white/95 border-t border-[#E8DDD0] pointer-events-auto">
           <button
             type="button"
             onClick={() => onStartCooking(selectedMoldId, useMyTweak, checkedIds)}
-            className="w-full h-[54px] rounded-2xl bg-[#C45D22] text-white font-extrabold text-base shadow-md cursor-pointer active:scale-[0.98]"
+            className="w-full h-[54px] rounded-2xl bg-[#9E4615] text-white font-extrabold text-base shadow-md cursor-pointer active:scale-[0.98]"
           >
             开始制作 →
           </button>

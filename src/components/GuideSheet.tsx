@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { ArrowRight, ChevronDown, ChevronUp, Lock, Volume1, Volume2 } from 'lucide-react';
 import { BottomSheet } from './BottomSheet';
 
-export type GuideQuickAction = 'recipes' | 'ai' | 'works' | 'tweaks' | 'rag' | 'oven';
+export type GuideQuickAction = 'recipes' | 'pairing' | 'ai' | 'works' | 'tweaks' | 'rag' | 'oven';
 
 interface GuideSheetProps {
   open: boolean;
@@ -32,6 +32,17 @@ const GUIDE_SECTIONS: GuideSection[] = [
     ],
     action: 'recipes',
     actionLabel: '挑一款去试试 →'
+  },
+  {
+    id: 'pairing',
+    title: '手里剩了食材或调料，不知道怎么搭？',
+    points: [
+      '点底部「搭一搭」，不限甜品，火锅底料、鸡蛋、土豆、剩淡奶油都能配。',
+      '选 1 样看万能公式和多种吃法；选 2 样以上直接清冰箱，标清已有和要补的材料。',
+      '看中哪道点「生成教程」，会自动按 1/2/4 人份或模具写好步骤，直接进厨房做。'
+    ],
+    action: 'pairing',
+    actionLabel: '去搭一搭 →'
   },
   {
     id: 'mold',
@@ -80,11 +91,11 @@ const GUIDE_SECTIONS: GuideSection[] = [
     id: 'tweaks_works',
     title: '怎么记下自己的减糖版和成品照？',
     points: [
-      '烤完花 10 秒记下减了多少糖、烤了多久，下次打开就能一键按你的版本做。',
-      '底部「成品」页可以拍照留档每次出炉的甜品，照片自动压缩，只存在你手机里。'
+      '底部「记录」页里可以一键切换「成品相册」和「微调本」。',
+      '烤完花 10 秒记下减糖、烤温或拍张成品照，下次打开就能按自己的版本做。'
     ],
     action: 'works',
-    actionLabel: '看看成品区 →'
+    actionLabel: '看看记录区 →'
   }
 ];
 
