@@ -103,7 +103,8 @@ export const App: React.FC = () => {
       aiCreatorOpen ||
       selectedRecipeId ||
       selectedTweakRecipeId ||
-      isCookingFullscreen
+      isCookingFullscreen ||
+      activeTab !== 'recipes'
   );
 
   useEffect(() => {
@@ -130,11 +131,15 @@ export const App: React.FC = () => {
       }
       if (isCookingFullscreen) {
         showToast('实操防误退：请点击左上角「暂停」退出');
+        return;
+      }
+      if (activeTab !== 'recipes') {
+        setActiveTab('recipes');
       }
     };
     window.addEventListener('bakelite-android-back', onNativeBack);
     return () => window.removeEventListener('bakelite-android-back', onNativeBack);
-  }, [guideOpen, aiCreatorOpen, selectedTweakRecipeId, selectedRecipeId, isCookingFullscreen, showToast]);
+  }, [guideOpen, aiCreatorOpen, selectedTweakRecipeId, selectedRecipeId, isCookingFullscreen, activeTab, showToast]);
 
   // 倒计时与到期队列一起提交；响铃只消费已提交的队首事件。
   useEffect(() => {
@@ -373,10 +378,10 @@ export const App: React.FC = () => {
     : undefined;
 
   return (
-    <div className="min-h-dvh w-full bg-[#EFE7DB] flex justify-center">
-      <div className="w-full max-w-[480px] min-h-dvh bg-[#FBF6EE] text-[#2B1F17] flex flex-col relative shadow-xl">
+    <div className="h-dvh w-full bg-[#EFE7DB] flex justify-center overflow-hidden">
+      <div className="w-full max-w-[480px] h-full bg-[#FBF6EE] text-[#2B1F17] flex flex-col relative shadow-xl overflow-hidden">
         {alarmTimer && !isCookingFullscreen && (
-          <div className="sticky top-0 z-40 m-3 p-3.5 rounded-2xl bg-[#2B1F17] text-[#FFF8F0] border-2 border-[#F59E0B] shadow-xl timer-alert-pulse flex items-center justify-between gap-2">
+          <div className="shrink-0 z-40 mx-3 mt-3 p-3.5 rounded-2xl bg-[#2B1F17] text-[#FFF8F0] border-2 border-[#F59E0B] shadow-xl timer-alert-pulse flex items-center justify-between gap-2">
             <div>
               <div className="text-xs font-bold text-[#FCD34D]">⏰ 计时器到期</div>
               <div className="text-sm font-extrabold">{alarmTimer.label}</div>
@@ -384,7 +389,7 @@ export const App: React.FC = () => {
             <button
               type="button"
               onClick={handleDismissAlarm}
-              className="px-3.5 py-2 rounded-xl bg-[#C45D22] text-white text-xs font-extrabold cursor-pointer shrink-0"
+              className="min-h-11 px-4 py-2 rounded-xl bg-bake-primary-deep text-white text-xs font-extrabold cursor-pointer shrink-0"
             >
               知道了
             </button>
@@ -392,8 +397,14 @@ export const App: React.FC = () => {
         )}
 
         {toastMsg && (
-          <div className="fixed top-4 inset-x-0 z-50 flex justify-center pointer-events-none px-4">
-            <div className="max-w-[420px] px-4 py-2 rounded-2xl bg-[#2B1F17]/94 text-[#FFF8F0] text-xs font-bold shadow-lg text-center">
+          <div
+            role="status"
+            aria-live="polite"
+            className={`fixed inset-x-0 z-50 flex justify-center pointer-events-none px-4 ${
+              isCookingFullscreen ? 'bottom-[118px]' : 'bottom-[82px]'
+            }`}
+          >
+            <div className="max-w-[420px] px-4 py-2.5 rounded-2xl bg-[#2B1F17]/94 text-[#FFF8F0] text-xs font-bold shadow-lg text-center">
               {toastMsg}
             </div>
           </div>
@@ -567,8 +578,8 @@ export const App: React.FC = () => {
                         key={key}
                         type="button"
                         onClick={() => setActiveTab(key)}
-                        className={`flex flex-col items-center justify-center gap-1 py-1 cursor-pointer ${
-                          active ? 'text-[#C45D22]' : 'text-[#6E5E52]'
+                        className={`min-h-12 flex flex-col items-center justify-center gap-1 py-1 cursor-pointer ${
+                          active ? 'text-bake-primary-deep' : 'text-[#6E5E52]'
                         }`}
                       >
                         <Icon className="w-5 h-5" strokeWidth={active ? 2.4 : 2} />

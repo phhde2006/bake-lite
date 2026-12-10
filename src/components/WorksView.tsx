@@ -156,7 +156,7 @@ export const WorksView: React.FC<WorksViewProps> = ({
                   type="button"
                   onClick={onOpenGuide}
                   aria-label="使用指南"
-                  className="p-2 rounded-xl bg-white border border-[#E8DDD0] text-[#6E5E52] cursor-pointer"
+                  className="min-h-11 min-w-11 rounded-xl bg-white border border-[#E8DDD0] text-[#6E5E52] flex items-center justify-center cursor-pointer"
                 >
                   <HelpCircle className="w-4 h-4" />
                 </button>
@@ -230,7 +230,7 @@ export const WorksView: React.FC<WorksViewProps> = ({
               <button
                 type="button"
                 onClick={openUploadSheet}
-                className="py-3 rounded-2xl bg-[#C45D22] text-white text-xs font-extrabold flex items-center justify-center gap-1 cursor-pointer"
+                className="min-h-12 py-3 rounded-2xl bg-bake-primary-deep text-white text-xs font-extrabold flex items-center justify-center gap-1 cursor-pointer active:scale-95"
               >
                 <ImagePlus className="w-3.5 h-3.5" />
                 <span>上传第一份成品</span>
@@ -238,7 +238,7 @@ export const WorksView: React.FC<WorksViewProps> = ({
               <button
                 type="button"
                 onClick={onGoRecipesTab}
-                className="py-3 rounded-2xl bg-[#FBF6EE] border border-[#E8DDD0] text-[#2B1F17] text-xs font-extrabold flex items-center justify-center gap-1 cursor-pointer"
+                className="min-h-12 py-3 rounded-2xl bg-[#FBF6EE] border border-[#E8DDD0] text-[#2B1F17] text-xs font-extrabold flex items-center justify-center gap-1 cursor-pointer active:scale-95"
               >
                 <BookOpen className="w-3.5 h-3.5" />
                 <span>去挑教程跟做</span>
@@ -394,7 +394,7 @@ export const WorksView: React.FC<WorksViewProps> = ({
             type="button"
             disabled={compressing}
             onClick={handleSaveWork}
-            className="w-full py-3.5 rounded-2xl bg-[#C45D22] text-white text-sm font-extrabold shadow cursor-pointer disabled:opacity-50"
+            className="w-full min-h-12 py-3.5 rounded-2xl bg-bake-primary-deep text-white text-sm font-extrabold shadow cursor-pointer disabled:opacity-50"
           >
             保存到我的成品区
           </button>
@@ -455,7 +455,7 @@ export const WorksView: React.FC<WorksViewProps> = ({
                         setViewingWork(null);
                         onOpenRecipe(targetId);
                       }}
-                      className="px-3 py-1 rounded-xl bg-[#C45D22] text-white font-bold shrink-0 cursor-pointer"
+                      className="min-h-10 px-3.5 rounded-xl bg-bake-primary-deep text-white font-bold shrink-0 cursor-pointer"
                     >
                       打开教程 →
                     </button>

@@ -389,10 +389,10 @@ export const CookingModeView: React.FC<CookingModeViewProps> = ({
         <button
           type="button"
           onClick={() => setSheet({ type: 'term', termKey: currentStep.termInline!.key })}
-          className="inline-flex items-center gap-0.5 px-2 py-0.5 mx-0.5 rounded-lg bg-[#FDF0E5] text-[#9E4615] font-extrabold underline decoration-dashed underline-offset-4 cursor-pointer active:scale-95"
+          className="inline px-1.5 py-0.5 mx-0.5 rounded-lg bg-[#FDF0E5] text-[#9E4615] font-extrabold underline decoration-dashed underline-offset-4 cursor-pointer active:scale-95 align-baseline"
         >
           <span>{currentStep.termInline.text}</span>
-          <span className="text-xs no-underline">ⓘ</span>
+          <span className="text-xs no-underline ml-0.5">ⓘ</span>
         </button>
         {parts.slice(1).join(token)}
       </>
@@ -412,12 +412,12 @@ export const CookingModeView: React.FC<CookingModeViewProps> = ({
     <div className="fixed inset-0 z-30 flex justify-center bg-[#FBF6EE]">
       <div className="w-full max-w-[480px] h-full flex flex-col relative bg-[#FBF6EE] text-[#2B1F17] overflow-hidden">
         {/* ==================== 区段 1：顶栏安全控制区 ==================== */}
-        <header className="px-4 pt-3 pb-2.5 border-b border-[#E8DDD0] shrink-0 bg-[#FBF6EE]">
+        <header className="px-4 pt-2.5 pb-2.5 border-b border-[#E8DDD0] shrink-0 bg-[#FBF6EE]">
           <div className="flex items-center justify-between gap-2">
             <button
               type="button"
               onClick={() => setSheet({ type: 'pause' })}
-              className="px-3 py-2 rounded-xl bg-white border border-[#E8DDD0] text-xs font-bold flex items-center gap-1 cursor-pointer active:scale-95"
+              className="min-h-11 px-3 rounded-xl bg-white border border-[#E8DDD0] text-xs font-bold flex items-center gap-1 cursor-pointer active:scale-95 shrink-0"
             >
               <Pause className="w-3.5 h-3.5" />
               <span>暂停</span>
@@ -429,7 +429,7 @@ export const CookingModeView: React.FC<CookingModeViewProps> = ({
               </div>
               <div className="text-xs text-[#6E5E52] tabular-nums flex items-center justify-center gap-1.5">
                 <span>
-                  步骤 <strong className="text-[#C45D22]">{currentStep.index} / {recipe.steps.length}</strong> · {currentStep.phase}
+                  步骤 <strong className="text-bake-primary-deep">{currentStep.index} / {recipe.steps.length}</strong> · {currentStep.phase}
                 </span>
                 {wakeActive && (
                   <span className="px-1.5 py-0.2 rounded bg-[#E7F4ED] text-[#2D7452] font-bold">常亮</span>
@@ -441,7 +441,7 @@ export const CookingModeView: React.FC<CookingModeViewProps> = ({
               <button
                 type="button"
                 onClick={() => setSheet({ type: 'ingredients' })}
-                className="px-2.5 py-2 rounded-xl bg-white border border-[#E8DDD0] text-xs font-bold flex items-center gap-1 cursor-pointer active:scale-95"
+                className="min-h-11 px-3 rounded-xl bg-white border border-[#E8DDD0] text-xs font-bold flex items-center gap-1 cursor-pointer active:scale-95"
               >
                 <ClipboardList className="w-3.5 h-3.5" />
                 <span>总表</span>
@@ -449,11 +449,13 @@ export const CookingModeView: React.FC<CookingModeViewProps> = ({
               <button
                 type="button"
                 onClick={() => {
-                  setScreenLocked((v) => !v);
-                  onToast(!screenLocked ? '防误触水滴锁已开启（音量键/语音仍可用）' : '已解除防误触锁');
+                  const nextLocked = !screenLocked;
+                  if (nextLocked) setSheet(null);
+                  setScreenLocked(nextLocked);
+                  onToast(nextLocked ? '防误触锁已开启（音量键/语音仍可用）' : '已解除防误触锁');
                 }}
-                aria-label="切换防误触水滴锁"
-                className={`p-2 rounded-xl border cursor-pointer active:scale-95 ${
+                aria-label="切换防误触锁"
+                className={`min-h-11 min-w-11 rounded-xl border flex items-center justify-center cursor-pointer active:scale-95 ${
                   screenLocked
                     ? 'bg-[#2B1F17] border-[#2B1F17] text-[#FFF8F0]'
                     : 'bg-white border-[#E8DDD0] text-[#6E5E52]'
@@ -587,7 +589,7 @@ export const CookingModeView: React.FC<CookingModeViewProps> = ({
                   <button
                     type="button"
                     onClick={() => setSheet({ type: 'ingredients' })}
-                    className="underline font-semibold text-[#C45D22] cursor-pointer"
+                    className="min-h-9 px-2.5 rounded-lg bg-bake-primary-soft font-bold text-bake-primary-deep cursor-pointer active:scale-95"
                   >
                     看总表
                   </button>
@@ -600,7 +602,7 @@ export const CookingModeView: React.FC<CookingModeViewProps> = ({
                         key={item.ingredient.id}
                         type="button"
                         onClick={() => toggleIngredientCheck(item.ingredient.id)}
-                        className={`px-3 py-2 rounded-xl border text-sm font-bold flex items-center gap-1.5 cursor-pointer active:scale-95 transition-all ${
+                        className={`min-h-11 px-3.5 py-2 rounded-xl border text-sm font-bold flex items-center gap-1.5 cursor-pointer active:scale-95 transition-all ${
                           checked
                             ? 'bg-[#E7F4ED] border-[#A8D7BE] text-[#2D7452]'
                             : 'bg-[#FBF6EE] border-[#E8DDD0] text-[#2B1F17]'
@@ -702,11 +704,11 @@ export const CookingModeView: React.FC<CookingModeViewProps> = ({
         </main>
 
         {/* ==================== 区段 4：免手语音 & 音量键状态条 ==================== */}
-        <div className="px-4 py-2 shrink-0 bg-[#F3EAE0] border-t border-[#E8DDD0] flex items-center justify-between gap-2">
+        <div className="px-4 shrink-0 bg-[#F3EAE0] border-t border-[#E8DDD0] flex items-center justify-between gap-2">
           <button
             type="button"
             onClick={toggleVoice}
-            className="flex items-center gap-2 text-xs font-semibold min-w-0 cursor-pointer"
+            className="min-h-11 flex-1 flex items-center gap-2 text-xs font-semibold min-w-0 cursor-pointer text-left"
           >
             {voiceActive ? (
               <span className="flex items-center gap-[2px] h-4 px-1.5 rounded-full bg-[#E7F4ED] text-[#2D7452] shrink-0">
@@ -1087,7 +1089,7 @@ export const CookingModeView: React.FC<CookingModeViewProps> = ({
                       <button
                         type="button"
                         onClick={() => setFinishSugarDelta((v) => v - 5)}
-                        className="w-9 h-9 rounded-xl bg-[#FBF6EE] border border-[#E8DDD0] font-bold cursor-pointer"
+                        className="w-11 h-11 rounded-xl bg-[#FBF6EE] border border-[#E8DDD0] font-bold cursor-pointer"
                       >
                         −5
                       </button>
@@ -1097,7 +1099,7 @@ export const CookingModeView: React.FC<CookingModeViewProps> = ({
                       <button
                         type="button"
                         onClick={() => setFinishSugarDelta((v) => v + 5)}
-                        className="w-9 h-9 rounded-xl bg-[#FBF6EE] border border-[#E8DDD0] font-bold cursor-pointer"
+                        className="w-11 h-11 rounded-xl bg-[#FBF6EE] border border-[#E8DDD0] font-bold cursor-pointer"
                       >
                         +5
                       </button>
@@ -1113,7 +1115,7 @@ export const CookingModeView: React.FC<CookingModeViewProps> = ({
                         <button
                           type="button"
                           onClick={() => setFinishTemp((v) => Math.max(80, v - 5))}
-                          className="w-9 h-9 rounded-xl bg-[#FBF6EE] border border-[#E8DDD0] font-bold cursor-pointer"
+                          className="w-11 h-11 rounded-xl bg-[#FBF6EE] border border-[#E8DDD0] font-bold cursor-pointer"
                         >
                           −5
                         </button>
@@ -1123,7 +1125,7 @@ export const CookingModeView: React.FC<CookingModeViewProps> = ({
                         <button
                           type="button"
                           onClick={() => setFinishTemp((v) => Math.min(250, v + 5))}
-                          className="w-9 h-9 rounded-xl bg-[#FBF6EE] border border-[#E8DDD0] font-bold cursor-pointer"
+                          className="w-11 h-11 rounded-xl bg-[#FBF6EE] border border-[#E8DDD0] font-bold cursor-pointer"
                         >
                           +5
                         </button>
@@ -1135,7 +1137,7 @@ export const CookingModeView: React.FC<CookingModeViewProps> = ({
                         <button
                           type="button"
                           onClick={() => setFinishMins((v) => Math.max(5, v - 2))}
-                          className="w-9 h-9 rounded-xl bg-[#FBF6EE] border border-[#E8DDD0] font-bold cursor-pointer"
+                          className="w-11 h-11 rounded-xl bg-[#FBF6EE] border border-[#E8DDD0] font-bold cursor-pointer"
                         >
                           −2
                         </button>
@@ -1145,7 +1147,7 @@ export const CookingModeView: React.FC<CookingModeViewProps> = ({
                         <button
                           type="button"
                           onClick={() => setFinishMins((v) => v + 2)}
-                          className="w-9 h-9 rounded-xl bg-[#FBF6EE] border border-[#E8DDD0] font-bold cursor-pointer"
+                          className="w-11 h-11 rounded-xl bg-[#FBF6EE] border border-[#E8DDD0] font-bold cursor-pointer"
                         >
                           +2
                         </button>
@@ -1173,7 +1175,7 @@ export const CookingModeView: React.FC<CookingModeViewProps> = ({
                 <button
                   type="button"
                   onClick={() => finishPhotoInputRef.current?.click()}
-                  className="px-2.5 py-1 rounded-xl bg-[#FDF0E5] text-[#9E4615] font-bold cursor-pointer"
+                  className="min-h-11 px-3.5 rounded-xl bg-[#FDF0E5] text-[#9E4615] font-bold cursor-pointer shrink-0"
                 >
                   {finishPhotoBusy ? '处理中…' : finishPhotoUrl ? '换一张' : '拍照/选图'}
                 </button>

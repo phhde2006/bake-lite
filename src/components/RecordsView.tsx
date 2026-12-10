@@ -84,7 +84,7 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
               role="tab"
               aria-selected={subTab === 'works'}
               onClick={() => onChangeSubTab('works')}
-              className={`min-h-10 rounded-xl text-sm font-extrabold flex items-center justify-center gap-1.5 cursor-pointer transition-colors ${
+              className={`min-h-11 rounded-xl text-sm font-extrabold flex items-center justify-center gap-1.5 cursor-pointer transition-colors ${
                 subTab === 'works'
                   ? 'bg-bake-card text-bake-ink shadow-xs'
                   : 'text-bake-muted'
@@ -103,7 +103,7 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
               role="tab"
               aria-selected={subTab === 'tweaks'}
               onClick={() => onChangeSubTab('tweaks')}
-              className={`min-h-10 rounded-xl text-sm font-extrabold flex items-center justify-center gap-1.5 cursor-pointer transition-colors ${
+              className={`min-h-11 rounded-xl text-sm font-extrabold flex items-center justify-center gap-1.5 cursor-pointer transition-colors ${
                 subTab === 'tweaks'
                   ? 'bg-bake-card text-bake-ink shadow-xs'
                   : 'text-bake-muted'

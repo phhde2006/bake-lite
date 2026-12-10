@@ -94,6 +94,7 @@ export const PairingView: React.FC<PairingViewProps> = ({
   const [lastRetryAction, setLastRetryAction] = useState<(() => void) | null>(null);
 
   const inputRef = useRef<HTMLInputElement | null>(null);
+  const scrollContainerRef = useRef<HTMLDivElement | null>(null);
   const abortRef = useRef<AbortController | null>(null);
 
   const isBusy = loadingIdeas || generatingIdeaId !== null;
@@ -257,7 +258,7 @@ export const PairingView: React.FC<PairingViewProps> = ({
         controller.signal
       );
       setResult(aiResult);
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      scrollContainerRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
     } catch (err) {
       if (err instanceof AiAbortError) return;
       const friendly = toFriendlyPairingError(err) || '这次没整理好，点重试再试试。';
@@ -388,180 +389,183 @@ export const PairingView: React.FC<PairingViewProps> = ({
 
   return (
     <div className="flex-1 flex flex-col min-h-0 bg-bake-bg">
-      {/* 极简顶栏 */}
-      <header className="px-4 pt-3.5 pb-3 border-b border-bake-border bg-bake-bg shrink-0 space-y-2.5">
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex items-baseline gap-2 min-w-0">
-            <h1 className="text-xl font-extrabold tracking-tight text-bake-ink">搭一搭</h1>
-            <span className="text-xs font-bold text-bake-muted truncate">{modeBadgeText}</span>
-          </div>
-          <button
-            type="button"
-            onClick={onOpenGuide}
-            aria-label="使用指南"
-            className="min-h-11 min-w-11 rounded-xl bg-bake-card border border-bake-border text-bake-muted flex items-center justify-center cursor-pointer active:scale-95 shrink-0"
-          >
-            <HelpCircle className="w-4 h-4" aria-hidden="true" />
-          </button>
+      {/* 固定精简标题栏（标题与指南永远吸顶，操作与推荐区整体平滑滚动不挤占小屏空间） */}
+      <header className="px-4 pt-3 pb-2.5 border-b border-bake-border bg-bake-bg shrink-0 flex items-center justify-between gap-2">
+        <div className="flex items-baseline gap-2 min-w-0">
+          <h1 className="text-xl font-extrabold tracking-tight text-bake-ink">搭一搭</h1>
+          <span className="text-xs font-bold text-bake-muted truncate">{modeBadgeText}</span>
         </div>
-
-        {/* 已选食材胶囊 */}
-        {selected.length > 0 && (
-          <div className="flex flex-wrap items-center gap-1.5">
-            {selected.map((item) => (
-              <button
-                key={item}
-                type="button"
-                onClick={() => removeIngredient(item)}
-                aria-label={`移除 ${item}`}
-                className="min-h-9 px-3 py-1 rounded-full bg-bake-ink text-white text-xs font-bold flex items-center gap-1 cursor-pointer active:scale-95"
-              >
-                <span>{item}</span>
-                <X className="w-3.5 h-3.5 opacity-80" aria-hidden="true" />
-              </button>
-            ))}
-            <button
-              type="button"
-              onClick={() => {
-                cancelInFlight();
-                setSelected([]);
-                setResult(null);
-                setErrorMsg(null);
-              }}
-              className="min-h-9 px-2.5 text-xs font-bold text-bake-muted cursor-pointer"
-            >
-              清空
-            </button>
-          </div>
-        )}
-
-        {/* 自由输入 + 添加 */}
-        <div className="flex items-center gap-1.5">
-          <input
-            ref={inputRef}
-            type="text"
-            enterKeyHint="done"
-            value={inputValue}
-            onChange={(e) => syncInput(e.target.value)}
-            onInput={(e) => syncInput((e.target as HTMLInputElement).value)}
-            onCompositionEnd={(e) => syncInput((e.target as HTMLInputElement).value)}
-            onKeyDown={(e) => {
-              const native = e.nativeEvent as KeyboardEvent;
-              if (e.key === 'Enter' && !native.isComposing && e.keyCode !== 229) {
-                e.preventDefault();
-                handleAddFromInput();
-              }
-            }}
-            placeholder="输食材或调料（如：火锅底料、土豆）"
-            className="flex-1 min-h-11 px-3.5 rounded-xl bg-bake-card border border-bake-border text-sm text-bake-ink placeholder:text-bake-muted outline-none focus:border-bake-primary"
-          />
-          <button
-            type="button"
-            onClick={handleAddFromInput}
-            className="min-h-11 px-3.5 rounded-xl bg-bake-oat text-bake-ink text-sm font-extrabold flex items-center gap-1 cursor-pointer active:scale-95 shrink-0"
-          >
-            <Plus className="w-4 h-4" aria-hidden="true" />
-            <span>添加</span>
-          </button>
-        </div>
-
-        {/* 1 行常用食材快捷点选（已选时自动引导叠加进清冰箱） */}
-        {availableQuickPicks.length > 0 && (
-          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
-            {selected.length > 0 && (
-              <span className="text-xs font-bold text-bake-muted shrink-0 pr-0.5">+ 再加</span>
-            )}
-            {availableQuickPicks.map((name) => (
-              <button
-                key={name}
-                type="button"
-                onClick={() => addQuickIngredient(name)}
-                className="min-h-9 px-3 rounded-full text-xs font-bold whitespace-nowrap cursor-pointer shrink-0 border bg-bake-card border-bake-border text-bake-ink active:scale-95"
-              >
-                {name}
-              </button>
-            ))}
-          </div>
-        )}
-
-        {/* 偏好筛选折叠栏 + 主操作按钮 */}
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            aria-expanded={filtersOpen}
-            onClick={() => setFiltersOpen((v) => !v)}
-            className={`min-h-11 px-3 rounded-xl border text-xs font-bold flex items-center gap-1.5 cursor-pointer shrink-0 ${
-              activeFilterCount > 0
-                ? 'bg-bake-primary-soft border-bake-primary text-bake-primary-deep'
-                : 'bg-bake-card border-bake-border text-bake-ink'
-            }`}
-          >
-            <SlidersHorizontal className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>偏好{activeFilterCount > 0 ? ` · ${activeFilterCount}` : ''}</span>
-            <ChevronDown
-              className={`w-3.5 h-3.5 transition-transform ${filtersOpen ? 'rotate-180' : ''}`}
-              aria-hidden="true"
-            />
-          </button>
-
-          <button
-            type="button"
-            disabled={isBusy}
-            onClick={() => runPairing()}
-            className="flex-1 min-h-11 px-4 rounded-xl bg-bake-primary-deep text-white text-sm font-extrabold flex items-center justify-center gap-1.5 cursor-pointer active:scale-[0.98] disabled:opacity-60"
-          >
-            <Sparkles className="w-4 h-4" aria-hidden="true" />
-            <span>{selected.length > 0 && !result ? 'AI 现配方案' : '帮我搭一搭'}</span>
-          </button>
-        </div>
-
-        {/* 展开的厨具/口味偏好 */}
-        {filtersOpen && (
-          <div className="p-3 rounded-2xl bg-bake-card border border-bake-border space-y-2.5">
-            <div className="space-y-1.5">
-              <div className="text-xs font-bold text-bake-muted">厨具</div>
-              <div className="flex flex-wrap gap-1.5">
-                {PAIRING_TOOL_OPTIONS.map((opt) => (
-                  <button
-                    key={opt.key}
-                    type="button"
-                    onClick={() => handleToolChange(opt.key)}
-                    className={`min-h-9 px-3 rounded-xl text-xs font-bold cursor-pointer ${
-                      toolFilter === opt.key
-                        ? 'bg-bake-ink text-white'
-                        : 'bg-bake-oat text-bake-ink'
-                    }`}
-                  >
-                    {opt.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-            <div className="space-y-1.5">
-              <div className="text-xs font-bold text-bake-muted">口味</div>
-              <div className="flex flex-wrap gap-1.5">
-                {PAIRING_TASTE_OPTIONS.map((opt) => (
-                  <button
-                    key={opt.key}
-                    type="button"
-                    onClick={() => handleTasteChange(opt.key)}
-                    className={`min-h-9 px-3 rounded-xl text-xs font-bold cursor-pointer ${
-                      tasteFilter === opt.key
-                        ? 'bg-bake-ink text-white'
-                        : 'bg-bake-oat text-bake-ink'
-                    }`}
-                  >
-                    {opt.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-          </div>
-        )}
+        <button
+          type="button"
+          onClick={onOpenGuide}
+          aria-label="使用指南"
+          className="min-h-11 min-w-11 rounded-xl bg-bake-card border border-bake-border text-bake-muted flex items-center justify-center cursor-pointer active:scale-95 shrink-0"
+        >
+          <HelpCircle className="w-4 h-4" aria-hidden="true" />
+        </button>
       </header>
 
-      {/* 内容区 */}
-      <div className="flex-1 px-4 pt-3.5 pb-28 space-y-3">
+      {/* 可滚动主内容区：选食材 + 偏好 + 搭配方案 */}
+      <div
+        ref={scrollContainerRef}
+        className="flex-1 overflow-y-auto px-4 pt-3 pb-28 space-y-3"
+      >
+        {/* 选食材交互区 */}
+        <div className="space-y-2.5">
+          {/* 已选食材胶囊 */}
+          {selected.length > 0 && (
+            <div className="flex flex-wrap items-center gap-1.5">
+              {selected.map((item) => (
+                <button
+                  key={item}
+                  type="button"
+                  onClick={() => removeIngredient(item)}
+                  aria-label={`移除 ${item}`}
+                  className="min-h-10 px-3 py-1 rounded-full bg-bake-ink text-white text-xs font-bold flex items-center gap-1 cursor-pointer active:scale-95"
+                >
+                  <span>{item}</span>
+                  <X className="w-3.5 h-3.5 opacity-80" aria-hidden="true" />
+                </button>
+              ))}
+              <button
+                type="button"
+                onClick={() => {
+                  cancelInFlight();
+                  setSelected([]);
+                  setResult(null);
+                  setErrorMsg(null);
+                }}
+                className="min-h-10 px-2.5 text-xs font-bold text-bake-muted cursor-pointer"
+              >
+                清空
+              </button>
+            </div>
+          )}
+
+          {/* 自由输入 + 添加 */}
+          <div className="flex items-center gap-1.5">
+            <input
+              ref={inputRef}
+              type="text"
+              enterKeyHint="done"
+              value={inputValue}
+              onChange={(e) => syncInput(e.target.value)}
+              onInput={(e) => syncInput((e.target as HTMLInputElement).value)}
+              onCompositionEnd={(e) => syncInput((e.target as HTMLInputElement).value)}
+              onKeyDown={(e) => {
+                const native = e.nativeEvent as KeyboardEvent;
+                if (e.key === 'Enter' && !native.isComposing && e.keyCode !== 229) {
+                  e.preventDefault();
+                  handleAddFromInput();
+                }
+              }}
+              placeholder="输食材或调料（如：火锅底料、土豆）"
+              className="flex-1 min-h-11 px-3.5 rounded-xl bg-bake-card border border-bake-border text-sm text-bake-ink placeholder:text-bake-muted outline-none focus:border-bake-primary"
+            />
+            <button
+              type="button"
+              onClick={handleAddFromInput}
+              className="min-h-11 px-3.5 rounded-xl bg-bake-oat text-bake-ink text-sm font-extrabold flex items-center gap-1 cursor-pointer active:scale-95 shrink-0"
+            >
+              <Plus className="w-4 h-4" aria-hidden="true" />
+              <span>添加</span>
+            </button>
+          </div>
+
+          {/* 1 行常用食材快捷点选（已选时自动引导叠加进清冰箱） */}
+          {availableQuickPicks.length > 0 && (
+            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+              {selected.length > 0 && (
+                <span className="text-xs font-bold text-bake-muted shrink-0 pr-0.5">+ 再加</span>
+              )}
+              {availableQuickPicks.map((name) => (
+                <button
+                  key={name}
+                  type="button"
+                  onClick={() => addQuickIngredient(name)}
+                  className="min-h-10 px-3.5 rounded-full text-xs font-bold whitespace-nowrap cursor-pointer shrink-0 border bg-bake-card border-bake-border text-bake-ink active:scale-95"
+                >
+                  {name}
+                </button>
+              ))}
+            </div>
+          )}
+
+          {/* 偏好筛选折叠栏 + 主操作按钮 */}
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              aria-expanded={filtersOpen}
+              onClick={() => setFiltersOpen((v) => !v)}
+              className={`min-h-11 px-3 rounded-xl border text-xs font-bold flex items-center gap-1.5 cursor-pointer shrink-0 ${
+                activeFilterCount > 0
+                  ? 'bg-bake-primary-soft border-bake-primary text-bake-primary-deep'
+                  : 'bg-bake-card border-bake-border text-bake-ink'
+              }`}
+            >
+              <SlidersHorizontal className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>偏好{activeFilterCount > 0 ? ` · ${activeFilterCount}` : ''}</span>
+              <ChevronDown
+                className={`w-3.5 h-3.5 transition-transform ${filtersOpen ? 'rotate-180' : ''}`}
+                aria-hidden="true"
+              />
+            </button>
+
+            <button
+              type="button"
+              disabled={isBusy}
+              onClick={() => runPairing()}
+              className="flex-1 min-h-11 px-4 rounded-xl bg-bake-primary-deep text-white text-sm font-extrabold flex items-center justify-center gap-1.5 cursor-pointer active:scale-[0.98] disabled:opacity-60"
+            >
+              <Sparkles className="w-4 h-4" aria-hidden="true" />
+              <span>{selected.length > 0 && !result ? 'AI 现配方案' : '帮我搭一搭'}</span>
+            </button>
+          </div>
+
+          {/* 展开的厨具/口味偏好 */}
+          {filtersOpen && (
+            <div className="p-3 rounded-2xl bg-bake-card border border-bake-border space-y-2.5">
+              <div className="space-y-1.5">
+                <div className="text-xs font-bold text-bake-muted">厨具</div>
+                <div className="flex flex-wrap gap-1.5">
+                  {PAIRING_TOOL_OPTIONS.map((opt) => (
+                    <button
+                      key={opt.key}
+                      type="button"
+                      onClick={() => handleToolChange(opt.key)}
+                      className={`min-h-10 px-3 rounded-xl text-xs font-bold cursor-pointer ${
+                        toolFilter === opt.key
+                          ? 'bg-bake-ink text-white'
+                          : 'bg-bake-oat text-bake-ink'
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div className="space-y-1.5">
+                <div className="text-xs font-bold text-bake-muted">口味</div>
+                <div className="flex flex-wrap gap-1.5">
+                  {PAIRING_TASTE_OPTIONS.map((opt) => (
+                    <button
+                      key={opt.key}
+                      type="button"
+                      onClick={() => handleTasteChange(opt.key)}
+                      className={`min-h-10 px-3 rounded-xl text-xs font-bold cursor-pointer ${
+                        tasteFilter === opt.key
+                          ? 'bg-bake-ink text-white'
+                          : 'bg-bake-oat text-bake-ink'
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
         {/* 已选但离线未命中时的极简引导 */}
         {selected.length > 0 && !result && !loadingIdeas && (
           <div className="p-4 rounded-2xl bg-bake-card border border-bake-border text-center space-y-2.5">
@@ -728,7 +732,7 @@ export const PairingView: React.FC<PairingViewProps> = ({
                         <span className="text-sm font-extrabold text-bake-ink">
                           {item.name}
                         </span>
-                        <span className="text-[11px] font-bold text-bake-primary">
+                        <span className="text-xs font-bold text-bake-primary-deep">
                           {item.ideas.length} 种
                         </span>
                       </div>

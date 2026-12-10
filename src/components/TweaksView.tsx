@@ -191,20 +191,20 @@ export const TweaksView: React.FC<TweaksViewProps> = ({
 
     return (
       <div className="flex-1 flex flex-col min-h-0">
-        <header className="px-4 py-3 border-b border-[#E8DDD0] flex items-center justify-between gap-2 shrink-0 bg-[#FBF6EE]">
+        <header className="px-4 py-2.5 border-b border-[#E8DDD0] flex items-center justify-between gap-2 shrink-0 bg-[#FBF6EE]">
           <button
             type="button"
             onClick={() => onSelectRecipeId(null)}
-            className="px-3 py-1.5 rounded-xl bg-white border border-[#E8DDD0] text-xs font-bold flex items-center gap-1 cursor-pointer active:scale-95"
+            className="min-h-11 px-3.5 rounded-xl bg-white border border-[#E8DDD0] text-xs font-bold flex items-center gap-1 cursor-pointer active:scale-95 shrink-0"
           >
-            <ArrowLeft className="w-3.5 h-3.5" />
+            <ArrowLeft className="w-4 h-4" />
             <span>微调本</span>
           </button>
           <h1 className="text-sm font-extrabold truncate flex-1 text-center">{recipe.name}</h1>
           <button
             type="button"
             onClick={() => openQuickRecord(recipe.id)}
-            className="min-h-10 px-3 py-1.5 rounded-xl bg-bake-primary-deep text-white text-xs font-extrabold cursor-pointer shrink-0"
+            className="min-h-11 px-3.5 rounded-xl bg-bake-primary-deep text-white text-xs font-extrabold cursor-pointer shrink-0 active:scale-95"
           >
             + 记一次
           </button>
@@ -357,11 +357,11 @@ export const TweaksView: React.FC<TweaksViewProps> = ({
                   key={tag}
                   type="button"
                   onClick={() => setDraftTag(tag)}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-bold border cursor-pointer ${
+                  className={`min-h-10 px-3 py-1.5 rounded-xl text-xs font-bold border cursor-pointer ${
                     draftTag === tag
                       ? tag === '完美定版'
                         ? 'bg-[#2D7452] text-white border-[#2D7452]'
-                        : 'bg-[#C45D22] text-white border-[#C45D22]'
+                        : 'bg-bake-primary-deep text-white border-bake-primary-deep'
                       : 'bg-white text-[#2B1F17] border-[#E8DDD0]'
                   }`}
                 >
@@ -380,7 +380,7 @@ export const TweaksView: React.FC<TweaksViewProps> = ({
                 <button
                   type="button"
                   onClick={() => setDraftSugarDelta((v) => v - 5)}
-                  className="w-8 h-8 rounded-xl bg-[#FBF6EE] border border-[#E8DDD0] font-bold cursor-pointer"
+                  className="w-11 h-11 rounded-xl bg-[#FBF6EE] border border-[#E8DDD0] font-bold cursor-pointer"
                 >
                   −5
                 </button>
@@ -390,7 +390,7 @@ export const TweaksView: React.FC<TweaksViewProps> = ({
                 <button
                   type="button"
                   onClick={() => setDraftSugarDelta((v) => v + 5)}
-                  className="w-8 h-8 rounded-xl bg-[#FBF6EE] border border-[#E8DDD0] font-bold cursor-pointer"
+                  className="w-11 h-11 rounded-xl bg-[#FBF6EE] border border-[#E8DDD0] font-bold cursor-pointer"
                 >
                   +5
                 </button>
@@ -405,7 +405,7 @@ export const TweaksView: React.FC<TweaksViewProps> = ({
                     <button
                       type="button"
                       onClick={() => setDraftTemp((v) => Math.max(80, v - 5))}
-                      className="w-8 h-8 rounded-xl bg-[#FBF6EE] border border-[#E8DDD0] font-bold cursor-pointer"
+                      className="w-11 h-11 rounded-xl bg-[#FBF6EE] border border-[#E8DDD0] font-bold cursor-pointer"
                     >
                       −5
                     </button>
@@ -415,7 +415,7 @@ export const TweaksView: React.FC<TweaksViewProps> = ({
                     <button
                       type="button"
                       onClick={() => setDraftTemp((v) => Math.min(250, v + 5))}
-                      className="w-8 h-8 rounded-xl bg-[#FBF6EE] border border-[#E8DDD0] font-bold cursor-pointer"
+                      className="w-11 h-11 rounded-xl bg-[#FBF6EE] border border-[#E8DDD0] font-bold cursor-pointer"
                     >
                       +5
                     </button>
@@ -427,7 +427,7 @@ export const TweaksView: React.FC<TweaksViewProps> = ({
                     <button
                       type="button"
                       onClick={() => setDraftMins((v) => Math.max(5, v - 2))}
-                      className="w-8 h-8 rounded-xl bg-[#FBF6EE] border border-[#E8DDD0] font-bold cursor-pointer"
+                      className="w-11 h-11 rounded-xl bg-[#FBF6EE] border border-[#E8DDD0] font-bold cursor-pointer"
                     >
                       −2
                     </button>
@@ -437,7 +437,7 @@ export const TweaksView: React.FC<TweaksViewProps> = ({
                     <button
                       type="button"
                       onClick={() => setDraftMins((v) => v + 2)}
-                      className="w-8 h-8 rounded-xl bg-[#FBF6EE] border border-[#E8DDD0] font-bold cursor-pointer"
+                      className="w-11 h-11 rounded-xl bg-[#FBF6EE] border border-[#E8DDD0] font-bold cursor-pointer"
                     >
                       +2
                     </button>
@@ -482,7 +482,7 @@ export const TweaksView: React.FC<TweaksViewProps> = ({
           <button
             type="button"
             onClick={handleSaveDraft}
-            className="w-full py-3.5 rounded-2xl bg-[#C45D22] text-white text-sm font-extrabold shadow cursor-pointer"
+            className="w-full min-h-12 py-3.5 rounded-2xl bg-bake-primary-deep text-white text-sm font-extrabold shadow cursor-pointer"
           >
             保存
           </button>
@@ -590,7 +590,7 @@ export const TweaksView: React.FC<TweaksViewProps> = ({
               <button
                 type="button"
                 onClick={onGoRecipesTab}
-                className="min-h-11 py-3 rounded-2xl bg-bake-primary-deep text-white text-xs font-extrabold flex items-center justify-center gap-1 cursor-pointer"
+                className="min-h-12 py-3 rounded-2xl bg-bake-primary-deep text-white text-xs font-extrabold flex items-center justify-center gap-1 cursor-pointer active:scale-95"
               >
                 <BookOpen className="w-3.5 h-3.5" />
                 <span>去挑配方</span>
@@ -598,7 +598,7 @@ export const TweaksView: React.FC<TweaksViewProps> = ({
               <button
                 type="button"
                 onClick={() => openQuickRecord()}
-                className="py-3 rounded-2xl bg-[#FBF6EE] border border-[#E8DDD0] text-[#2B1F17] text-xs font-extrabold cursor-pointer"
+                className="min-h-12 py-3 rounded-2xl bg-[#FBF6EE] border border-[#E8DDD0] text-[#2B1F17] text-xs font-extrabold cursor-pointer active:scale-95"
               >
                 记已有经验
               </button>
@@ -606,7 +606,7 @@ export const TweaksView: React.FC<TweaksViewProps> = ({
             <button
               type="button"
               onClick={() => setDemoPreviewOpen(true)}
-              className="text-xs text-[#6E5E52] underline cursor-pointer pt-1"
+              className="min-h-11 px-3 text-xs text-[#6E5E52] underline cursor-pointer"
             >
               看看记录后的示例效果（不保存）
             </button>

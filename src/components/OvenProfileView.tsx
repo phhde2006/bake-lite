@@ -183,7 +183,7 @@ export const OvenProfileView: React.FC<OvenProfileViewProps> = ({
 
   return (
     <div className="flex-1 flex flex-col min-h-0">
-      <header className="px-4 pt-3.5 pb-3 border-b border-[#E8DDD0] flex items-center justify-between gap-2 shrink-0 bg-[#FBF6EE]">
+      <header className="px-4 pt-3 pb-2.5 border-b border-[#E8DDD0] flex items-center justify-between gap-2 shrink-0 bg-[#FBF6EE]">
         <h1 className="text-xl font-extrabold tracking-tight">烤箱与设置</h1>
         <div className="flex items-center gap-1.5">
           <button
@@ -193,7 +193,7 @@ export const OvenProfileView: React.FC<OvenProfileViewProps> = ({
               setActualTemp(150 + oven.offsetC);
               setSheet('measure');
             }}
-            className="px-3 py-1.5 rounded-xl bg-[#C45D22] text-white text-xs font-bold flex items-center gap-1 cursor-pointer"
+            className="min-h-11 px-3.5 rounded-xl bg-bake-primary-deep text-white text-xs font-extrabold flex items-center gap-1.5 cursor-pointer active:scale-95"
           >
             <Thermometer className="w-3.5 h-3.5" />
             <span>测温差</span>
@@ -202,28 +202,28 @@ export const OvenProfileView: React.FC<OvenProfileViewProps> = ({
             type="button"
             onClick={onOpenGuide}
             aria-label="使用指南"
-            className="p-2 rounded-xl bg-white border border-[#E8DDD0] text-[#6E5E52] cursor-pointer"
+            className="min-h-11 min-w-11 rounded-xl bg-white border border-[#E8DDD0] text-[#6E5E52] flex items-center justify-center cursor-pointer active:scale-95 shrink-0"
           >
             <HelpCircle className="w-4 h-4" />
           </button>
         </div>
       </header>
 
-      <div className="flex-1 overflow-y-auto no-scrollbar px-4 py-3.5 space-y-3 pb-24">
-        {/* 1. AI 接口配置卡（已预置智谱 + 封面生图默认配置，下载即用） */}
+      <div className="flex-1 overflow-y-auto px-4 py-3.5 space-y-3 pb-28">
+        {/* 1. 智能服务卡（主界面不暴露英文模型代号，高级配置收进抽屉） */}
         <section className="p-3.5 rounded-2xl bg-white border border-[#E8DDD0] flex items-center justify-between gap-3">
           <div className="min-w-0">
             <div className="text-sm font-extrabold flex items-center gap-1.5">
-              <Sparkles className="w-4 h-4 text-[#C45D22]" />
-              <span>AI 建教程与智库专家</span>
-              <span className="px-2 py-0.5 rounded-full bg-[#E7F4ED] text-[#2D7452] text-[10px] font-bold">
+              <Sparkles className="w-4 h-4 text-bake-primary-deep shrink-0" />
+              <span>暖暖与陈师傅</span>
+              <span className="px-2 py-0.5 rounded-full bg-[#E7F4ED] text-[#2D7452] text-[11px] font-bold">
                 开箱即用
               </span>
             </div>
             <div className="text-xs text-[#6E5E52] mt-0.5 truncate">
               {aiConfig.apiKey.trim()
-                ? `当前模型：${aiConfig.model}${aiConfig.imageApiKey.trim() ? ' · 已配封面生图' : ''}`
-                : '未配置密钥 · 点右侧可一键恢复内置默认'}
+                ? `写教程与问答已就绪${aiConfig.imageApiKey.trim() ? ' · 自动配实拍图' : ''}`
+                : '自定义服务未填密钥 · 点右侧可恢复默认'}
             </div>
           </div>
           <button
@@ -232,9 +232,9 @@ export const OvenProfileView: React.FC<OvenProfileViewProps> = ({
               setAiDraft(aiConfig);
               setSheet('ai');
             }}
-            className="px-3 py-1.5 rounded-xl bg-[#FDF0E5] text-[#9E4615] text-xs font-bold cursor-pointer shrink-0"
+            className="min-h-11 px-3.5 rounded-xl bg-[#FDF0E5] text-[#9E4615] text-xs font-bold cursor-pointer shrink-0 active:scale-95"
           >
-            配置
+            高级
           </button>
         </section>
 
@@ -249,7 +249,7 @@ export const OvenProfileView: React.FC<OvenProfileViewProps> = ({
                   setRenameInput(oven.name);
                   setSheet('rename');
                 }}
-                className="px-2 py-0.5 rounded-md bg-[#F3EAE0] text-[#6E5E52] text-xs font-semibold cursor-pointer shrink-0"
+                className="min-h-9 px-2.5 rounded-lg bg-[#F3EAE0] text-[#2B1F17] text-xs font-semibold cursor-pointer shrink-0"
               >
                 改名
               </button>
@@ -275,7 +275,7 @@ export const OvenProfileView: React.FC<OvenProfileViewProps> = ({
             </span>
             <div className="text-center flex-1">
               <div className="text-xs font-bold text-[#9E4615]">你家设</div>
-              <div className="text-2xl font-black text-[#C45D22] tabular-nums">{sampleDial}℃</div>
+              <div className="text-2xl font-black text-bake-primary-deep tabular-nums">{sampleDial}℃</div>
             </div>
           </div>
 
@@ -285,7 +285,7 @@ export const OvenProfileView: React.FC<OvenProfileViewProps> = ({
               onClick={() =>
                 onUpdateOven({ offsetC: Math.max(-30, oven.offsetC - 5), calibrated: true })
               }
-              className="w-9 h-9 rounded-xl bg-[#FBF6EE] border border-[#E8DDD0] text-xs font-bold cursor-pointer shrink-0"
+              className="w-11 h-11 rounded-xl bg-[#FBF6EE] border border-[#E8DDD0] text-xs font-bold cursor-pointer shrink-0"
             >
               −5
             </button>
@@ -304,7 +304,7 @@ export const OvenProfileView: React.FC<OvenProfileViewProps> = ({
               onClick={() =>
                 onUpdateOven({ offsetC: Math.min(30, oven.offsetC + 5), calibrated: true })
               }
-              className="w-9 h-9 rounded-xl bg-[#FBF6EE] border border-[#E8DDD0] text-xs font-bold cursor-pointer shrink-0"
+              className="w-11 h-11 rounded-xl bg-[#FBF6EE] border border-[#E8DDD0] text-xs font-bold cursor-pointer shrink-0"
             >
               +5
             </button>
@@ -318,10 +318,10 @@ export const OvenProfileView: React.FC<OvenProfileViewProps> = ({
                   key={t.id}
                   type="button"
                   onClick={() => toggleTrait(t.id)}
-                  className={`px-2.5 py-1 rounded-xl border text-xs font-semibold cursor-pointer ${
+                  className={`min-h-10 px-3 rounded-xl border text-xs font-semibold cursor-pointer ${
                     on
                       ? 'bg-[#FDF0E5] border-[#F2C9A8] text-[#9E4615]'
-                      : 'bg-[#FBF6EE] border-[#E8DDD0] text-[#6E5E52]'
+                      : 'bg-[#FBF6EE] border-[#E8DDD0] text-[#2B1F17]'
                   }`}
                 >
                   {on ? '✓ ' : ''}
@@ -350,7 +350,7 @@ export const OvenProfileView: React.FC<OvenProfileViewProps> = ({
                 setMoldManualFactor('1.0');
                 setSheet('add_mold');
               }}
-              className="px-2.5 py-1 rounded-xl bg-[#FDF0E5] text-[#9E4615] text-xs font-bold flex items-center gap-1 cursor-pointer active:scale-95"
+              className="min-h-11 px-3 rounded-xl bg-[#FDF0E5] text-[#9E4615] text-xs font-bold flex items-center gap-1 cursor-pointer active:scale-95"
             >
               <Plus className="w-3.5 h-3.5" />
               <span>添加模具</span>
@@ -365,10 +365,10 @@ export const OvenProfileView: React.FC<OvenProfileViewProps> = ({
                   key={mid}
                   type="button"
                   onClick={() => toggleMoldOwned(mid)}
-                  className={`px-2.5 py-2 rounded-xl border text-xs font-bold flex items-center gap-1.5 cursor-pointer text-left ${
+                  className={`min-h-11 px-3 py-2 rounded-xl border text-xs font-bold flex items-center gap-1.5 cursor-pointer text-left ${
                     owned
                       ? 'bg-[#E7F4ED] border-[#A8D7BE] text-[#2D7452]'
-                      : 'bg-[#FBF6EE] border-[#E8DDD0] text-[#6E5E52]'
+                      : 'bg-[#FBF6EE] border-[#E8DDD0] text-[#2B1F17]'
                   }`}
                 >
                   <span
@@ -428,13 +428,13 @@ export const OvenProfileView: React.FC<OvenProfileViewProps> = ({
         </section>
 
         {/* 4. 极简实操开关 */}
-        <section className="p-4 rounded-2xl bg-white border border-[#E8DDD0] space-y-2.5">
-          <div className="flex items-center justify-between">
+        <section className="p-4 rounded-2xl bg-white border border-[#E8DDD0] space-y-1">
+          <div className="flex items-center justify-between pb-1">
             <h2 className="text-sm font-extrabold">实操偏好</h2>
             <button
               type="button"
               onClick={() => setSheet('coloros')}
-              className="text-xs font-bold text-[#C45D22] cursor-pointer"
+              className="min-h-10 px-2 rounded-lg text-xs font-bold text-bake-primary-deep cursor-pointer"
             >
               一加/iQOO 保活 ›
             </button>
@@ -446,18 +446,23 @@ export const OvenProfileView: React.FC<OvenProfileViewProps> = ({
           ].map((item) => {
             const on = oven.prefs[item.key];
             return (
-              <div key={item.key} className="flex items-center justify-between text-xs">
-                <span className="font-bold">{item.label}</span>
-                <button
-                  type="button"
-                  onClick={() => onUpdateOven({ prefs: { ...oven.prefs, [item.key]: !on } })}
-                  className={`w-11 h-6 rounded-full p-0.5 cursor-pointer flex items-center ${
+              <button
+                key={item.key}
+                type="button"
+                role="switch"
+                aria-checked={on}
+                onClick={() => onUpdateOven({ prefs: { ...oven.prefs, [item.key]: !on } })}
+                className="w-full min-h-11 flex items-center justify-between text-xs cursor-pointer text-left"
+              >
+                <span className="font-bold text-bake-ink">{item.label}</span>
+                <span
+                  className={`w-11 h-6 rounded-full p-0.5 flex items-center transition-colors ${
                     on ? 'bg-[#2D7452] justify-end' : 'bg-[#D6CCC2] justify-start'
                   }`}
                 >
                   <span className="w-5 h-5 rounded-full bg-white shadow" />
-                </button>
-              </div>
+                </span>
+              </button>
             );
           })}
         </section>
@@ -467,7 +472,7 @@ export const OvenProfileView: React.FC<OvenProfileViewProps> = ({
           <button
             type="button"
             onClick={() => setSheet('backup')}
-            className="py-2.5 rounded-xl bg-[#FBF6EE] border border-[#E8DDD0] flex items-center justify-center gap-1 cursor-pointer"
+            className="min-h-11 py-2.5 rounded-xl bg-[#FBF6EE] border border-[#E8DDD0] flex items-center justify-center gap-1 cursor-pointer"
           >
             <Download className="w-3.5 h-3.5" />
             <span>导出</span>
@@ -475,7 +480,7 @@ export const OvenProfileView: React.FC<OvenProfileViewProps> = ({
           <button
             type="button"
             onClick={() => fileInputRef.current?.click()}
-            className="py-2.5 rounded-xl bg-[#FBF6EE] border border-[#E8DDD0] flex items-center justify-center gap-1 cursor-pointer"
+            className="min-h-11 py-2.5 rounded-xl bg-[#FBF6EE] border border-[#E8DDD0] flex items-center justify-center gap-1 cursor-pointer"
           >
             <Upload className="w-3.5 h-3.5" />
             <span>恢复</span>
@@ -483,7 +488,7 @@ export const OvenProfileView: React.FC<OvenProfileViewProps> = ({
           <button
             type="button"
             onClick={() => setSheet('logs')}
-            className="py-2.5 rounded-xl bg-[#FBF6EE] border border-[#E8DDD0] flex items-center justify-center gap-1 cursor-pointer"
+            className="min-h-11 py-2.5 rounded-xl bg-[#FBF6EE] border border-[#E8DDD0] flex items-center justify-center gap-1 cursor-pointer"
           >
             <FileText className="w-3.5 h-3.5" />
             <span>日志</span>
@@ -532,10 +537,10 @@ export const OvenProfileView: React.FC<OvenProfileViewProps> = ({
                       key={s.key}
                       type="button"
                       onClick={() => setMoldShape(s.key)}
-                      className={`py-2 rounded-xl border font-bold cursor-pointer ${
+                      className={`min-h-11 py-2 rounded-xl border font-bold cursor-pointer ${
                         moldShape === s.key
-                          ? 'bg-[#C45D22] text-white border-[#C45D22]'
-                          : 'bg-white text-[#6E5E52] border-[#E8DDD0]'
+                          ? 'bg-bake-primary-deep text-white border-bake-primary-deep'
+                          : 'bg-white text-[#2B1F17] border-[#E8DDD0]'
                       }`}
                     >
                       {s.label}
@@ -611,7 +616,7 @@ export const OvenProfileView: React.FC<OvenProfileViewProps> = ({
               <button
                 type="button"
                 onClick={handleAddCustomMold}
-                className="w-full py-3.5 rounded-2xl bg-[#C45D22] text-white text-sm font-extrabold cursor-pointer"
+                className="w-full min-h-12 py-3.5 rounded-2xl bg-bake-primary-deep text-white text-sm font-extrabold cursor-pointer"
               >
                 保存并加入配方换算列表
               </button>
@@ -727,7 +732,7 @@ export const OvenProfileView: React.FC<OvenProfileViewProps> = ({
               setSheet(null);
               onToast('AI 接口配置已保存到本机');
             }}
-            className="w-full py-3.5 rounded-2xl bg-[#C45D22] text-white text-sm font-extrabold cursor-pointer"
+            className="w-full min-h-12 py-3.5 rounded-2xl bg-bake-primary-deep text-white text-sm font-extrabold cursor-pointer"
           >
             保存配置
           </button>
@@ -747,7 +752,7 @@ export const OvenProfileView: React.FC<OvenProfileViewProps> = ({
                     <button
                       type="button"
                       onClick={() => setDialTemp((v) => Math.max(100, v - 5))}
-                      className="w-9 h-9 rounded-xl bg-[#FBF6EE] border border-[#E8DDD0] font-bold cursor-pointer"
+                      className="w-11 h-11 rounded-xl bg-[#FBF6EE] border border-[#E8DDD0] font-bold cursor-pointer"
                     >
                       −5
                     </button>
@@ -757,7 +762,7 @@ export const OvenProfileView: React.FC<OvenProfileViewProps> = ({
                     <button
                       type="button"
                       onClick={() => setDialTemp((v) => Math.min(230, v + 5))}
-                      className="w-9 h-9 rounded-xl bg-[#FBF6EE] border border-[#E8DDD0] font-bold cursor-pointer"
+                      className="w-11 h-11 rounded-xl bg-[#FBF6EE] border border-[#E8DDD0] font-bold cursor-pointer"
                     >
                       +5
                     </button>
@@ -769,17 +774,17 @@ export const OvenProfileView: React.FC<OvenProfileViewProps> = ({
                     <button
                       type="button"
                       onClick={() => setActualTemp((v) => Math.max(80, v - 5))}
-                      className="w-9 h-9 rounded-xl bg-[#FBF6EE] border border-[#E8DDD0] font-bold cursor-pointer"
+                      className="w-11 h-11 rounded-xl bg-[#FBF6EE] border border-[#E8DDD0] font-bold cursor-pointer"
                     >
                       −5
                     </button>
-                    <span className="w-14 text-center text-base font-extrabold text-[#C45D22] tabular-nums">
+                    <span className="w-14 text-center text-base font-extrabold text-bake-primary-deep tabular-nums">
                       {actualTemp}℃
                     </span>
                     <button
                       type="button"
                       onClick={() => setActualTemp((v) => Math.min(260, v + 5))}
-                      className="w-9 h-9 rounded-xl bg-[#FBF6EE] border border-[#E8DDD0] font-bold cursor-pointer"
+                      className="w-11 h-11 rounded-xl bg-[#FBF6EE] border border-[#E8DDD0] font-bold cursor-pointer"
                     >
                       +5
                     </button>
@@ -802,7 +807,7 @@ export const OvenProfileView: React.FC<OvenProfileViewProps> = ({
                   setSheet(null);
                   onToast('已应用烤箱温差');
                 }}
-                className="w-full py-3.5 rounded-2xl bg-[#C45D22] text-white text-sm font-extrabold cursor-pointer"
+                className="w-full min-h-12 py-3.5 rounded-2xl bg-bake-primary-deep text-white text-sm font-extrabold cursor-pointer"
               >
                 应用到烤箱档案
               </button>
@@ -838,7 +843,7 @@ export const OvenProfileView: React.FC<OvenProfileViewProps> = ({
           <button
             type="button"
             onClick={handleDownloadBackup}
-            className="w-full py-3 rounded-2xl bg-[#C45D22] text-white text-sm font-extrabold cursor-pointer"
+            className="w-full min-h-12 py-3 rounded-2xl bg-bake-primary-deep text-white text-sm font-extrabold cursor-pointer"
           >
             下载 JSON 备份
           </button>
@@ -862,7 +867,7 @@ export const OvenProfileView: React.FC<OvenProfileViewProps> = ({
                 setSheet(null);
               }
             }}
-            className="w-full py-3 rounded-2xl bg-[#C45D22] text-white text-sm font-extrabold cursor-pointer"
+            className="w-full min-h-12 py-3 rounded-2xl bg-bake-primary-deep text-white text-sm font-extrabold cursor-pointer"
           >
             保存
           </button>

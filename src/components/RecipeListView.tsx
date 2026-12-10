@@ -78,7 +78,7 @@ export const RecipeListView: React.FC<RecipeListViewProps> = ({
 
   const filterChips: { key: RecipeFilterKey; label: string }[] = [
     { key: 'all', label: `全部 ${recipes.length}` },
-    ...(hasAiRecipes ? [{ key: 'ai' as const, label: 'AI 创建' }] : []),
+    ...(hasAiRecipes ? [{ key: 'ai' as const, label: '我新建的' }] : []),
     { key: 'easy', label: '新手' },
     { key: 'no_oven', label: '免烤箱' },
     { key: '蛋糕', label: '蛋糕' },
@@ -100,16 +100,16 @@ export const RecipeListView: React.FC<RecipeListViewProps> = ({
             <button
               type="button"
               onClick={() => onOpenAiCreator()}
-              className="min-h-10 px-3 py-1.5 rounded-xl bg-bake-primary-deep text-white text-xs font-extrabold flex items-center gap-1 cursor-pointer active:scale-95"
+              className="min-h-11 px-3.5 py-2 rounded-xl bg-bake-primary-deep text-white text-xs font-extrabold flex items-center gap-1.5 cursor-pointer active:scale-95"
             >
               <Sparkles className="w-3.5 h-3.5" />
-              <span>AI 创建</span>
+              <span>写新配方</span>
             </button>
             <button
               type="button"
               onClick={onOpenGuide}
               aria-label="使用指南"
-              className="p-2 rounded-xl bg-white border border-[#E8DDD0] text-[#6E5E52] cursor-pointer active:scale-95"
+              className="min-h-11 min-w-11 rounded-xl bg-white border border-[#E8DDD0] text-[#6E5E52] flex items-center justify-center cursor-pointer active:scale-95 shrink-0"
             >
               <HelpCircle className="w-4 h-4" />
             </button>
@@ -131,7 +131,7 @@ export const RecipeListView: React.FC<RecipeListViewProps> = ({
                 </div>
                 <div className="text-sm font-extrabold truncate mt-0.5">{suspendedRecipe.name}</div>
               </div>
-              <span className="px-3 py-1.5 rounded-xl bg-[#C45D22] text-white text-xs font-bold shrink-0">
+              <span className="px-3 py-1.5 rounded-xl bg-bake-primary-deep text-white text-xs font-bold shrink-0">
                 继续做
               </span>
             </div>
@@ -150,7 +150,7 @@ export const RecipeListView: React.FC<RecipeListViewProps> = ({
         {/* 搜索栏（完整兼容安卓中文输入法合成 + 显式搜索与清空按钮） */}
         <form onSubmit={handleSearchSubmit} className="flex items-center gap-1.5">
           <div className="relative flex-1">
-            <Search className="w-4 h-4 text-[#6E5E52] absolute left-3 top-2.5" />
+            <Search className="w-4 h-4 text-[#6E5E52] absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               ref={inputRef}
               type="search"
@@ -159,15 +159,15 @@ export const RecipeListView: React.FC<RecipeListViewProps> = ({
               onChange={(e) => syncInputValue(e.target.value)}
               onInput={(e) => syncInputValue((e.target as HTMLInputElement).value)}
               onCompositionEnd={(e) => syncInputValue((e.target as HTMLInputElement).value)}
-              placeholder="搜甜品（如：焦糖、戚风、蛋挞、免烤箱）"
-              className="w-full pl-9 pr-8 py-2 rounded-xl bg-white border border-[#E8DDD0] text-xs text-[#2B1F17] placeholder:text-[#9A8A7D] outline-none focus:border-[#C45D22]"
+              placeholder="搜甜品（如：戚风、蛋挞、免烤箱）"
+              className="w-full min-h-11 pl-9 pr-10 py-2 rounded-xl bg-white border border-[#E8DDD0] text-sm text-[#2B1F17] placeholder:text-[#9A8A7D] outline-none focus:border-[#C45D22]"
             />
             {query && (
               <button
                 type="button"
                 onClick={() => syncInputValue('')}
                 aria-label="清空搜索"
-                className="p-1 rounded-full bg-[#F3EAE0] text-[#6E5E52] absolute right-2 top-1.5 cursor-pointer"
+                className="w-8 h-8 rounded-full bg-[#F3EAE0] text-[#6E5E52] absolute right-1.5 top-1/2 -translate-y-1/2 flex items-center justify-center cursor-pointer"
               >
                 <X className="w-3.5 h-3.5" />
               </button>
@@ -175,7 +175,7 @@ export const RecipeListView: React.FC<RecipeListViewProps> = ({
           </div>
           <button
             type="submit"
-            className="px-3 py-2 rounded-xl bg-[#2B1F17] text-[#FFF8F0] text-xs font-bold shrink-0 cursor-pointer active:scale-95"
+            className="min-h-11 px-4 rounded-xl bg-[#2B1F17] text-[#FFF8F0] text-xs font-bold shrink-0 cursor-pointer active:scale-95"
           >
             搜索
           </button>
@@ -190,7 +190,7 @@ export const RecipeListView: React.FC<RecipeListViewProps> = ({
             <button
               type="button"
               onClick={() => syncInputValue('')}
-              className="font-bold text-[#6E5E52] underline cursor-pointer"
+              className="min-h-9 px-2 font-bold text-[#6E5E52] underline cursor-pointer"
             >
               返回全部
             </button>
@@ -204,7 +204,7 @@ export const RecipeListView: React.FC<RecipeListViewProps> = ({
                   key={chip.key}
                   type="button"
                   onClick={() => setFilter(chip.key)}
-                  className={`px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap border cursor-pointer transition-colors ${
+                  className={`min-h-10 px-3.5 rounded-full text-xs font-semibold whitespace-nowrap border cursor-pointer transition-colors ${
                     active
                       ? 'bg-[#2B1F17] text-[#FFF8F0] border-[#2B1F17]'
                       : 'bg-white text-[#6E5E52] border-[#E8DDD0]'

@@ -1,7 +1,13 @@
 package com.bakelite.kitchen;
 
 import android.content.Context;
+import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.ColorFilter;
+import android.graphics.Paint;
+import android.graphics.PixelFormat;
+import android.graphics.Rect;
+import android.graphics.drawable.Drawable;
 import android.media.AudioAttributes;
 import android.media.AudioManager;
 import android.media.Ringtone;
@@ -22,6 +28,8 @@ import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebView;
 import androidx.activity.OnBackPressedCallback;
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
@@ -110,19 +118,28 @@ public class MainActivity extends BridgeActivity {
     }
 
     /**
-     * 兼容 Android 15 (API 35) Edge-to-Edge 强制全屏策略：
-     * 原生监听状态栏、刘海挖孔与底部导航条高度并精确施加内边距，彻底杜绝顶栏被时间/电量遮挡。
+     * 兼容 Android 15 (API 35) Edge-to-Edge 强制全屏与软键盘避让策略：
+     * 1) 顶部状态栏/刘海挖孔绘制奶白 #FBF6EE，底部手势导航栏绘制纯白 #FFFFFF，消除白底栏与手势条色差；
+     * 2) 同步监听 systemBars()、displayCutout() 与 ime()，软键盘弹出时自动抬高 WebView，避免底部输入框被盖住；
+     * 3) 仅消耗已施加的 insets 而非直接 CONSUMED，保证 Android 15 IME 动画流畅无 FrameTracker 超时。
      */
+    @SuppressWarnings("deprecation")
     private void configureSafeAreaAndStatusBar() {
         Window window = getWindow();
         if (window == null) return;
 
-        window.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
-        window.setStatusBarColor(Color.parseColor("#FBF6EE"));
-        window.setNavigationBarColor(Color.parseColor("#FFFFFF"));
+        final int topBarColor = Color.parseColor("#FBF6EE");
+        final int bottomBarColor = Color.parseColor("#FFFFFF");
+
+        WindowCompat.setDecorFitsSystemWindows(window, false);
+        if (Build.VERSION.SDK_INT < 35) {
+            window.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
+            window.setStatusBarColor(topBarColor);
+            window.setNavigationBarColor(bottomBarColor);
+        }
 
         View decorView = window.getDecorView();
-        decorView.setBackgroundColor(Color.parseColor("#FBF6EE"));
+        decorView.setBackgroundColor(topBarColor);
 
         WindowInsetsControllerCompat controller = WindowCompat.getInsetsController(window, decorView);
         if (controller != null) {
@@ -134,15 +151,78 @@ public class MainActivity extends BridgeActivity {
 
         View contentRoot = findViewById(android.R.id.content);
         if (contentRoot != null) {
-            contentRoot.setBackgroundColor(Color.parseColor("#FBF6EE"));
+            final EdgeToEdgeBarDrawable barDrawable = new EdgeToEdgeBarDrawable(topBarColor, bottomBarColor);
+            contentRoot.setBackground(barDrawable);
             ViewCompat.setOnApplyWindowInsetsListener(contentRoot, (v, windowInsets) -> {
                 Insets bars = windowInsets.getInsets(
                         WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout()
                 );
-                v.setPadding(bars.left, bars.top, bars.right, bars.bottom);
-                return WindowInsetsCompat.CONSUMED;
+                Insets ime = windowInsets.getInsets(WindowInsetsCompat.Type.ime());
+                boolean imeVisible = ime.bottom > bars.bottom;
+                int bottomPad = Math.max(bars.bottom, ime.bottom);
+                barDrawable.setBottomBarHeight(imeVisible ? 0 : bars.bottom);
+                v.setPadding(bars.left, bars.top, bars.right, bottomPad);
+                return new WindowInsetsCompat.Builder(windowInsets)
+                        .setInsets(
+                                WindowInsetsCompat.Type.systemBars()
+                                        | WindowInsetsCompat.Type.displayCutout()
+                                        | WindowInsetsCompat.Type.ime(),
+                                Insets.NONE
+                        )
+                        .build();
             });
             ViewCompat.requestApplyInsets(contentRoot);
+        }
+    }
+
+    private static final class EdgeToEdgeBarDrawable extends Drawable {
+        private final Paint topPaint = new Paint();
+        private final Paint bottomPaint = new Paint();
+        private int bottomBarHeight = 0;
+
+        EdgeToEdgeBarDrawable(int topColor, int bottomColor) {
+            topPaint.setColor(topColor);
+            bottomPaint.setColor(bottomColor);
+        }
+
+        void setBottomBarHeight(int height) {
+            if (bottomBarHeight != height) {
+                bottomBarHeight = Math.max(0, height);
+                invalidateSelf();
+            }
+        }
+
+        @Override
+        public void draw(@NonNull Canvas canvas) {
+            Rect bounds = getBounds();
+            canvas.drawRect(bounds, topPaint);
+            if (bottomBarHeight > 0 && bounds.height() > bottomBarHeight) {
+                canvas.drawRect(
+                        bounds.left,
+                        bounds.bottom - bottomBarHeight,
+                        bounds.right,
+                        bounds.bottom,
+                        bottomPaint
+                );
+            }
+        }
+
+        @Override
+        public void setAlpha(int alpha) {
+            topPaint.setAlpha(alpha);
+            bottomPaint.setAlpha(alpha);
+        }
+
+        @Override
+        public void setColorFilter(@Nullable ColorFilter colorFilter) {
+            topPaint.setColorFilter(colorFilter);
+            bottomPaint.setColorFilter(colorFilter);
+        }
+
+        @Override
+        @SuppressWarnings("deprecation")
+        public int getOpacity() {
+            return PixelFormat.OPAQUE;
         }
     }
 
@@ -158,6 +238,7 @@ public class MainActivity extends BridgeActivity {
      * 触发安卓原生高可靠厨房计时器到期响铃 + 持续震动（绕过 WebView 音频自动播放限制，
      * 使用闹钟音频通道确保媒体静音时也能听清，15 秒后自动停止或点「知道了」立刻停止）。
      */
+    @SuppressWarnings("deprecation")
     private void startNativeAlarm() {
         runOnUiThread(() -> {
             if (closing || isFinishing() || isDestroyed()) return;

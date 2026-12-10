@@ -187,13 +187,13 @@ export const RecipeDetailView: React.FC<RecipeDetailViewProps> = ({
   return (
     <div className="flex-1 flex flex-col min-h-0 bg-[#FBF6EE]">
       {/* 极简顶栏 */}
-      <header className="px-4 py-3 border-b border-[#E8DDD0] flex items-center justify-between gap-2 shrink-0 bg-[#FBF6EE]">
+      <header className="px-4 py-2.5 border-b border-[#E8DDD0] flex items-center justify-between gap-2 shrink-0 bg-[#FBF6EE]">
         <button
           type="button"
           onClick={onBack}
-          className="px-3 py-1.5 rounded-xl bg-white border border-[#E8DDD0] text-xs font-bold flex items-center gap-1 cursor-pointer active:scale-95"
+          className="min-h-11 px-3.5 rounded-xl bg-white border border-[#E8DDD0] text-xs font-bold flex items-center gap-1 cursor-pointer active:scale-95 shrink-0"
         >
-          <ArrowLeft className="w-3.5 h-3.5" />
+          <ArrowLeft className="w-4 h-4" />
           <span>返回</span>
         </button>
         <h1 className="text-sm font-extrabold truncate flex-1 text-center">{recipe.name}</h1>
@@ -202,12 +202,12 @@ export const RecipeDetailView: React.FC<RecipeDetailViewProps> = ({
             type="button"
             onClick={() => onDeleteCustomRecipe(recipe.id)}
             aria-label="删除AI配方"
-            className="p-2 rounded-xl bg-[#FDECEC] text-[#B83227] cursor-pointer"
+            className="min-h-11 min-w-11 rounded-xl bg-[#FDECEC] text-[#B83227] flex items-center justify-center cursor-pointer active:scale-95 shrink-0"
           >
-            <Trash2 className="w-3.5 h-3.5" />
+            <Trash2 className="w-4 h-4" />
           </button>
         ) : (
-          <span className="text-xs font-bold text-[#6E5E52] shrink-0 tabular-nums">
+          <span className="text-xs font-bold text-[#6E5E52] shrink-0 tabular-nums px-1">
             {recipe.steps.length} 步
           </span>
         )}
@@ -220,7 +220,7 @@ export const RecipeDetailView: React.FC<RecipeDetailViewProps> = ({
             <button
               type="button"
               onClick={() => void handleRegenerateCover()}
-              className={`absolute bottom-2.5 right-3 min-h-10 px-3 rounded-xl text-xs font-extrabold flex items-center gap-1.5 shadow-md cursor-pointer active:scale-95 ${
+              className={`absolute bottom-2.5 right-3 min-h-11 px-3.5 rounded-xl text-xs font-extrabold flex items-center gap-1.5 shadow-md cursor-pointer active:scale-95 ${
                 generatingCover
                   ? 'bg-[#2B1F17]/88 text-white'
                   : !recipe.coverImage
@@ -250,8 +250,8 @@ export const RecipeDetailView: React.FC<RecipeDetailViewProps> = ({
               <button
                 type="button"
                 onClick={() => setUseMyTweak(true)}
-                className={`py-2 rounded-xl flex items-center justify-center gap-1 cursor-pointer ${
-                  useMyTweak ? 'bg-[#C45D22] text-white' : 'text-[#6E5E52]'
+                className={`min-h-11 rounded-xl flex items-center justify-center gap-1 cursor-pointer ${
+                  useMyTweak ? 'bg-bake-primary-deep text-white' : 'text-[#6E5E52]'
                 }`}
               >
                 <Sparkles className="w-3.5 h-3.5" />
@@ -260,7 +260,7 @@ export const RecipeDetailView: React.FC<RecipeDetailViewProps> = ({
               <button
                 type="button"
                 onClick={() => setUseMyTweak(false)}
-                className={`py-2 rounded-xl cursor-pointer ${
+                className={`min-h-11 rounded-xl cursor-pointer ${
                   !useMyTweak ? 'bg-white text-[#2B1F17]' : 'text-[#6E5E52]'
                 }`}
               >
@@ -304,7 +304,7 @@ export const RecipeDetailView: React.FC<RecipeDetailViewProps> = ({
                     key={mid}
                     type="button"
                     onClick={() => setSelectedMoldId(mid)}
-                    className={`min-h-10 px-3 py-1.5 rounded-xl border text-xs font-bold cursor-pointer ${
+                    className={`min-h-11 px-3.5 py-2 rounded-xl border text-xs font-bold cursor-pointer ${
                       selected
                         ? 'bg-[#9E4615] text-white border-[#9E4615]'
                         : 'bg-[#FBF6EE] text-[#2B1F17] border-[#E8DDD0]'
@@ -404,9 +404,9 @@ export const RecipeDetailView: React.FC<RecipeDetailViewProps> = ({
               <button
                 type="button"
                 onClick={() => setUploadOpen(true)}
-                className="px-3 py-1.5 rounded-xl bg-[#FDF0E5] text-[#9E4615] text-xs font-bold flex items-center gap-1 cursor-pointer active:scale-95"
+                className="min-h-11 px-3.5 rounded-xl bg-[#FDF0E5] text-[#9E4615] text-xs font-bold flex items-center gap-1.5 cursor-pointer active:scale-95"
               >
-                <Camera className="w-3.5 h-3.5" />
+                <Camera className="w-4 h-4" />
                 <span>上传成品</span>
               </button>
             </div>

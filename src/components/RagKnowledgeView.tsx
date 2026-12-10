@@ -202,7 +202,7 @@ export const RagKnowledgeView: React.FC<RagKnowledgeViewProps> = ({
             type="button"
             onClick={onOpenGuide}
             aria-label="使用指南"
-            className="p-2 rounded-xl bg-white border border-[#E8DDD0] text-[#6E5E52] cursor-pointer"
+            className="min-h-11 min-w-11 rounded-xl bg-white border border-[#E8DDD0] text-[#6E5E52] flex items-center justify-center cursor-pointer active:scale-95 shrink-0"
           >
             <HelpCircle className="w-4 h-4" />
           </button>
@@ -210,7 +210,7 @@ export const RagKnowledgeView: React.FC<RagKnowledgeViewProps> = ({
 
         <form onSubmit={handleSubmitSearch} className="flex items-center gap-1.5">
           <div className="relative flex-1">
-            <Search className="w-4 h-4 text-[#C45D22] absolute left-3 top-2.5" />
+            <Search className="w-4 h-4 text-bake-primary-deep absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               ref={inputRef}
               type="search"
@@ -220,14 +220,14 @@ export const RagKnowledgeView: React.FC<RagKnowledgeViewProps> = ({
               onInput={(e) => handleQueryChange((e.target as HTMLInputElement).value)}
               onCompositionEnd={(e) => handleQueryChange((e.target as HTMLInputElement).value)}
               placeholder="搜翻车诊断、材料替代或“新手推荐”…"
-              className="w-full pl-9 pr-8 py-2 rounded-xl bg-white border border-[#E8DDD0] text-xs font-medium text-[#2B1F17] placeholder:text-[#9A8A7D] outline-none focus:border-[#C45D22]"
+              className="w-full min-h-11 pl-9 pr-10 py-2 rounded-xl bg-white border border-[#E8DDD0] text-sm font-medium text-[#2B1F17] placeholder:text-[#9A8A7D] outline-none focus:border-[#C45D22]"
             />
             {query && (
               <button
                 type="button"
                 onClick={() => handleQueryChange('')}
                 aria-label="清空"
-                className="p-1 rounded-full bg-[#F3EAE0] text-[#6E5E52] absolute right-2 top-1.5 cursor-pointer"
+                className="w-8 h-8 rounded-full bg-[#F3EAE0] text-[#6E5E52] absolute right-1.5 top-1/2 -translate-y-1/2 flex items-center justify-center cursor-pointer"
               >
                 <X className="w-3.5 h-3.5" />
               </button>
@@ -236,7 +236,7 @@ export const RagKnowledgeView: React.FC<RagKnowledgeViewProps> = ({
           <button
             type="submit"
             disabled={aiLoading}
-            className="min-h-10 px-3.5 py-2 rounded-xl bg-bake-primary-deep text-white text-xs font-extrabold shrink-0 cursor-pointer active:scale-95 disabled:opacity-55"
+            className="min-h-11 px-4 py-2 rounded-xl bg-bake-primary-deep text-white text-xs font-extrabold shrink-0 cursor-pointer active:scale-95 disabled:opacity-55"
           >
             {aiLoading ? '咨询中…' : '查一查'}
           </button>
@@ -248,7 +248,7 @@ export const RagKnowledgeView: React.FC<RagKnowledgeViewProps> = ({
               key={cat}
               type="button"
               onClick={() => setCategory(cat)}
-              className={`px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap border cursor-pointer ${
+              className={`min-h-10 px-3.5 rounded-full text-xs font-bold whitespace-nowrap border cursor-pointer ${
                 category === cat
                   ? 'bg-[#2B1F17] text-[#FFF8F0] border-[#2B1F17]'
                   : 'bg-white text-[#6E5E52] border-[#E8DDD0]'
@@ -260,7 +260,7 @@ export const RagKnowledgeView: React.FC<RagKnowledgeViewProps> = ({
         </div>
       </header>
 
-      <div className="flex-1 overflow-y-auto no-scrollbar px-4 py-3 space-y-3 pb-24">
+      <div className="flex-1 overflow-y-auto px-4 py-3 space-y-3 pb-28">
         {!isSearching && (
           <div className="flex flex-wrap gap-1.5">
             {QUICK_QUESTIONS.map((q) => (
@@ -275,7 +275,7 @@ export const RagKnowledgeView: React.FC<RagKnowledgeViewProps> = ({
                     void triggerDeepSeekExpert(q);
                   }
                 }}
-                className="px-2.5 py-1.5 rounded-xl bg-[#FDF0E5] text-[#9E4615] text-xs font-bold cursor-pointer active:scale-95"
+                className="min-h-10 px-3 py-1.5 rounded-xl bg-[#FDF0E5] text-[#9E4615] text-xs font-bold cursor-pointer active:scale-95"
               >
                 {q}
               </button>
@@ -448,7 +448,7 @@ export const RagKnowledgeView: React.FC<RagKnowledgeViewProps> = ({
             {/* 本地离线智库结果卡片 */}
             <section className="p-4 rounded-2xl bg-white border-2 border-[#C45D22]/35 space-y-2.5">
               <div className="flex items-center justify-between text-xs">
-                <span className="font-extrabold text-[#C45D22] flex items-center gap-1">
+                <span className="font-extrabold text-bake-primary-deep flex items-center gap-1">
                   <Sparkles className="w-3.5 h-3.5" />
                   <span>{noLocalHit ? '本地智库未查到，可直达专家解答' : '本地离线解答'}</span>
                 </span>
