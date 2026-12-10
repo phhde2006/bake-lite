@@ -1,6 +1,12 @@
 package com.bakelite.kitchen;
 
+import android.app.Activity;
+import android.content.ClipData;
+import android.content.ContentResolver;
+import android.content.ContentValues;
 import android.content.Context;
+import android.content.Intent;
+import android.database.Cursor;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.ColorFilter;
@@ -16,11 +22,14 @@ import android.media.ToneGenerator;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Environment;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
 import android.os.VibratorManager;
+import android.provider.MediaStore;
+import android.provider.OpenableColumns;
 import android.view.KeyEvent;
 import android.view.View;
 import android.view.Window;
@@ -28,14 +37,31 @@ import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebView;
 import androidx.activity.OnBackPressedCallback;
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.content.FileProvider;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
 import com.getcapacitor.BridgeActivity;
+import java.io.BufferedOutputStream;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import org.json.JSONObject;
 
 public class MainActivity extends BridgeActivity {
     private volatile boolean cookingVolumeFlipActive = false;
@@ -49,10 +75,37 @@ public class MainActivity extends BridgeActivity {
     private final Runnable autoStopAlarmRunnable = this::stopNativeAlarmInternal;
     private final Runnable releaseToneRunnable = this::releaseActiveTone;
 
+    private static final long MAX_BACKUP_BYTES = 128L * 1024L * 1024L;
+    private static final long BACKUP_CACHE_TTL_MS = 24L * 60L * 60L * 1000L;
+    private final ConcurrentHashMap<String, BackupExportSession> backupSessions = new ConcurrentHashMap<>();
+    private final ExecutorService backupIoExecutor = Executors.newSingleThreadExecutor();
+    private ActivityResultLauncher<Intent> createBackupDocLauncher;
+    private volatile File pendingSafBackupFile = null;
+    private volatile String pendingSafFileName = null;
+
+    private static final class BackupExportSession {
+        final File tempFile;
+        final String fileName;
+        final BufferedOutputStream outputStream;
+        long bytesWritten = 0L;
+
+        BackupExportSession(File tempFile, String fileName, BufferedOutputStream outputStream) {
+            this.tempFile = tempFile;
+            this.fileName = fileName;
+            this.outputStream = outputStream;
+        }
+    }
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         configureSafeAreaAndStatusBar();
+
+        // Android 7~9 (API 24~28) 导出备份兜底：使用系统 SAF 文件创建器，无需申请存储权限
+        createBackupDocLauncher = registerForActivityResult(
+                new ActivityResultContracts.StartActivityForResult(),
+                result -> handleSafBackupPickerResult(result.getResultCode(), result.getData())
+        );
 
         WebView webView = getLiveWebView();
         if (webView != null) {
@@ -114,7 +167,216 @@ public class MainActivity extends BridgeActivity {
         stopNativeAlarmInternal();
         Window window = getWindow();
         if (window != null) window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        closeAllBackupSessions();
+        backupIoExecutor.shutdownNow();
         if (webView != null) webView.removeJavascriptInterface("BakeLiteNative");
+    }
+
+    private File getBackupCacheDir() throws IOException {
+        File dir = new File(getCacheDir(), "backups");
+        if (!dir.exists() && !dir.mkdirs()) {
+            throw new IOException("无法创建备份缓存目录");
+        }
+        return dir;
+    }
+
+    private void cleanupStaleBackupCache(File dir) {
+        File[] files = dir.listFiles();
+        if (files == null) return;
+        long cutoff = System.currentTimeMillis() - BACKUP_CACHE_TTL_MS;
+        for (File f : files) {
+            if (f.isFile() && f.lastModified() < cutoff) {
+                //noinspection ResultOfMethodCallIgnored
+                f.delete();
+            }
+        }
+    }
+
+    private String sanitizeBackupFileName(@Nullable String rawName) {
+        String name = rawName == null ? "" : rawName.trim();
+        name = name.replaceAll("[\\\\/:*?\"<>|\\p{Cntrl}]", "_");
+        while (name.contains("..")) {
+            name = name.replace("..", "_");
+        }
+        name = name.replaceAll("^\\.+", "");
+        if (name.isEmpty()) {
+            name = "甜帮帮_备份.json";
+        }
+        if (!name.toLowerCase().endsWith(".json")) {
+            name = name + ".json";
+        }
+        if (name.length() > 80) {
+            name = name.substring(0, 75) + ".json";
+        }
+        return name;
+    }
+
+    private String makeJsonResult(boolean ok, @Nullable String mode, @Nullable String fileName, @Nullable String displayPath, @Nullable String sessionId, @Nullable String error) {
+        JSONObject obj = new JSONObject();
+        try {
+            obj.put("ok", ok);
+            if (mode != null) obj.put("mode", mode);
+            if (fileName != null) obj.put("fileName", fileName);
+            if (displayPath != null) obj.put("displayPath", displayPath);
+            if (sessionId != null) obj.put("sessionId", sessionId);
+            if (error != null) obj.put("error", error);
+        } catch (Exception ignored) {
+            return ok ? "{\"ok\":true}" : "{\"ok\":false,\"error\":\"内部序列化失败\"}";
+        }
+        return obj.toString();
+    }
+
+    private void closeSessionQuietly(@Nullable BackupExportSession session, boolean deleteTemp) {
+        if (session == null) return;
+        try {
+            session.outputStream.close();
+        } catch (IOException ignored) {
+            // ignore
+        }
+        if (deleteTemp && session.tempFile.exists()) {
+            //noinspection ResultOfMethodCallIgnored
+            session.tempFile.delete();
+        }
+    }
+
+    private void closeAllBackupSessions() {
+        for (Map.Entry<String, BackupExportSession> entry : backupSessions.entrySet()) {
+            closeSessionQuietly(entry.getValue(), true);
+        }
+        backupSessions.clear();
+        File safFile = pendingSafBackupFile;
+        pendingSafBackupFile = null;
+        pendingSafFileName = null;
+        if (safFile != null && safFile.exists()) {
+            //noinspection ResultOfMethodCallIgnored
+            safFile.delete();
+        }
+    }
+
+    private void copyFileToStream(File src, OutputStream out) throws IOException {
+        byte[] buffer = new byte[32 * 1024];
+        try (InputStream in = new FileInputStream(src)) {
+            int read;
+            while ((read = in.read(buffer)) != -1) {
+                out.write(buffer, 0, read);
+            }
+            out.flush();
+        }
+    }
+
+    private String queryDisplayName(Uri uri, String fallbackName) {
+        try (Cursor cursor = getContentResolver().query(uri, new String[]{OpenableColumns.DISPLAY_NAME}, null, null, null)) {
+            if (cursor != null && cursor.moveToFirst()) {
+                int idx = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME);
+                if (idx >= 0) {
+                    String resolved = cursor.getString(idx);
+                    if (resolved != null && !resolved.trim().isEmpty()) return resolved.trim();
+                }
+            }
+        } catch (Exception ignored) {
+            // ignore
+        }
+        return fallbackName;
+    }
+
+    private String saveBackupViaMediaStore(File sourceFile, String fileName) throws IOException {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
+            throw new IOException("当前系统版本不支持 MediaStore.Downloads");
+        }
+        ContentResolver resolver = getContentResolver();
+        ContentValues values = new ContentValues();
+        values.put(MediaStore.Downloads.DISPLAY_NAME, fileName);
+        values.put(MediaStore.Downloads.MIME_TYPE, "application/json");
+        values.put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/甜帮帮");
+        values.put(MediaStore.Downloads.IS_PENDING, 1);
+
+        Uri targetUri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values);
+        if (targetUri == null) {
+            throw new IOException("无法在下载目录创建备份文件");
+        }
+        boolean committed = false;
+        try {
+            try (OutputStream out = resolver.openOutputStream(targetUri)) {
+                if (out == null) throw new IOException("无法写入下载目录");
+                copyFileToStream(sourceFile, out);
+            }
+            ContentValues doneValues = new ContentValues();
+            doneValues.put(MediaStore.Downloads.IS_PENDING, 0);
+            resolver.update(targetUri, doneValues, null, null);
+            committed = true;
+            return queryDisplayName(targetUri, fileName);
+        } finally {
+            if (!committed) {
+                try {
+                    resolver.delete(targetUri, null, null);
+                } catch (Exception ignored) {
+                    // ignore
+                }
+            }
+        }
+    }
+
+    private void dispatchNativeBackupEvent(String jsonPayload) {
+        runOnUiThread(() -> {
+            WebView wv = getLiveWebView();
+            if (wv != null) {
+                wv.evaluateJavascript(
+                        "window.dispatchEvent(new CustomEvent('bakelite-native-backup-result', { detail: " + jsonPayload + " }));",
+                        null
+                );
+            }
+        });
+    }
+
+    private void handleSafBackupPickerResult(int resultCode, @Nullable Intent data) {
+        final File sourceFile = pendingSafBackupFile;
+        final String fileName = pendingSafFileName != null ? pendingSafFileName : "甜帮帮_备份.json";
+        pendingSafBackupFile = null;
+        pendingSafFileName = null;
+
+        if (sourceFile == null || !sourceFile.exists()) {
+            dispatchNativeBackupEvent(makeJsonResult(false, "save", fileName, null, null, "备份临时文件已失效，请重新导出"));
+            return;
+        }
+        final Uri targetUri = resultCode == Activity.RESULT_OK && data != null ? data.getData() : null;
+        if (targetUri == null) {
+            //noinspection ResultOfMethodCallIgnored
+            sourceFile.delete();
+            dispatchNativeBackupEvent(makeJsonResult(false, "save", fileName, null, null, "CANCELLED"));
+            return;
+        }
+        backupIoExecutor.execute(() -> {
+            try (OutputStream out = getContentResolver().openOutputStream(targetUri)) {
+                if (out == null) throw new IOException("无法写入所选位置");
+                copyFileToStream(sourceFile, out);
+                String actualName = queryDisplayName(targetUri, fileName);
+                dispatchNativeBackupEvent(makeJsonResult(true, "save", actualName, "所选保存位置/" + actualName, null, null));
+            } catch (Exception err) {
+                dispatchNativeBackupEvent(makeJsonResult(false, "save", fileName, null, null, "保存备份文件失败，请重试"));
+            } finally {
+                //noinspection ResultOfMethodCallIgnored
+                sourceFile.delete();
+            }
+        });
+    }
+
+    private Intent buildNativeBackupShareChooser(File backupFile, String fileName) {
+        Uri contentUri = FileProvider.getUriForFile(
+                this,
+                getPackageName() + ".fileprovider",
+                backupFile
+        );
+        Intent shareIntent = new Intent(Intent.ACTION_SEND);
+        shareIntent.setType("application/json");
+        shareIntent.putExtra(Intent.EXTRA_STREAM, contentUri);
+        shareIntent.putExtra(Intent.EXTRA_SUBJECT, fileName);
+        shareIntent.putExtra(Intent.EXTRA_TITLE, fileName);
+        shareIntent.setClipData(ClipData.newRawUri(fileName, contentUri));
+        shareIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+
+        Intent chooser = Intent.createChooser(shareIntent, "分享甜帮帮备份文件");
+        chooser.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        return chooser;
     }
 
     /**
@@ -406,6 +668,135 @@ public class MainActivity extends BridgeActivity {
         @JavascriptInterface
         public void stopKitchenAlarm() {
             stopNativeAlarm();
+        }
+
+        @JavascriptInterface
+        public String beginBackupExport(final String rawFileName) {
+            if (closing || isFinishing() || isDestroyed()) {
+                return makeJsonResult(false, null, null, null, null, "应用正在退出，无法导出");
+            }
+            try {
+                File dir = getBackupCacheDir();
+                cleanupStaleBackupCache(dir);
+                String safeName = sanitizeBackupFileName(rawFileName);
+                String sessionId = "bk_" + UUID.randomUUID().toString().replace("-", "");
+                File tempFile = new File(dir, sessionId + "_" + safeName);
+                BufferedOutputStream out = new BufferedOutputStream(new FileOutputStream(tempFile), 32 * 1024);
+                backupSessions.put(sessionId, new BackupExportSession(tempFile, safeName, out));
+                return makeJsonResult(true, null, safeName, null, sessionId, null);
+            } catch (Exception err) {
+                return makeJsonResult(false, null, null, null, null, "无法准备备份文件，请检查手机剩余空间");
+            }
+        }
+
+        @JavascriptInterface
+        public String appendBackupChunk(final String sessionId, final String chunk) {
+            if (sessionId == null || chunk == null) {
+                return makeJsonResult(false, null, null, null, null, "备份数据块无效");
+            }
+            BackupExportSession session = backupSessions.get(sessionId);
+            if (session == null) {
+                return makeJsonResult(false, null, null, null, null, "备份会话不存在或已过期");
+            }
+            try {
+                byte[] bytes = chunk.getBytes(StandardCharsets.UTF_8);
+                if (session.bytesWritten + bytes.length > MAX_BACKUP_BYTES) {
+                    backupSessions.remove(sessionId);
+                    closeSessionQuietly(session, true);
+                    return makeJsonResult(false, null, session.fileName, null, null, "备份文件超出 128 MB 上限");
+                }
+                session.outputStream.write(bytes);
+                session.bytesWritten += bytes.length;
+                return makeJsonResult(true, null, session.fileName, null, sessionId, null);
+            } catch (Exception err) {
+                backupSessions.remove(sessionId);
+                closeSessionQuietly(session, true);
+                return makeJsonResult(false, null, session.fileName, null, null, "写入备份数据失败，请检查手机剩余空间");
+            }
+        }
+
+        @JavascriptInterface
+        public String finishBackupExport(final String sessionId, final String mode) {
+            if (sessionId == null) {
+                return makeJsonResult(false, mode, null, null, null, "备份会话无效");
+            }
+            BackupExportSession session = backupSessions.remove(sessionId);
+            if (session == null) {
+                return makeJsonResult(false, mode, null, null, null, "备份会话不存在或已结束");
+            }
+            try {
+                session.outputStream.flush();
+                session.outputStream.close();
+            } catch (IOException err) {
+                closeSessionQuietly(session, true);
+                return makeJsonResult(false, mode, session.fileName, null, null, "关闭备份文件失败");
+            }
+
+            if ("share".equals(mode)) {
+                try {
+                    File dir = getBackupCacheDir();
+                    File shareFile = new File(dir, session.fileName);
+                    if (shareFile.exists()) {
+                        //noinspection ResultOfMethodCallIgnored
+                        shareFile.delete();
+                    }
+                    File readyFile = session.tempFile.renameTo(shareFile) ? shareFile : session.tempFile;
+                    Intent chooser = buildNativeBackupShareChooser(readyFile, session.fileName);
+                    runOnUiThread(() -> {
+                        if (closing || isFinishing() || isDestroyed()) return;
+                        try {
+                            startActivity(chooser);
+                        } catch (Exception ignored) {
+                            // 系统分享异常静默保护
+                        }
+                    });
+                    return makeJsonResult(true, "share", session.fileName, null, null, null);
+                } catch (Exception err) {
+                    //noinspection ResultOfMethodCallIgnored
+                    session.tempFile.delete();
+                    return makeJsonResult(false, "share", session.fileName, null, null, "拉起系统分享失败，请改用保存到下载目录");
+                }
+            }
+
+            // 默认 mode = "save"：Android 10+ 免权限直存「下载/甜帮帮」；Android 7~9 调用系统保存位置选择器
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                try {
+                    String actualName = saveBackupViaMediaStore(session.tempFile, session.fileName);
+                    return makeJsonResult(true, "save", actualName, "下载/甜帮帮/" + actualName, null, null);
+                } catch (Exception err) {
+                    return makeJsonResult(false, "save", session.fileName, null, null, "保存到下载目录失败，请尝试分享导出");
+                } finally {
+                    //noinspection ResultOfMethodCallIgnored
+                    session.tempFile.delete();
+                }
+            } else {
+                File oldPending = pendingSafBackupFile;
+                if (oldPending != null && oldPending.exists()) {
+                    //noinspection ResultOfMethodCallIgnored
+                    oldPending.delete();
+                }
+                pendingSafBackupFile = session.tempFile;
+                pendingSafFileName = session.fileName;
+                runOnUiThread(() -> {
+                    if (closing || isFinishing() || isDestroyed() || createBackupDocLauncher == null) {
+                        handleSafBackupPickerResult(Activity.RESULT_CANCELED, null);
+                        return;
+                    }
+                    Intent createIntent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+                    createIntent.addCategory(Intent.CATEGORY_OPENABLE);
+                    createIntent.setType("application/json");
+                    createIntent.putExtra(Intent.EXTRA_TITLE, session.fileName);
+                    createBackupDocLauncher.launch(createIntent);
+                });
+                return makeJsonResult(true, "save_picker", session.fileName, null, null, null);
+            }
+        }
+
+        @JavascriptInterface
+        public void abortBackupExport(final String sessionId) {
+            if (sessionId == null) return;
+            BackupExportSession session = backupSessions.remove(sessionId);
+            closeSessionQuietly(session, true);
         }
     }
 }

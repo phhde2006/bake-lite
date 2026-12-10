@@ -1,5 +1,17 @@
-import React, { useRef, useState } from 'react';
-import { Check, Download, FileText, HelpCircle, Plus, Sparkles, Thermometer, Trash2, Upload } from 'lucide-react';
+import React, { useMemo, useRef, useState } from 'react';
+import {
+  Check,
+  Download,
+  FileText,
+  HardDrive,
+  HelpCircle,
+  Plus,
+  Share2,
+  Sparkles,
+  Thermometer,
+  Trash2,
+  Upload
+} from 'lucide-react';
 import type {
   AiServiceConfig,
   AppPersistedState,
@@ -15,6 +27,13 @@ import {
   computeMeasuredOvenOffset
 } from '../utils/bakingMath';
 import { createDefaultAiConfig, exportBackupJson, parseBackupJson } from '../utils/storage';
+import { computeStorageUsageStats, type StorageBackend } from '../utils/idbStorage';
+import {
+  exportBackupFile,
+  formatBytes,
+  hasNativeBackupExport,
+  type BackupExportMode
+} from '../utils/nativeBackup';
 import { logger } from '../utils/logger';
 import { BottomSheet } from './BottomSheet';
 
@@ -22,6 +41,7 @@ interface OvenProfileViewProps {
   oven: OvenProfile;
   aiConfig: AiServiceConfig;
   fullState: AppPersistedState;
+  storageBackend?: StorageBackend;
   autoOpenAiSheet?: boolean;
   onConsumedAutoOpenAi?: () => void;
   onUpdateOven: (patch: Partial<OvenProfile>) => void;
@@ -42,6 +62,7 @@ export const OvenProfileView: React.FC<OvenProfileViewProps> = ({
   oven,
   aiConfig,
   fullState,
+  storageBackend = 'indexeddb',
   autoOpenAiSheet,
   onConsumedAutoOpenAi,
   onUpdateOven,
@@ -51,8 +72,14 @@ export const OvenProfileView: React.FC<OvenProfileViewProps> = ({
   onToast
 }) => {
   const [sheet, setSheet] = useState<
-    null | 'measure' | 'ai' | 'coloros' | 'backup' | 'rename' | 'logs' | 'add_mold'
+    null | 'measure' | 'ai' | 'coloros' | 'backup' | 'restore_confirm' | 'rename' | 'logs' | 'add_mold'
   >(autoOpenAiSheet ? 'ai' : null);
+  const [exportingMode, setExportingMode] = useState<BackupExportMode | null>(null);
+  const [pendingRestore, setPendingRestore] = useState<{
+    state: AppPersistedState;
+    fileName: string;
+    stats: ReturnType<typeof computeStorageUsageStats>;
+  } | null>(null);
   const [dialTemp, setDialTemp] = useState(150);
   const [actualTemp, setActualTemp] = useState(150 + oven.offsetC);
   const [renameInput, setRenameInput] = useState(oven.name);
@@ -150,35 +177,70 @@ export const OvenProfileView: React.FC<OvenProfileViewProps> = ({
     onUpdateOven({ ownedMoldIds: nextOwned, defaultMoldId: nextDefault });
   };
 
-  const handleDownloadBackup = () => {
-    const json = exportBackupJson(fullState);
-    const blob = new Blob([json], { type: 'application/json;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    const dateTag = new Date().toISOString().slice(0, 10).replace(/-/g, '');
-    a.href = url;
-    a.download = `BakeLite_Backup_${dateTag}.json`;
-    a.click();
-    URL.revokeObjectURL(url);
-    onToast(`已导出 BakeLite_Backup_${dateTag}.json`);
-    setSheet(null);
+  const storageStats = useMemo(
+    () => computeStorageUsageStats(fullState, storageBackend),
+    [fullState, storageBackend]
+  );
+  const nativeBackupReady = hasNativeBackupExport();
+
+  const handleExportBackup = async (mode: BackupExportMode) => {
+    if (exportingMode) return;
+    setExportingMode(mode);
+    try {
+      const json = exportBackupJson(fullState);
+      const res = await exportBackupFile(json, mode);
+      if (res.ok) {
+        if (res.mode === 'share') {
+          onToast('已拉起分享，可发给微信文件传输助手保存');
+        } else {
+          onToast(`已保存到 ${res.displayPath ?? res.fileName}`);
+        }
+        setSheet(null);
+      } else if (!res.cancelled) {
+        onToast(res.error);
+      }
+    } finally {
+      setExportingMode(null);
+    }
   };
 
   const handleImportFile = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    e.target.value = '';
     if (!file) return;
+    if (file.size > 200 * 1024 * 1024) {
+      onToast('备份文件过大（超过 200 MB），请确认选对了文件');
+      return;
+    }
     const reader = new FileReader();
+    reader.onerror = () => {
+      onToast('读取备份文件失败，请换个位置或重新选择');
+    };
     reader.onload = () => {
       const res = parseBackupJson(String(reader.result ?? ''));
       if (!res.ok) {
         onToast(res.error);
         return;
       }
-      onImportState(res.state);
-      onToast('已恢复备份数据');
+      setPendingRestore({
+        state: res.state,
+        fileName: file.name,
+        stats: computeStorageUsageStats(res.state, storageBackend)
+      });
+      setSheet('restore_confirm');
     };
     reader.readAsText(file);
-    e.target.value = '';
+  };
+
+  const handleConfirmRestore = () => {
+    if (!pendingRestore) return;
+    const { state, stats } = pendingRestore;
+    onImportState(state);
+    setPendingRestore(null);
+    setSheet(null);
+    onToast(
+      `已恢复：${stats.customRecipeCount} 个自建配方、${stats.workCount} 张成品照、${stats.tweakLogCount} 条微调`
+    );
   };
 
   return (
@@ -467,36 +529,50 @@ export const OvenProfileView: React.FC<OvenProfileViewProps> = ({
           })}
         </section>
 
-        {/* 5. 备份与日志 */}
-        <section className="p-3.5 rounded-2xl bg-white border border-[#E8DDD0] grid grid-cols-3 gap-2 text-xs font-bold">
-          <button
-            type="button"
-            onClick={() => setSheet('backup')}
-            className="min-h-11 py-2.5 rounded-xl bg-[#FBF6EE] border border-[#E8DDD0] flex items-center justify-center gap-1 cursor-pointer"
-          >
-            <Download className="w-3.5 h-3.5" />
-            <span>导出</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => fileInputRef.current?.click()}
-            className="min-h-11 py-2.5 rounded-xl bg-[#FBF6EE] border border-[#E8DDD0] flex items-center justify-center gap-1 cursor-pointer"
-          >
-            <Upload className="w-3.5 h-3.5" />
-            <span>恢复</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setSheet('logs')}
-            className="min-h-11 py-2.5 rounded-xl bg-[#FBF6EE] border border-[#E8DDD0] flex items-center justify-center gap-1 cursor-pointer"
-          >
-            <FileText className="w-3.5 h-3.5" />
-            <span>日志</span>
-          </button>
+        {/* 5. 存储状态、备份与日志 */}
+        <section className="p-3.5 rounded-2xl bg-white border border-[#E8DDD0] space-y-3">
+          <div className="flex items-center justify-between gap-2 text-xs">
+            <div className="flex items-center gap-1.5 font-extrabold text-[#2B1F17] min-w-0">
+              <HardDrive className="w-3.5 h-3.5 text-[#2D7452] shrink-0" />
+              <span className="truncate">
+                {storageStats.backend === 'indexeddb' ? '大容量本地存储' : '基础本地存储'}
+              </span>
+            </div>
+            <span className="text-[#6E5E52] font-semibold tabular-nums shrink-0">
+              照片 {storageStats.mediaImageCount} 张 · 约 {formatBytes(storageStats.estimatedBytes)}
+            </span>
+          </div>
+
+          <div className="grid grid-cols-3 gap-2 text-xs font-bold">
+            <button
+              type="button"
+              onClick={() => setSheet('backup')}
+              className="min-h-11 py-2.5 rounded-xl bg-[#FBF6EE] border border-[#E8DDD0] text-[#2B1F17] flex items-center justify-center gap-1 cursor-pointer active:scale-95"
+            >
+              <Download className="w-3.5 h-3.5" />
+              <span>导出备份</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              className="min-h-11 py-2.5 rounded-xl bg-[#FBF6EE] border border-[#E8DDD0] text-[#2B1F17] flex items-center justify-center gap-1 cursor-pointer active:scale-95"
+            >
+              <Upload className="w-3.5 h-3.5" />
+              <span>恢复备份</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setSheet('logs')}
+              className="min-h-11 py-2.5 rounded-xl bg-[#FBF6EE] border border-[#E8DDD0] text-[#2B1F17] flex items-center justify-center gap-1 cursor-pointer active:scale-95"
+            >
+              <FileText className="w-3.5 h-3.5" />
+              <span>运行日志</span>
+            </button>
+          </div>
           <input
             ref={fileInputRef}
             type="file"
-            accept="application/json,.json"
+            accept=".json,application/json,text/plain,application/octet-stream"
             onChange={handleImportFile}
             className="hidden"
           />
@@ -834,20 +910,148 @@ export const OvenProfileView: React.FC<OvenProfileViewProps> = ({
         </div>
       </BottomSheet>
 
-      {/* 抽屉：备份 */}
-      <BottomSheet open={sheet === 'backup'} title="导出本地 JSON（已脱敏 Key）" onClose={() => setSheet(null)}>
+      {/* 抽屉：导出备份 */}
+      <BottomSheet
+        open={sheet === 'backup'}
+        title="备份数据与照片"
+        subtitle="换机或重装前导出，之后点「恢复备份」即可完整导回"
+        onClose={() => {
+          if (!exportingMode) setSheet(null);
+        }}
+      >
         <div className="space-y-3">
-          <pre className="p-3 rounded-2xl bg-white border border-[#E8DDD0] text-xs font-mono overflow-x-auto max-h-56">
-            {exportBackupJson(fullState)}
-          </pre>
-          <button
-            type="button"
-            onClick={handleDownloadBackup}
-            className="w-full min-h-12 py-3 rounded-2xl bg-bake-primary-deep text-white text-sm font-extrabold cursor-pointer"
-          >
-            下载 JSON 备份
-          </button>
+          <div className="p-3.5 rounded-2xl bg-white border border-[#E8DDD0] space-y-2 text-sm">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[#6E5E52]">烤箱档案</span>
+              <span className="font-bold text-[#2B1F17] truncate">
+                {oven.name}（{statusBadge}）
+              </span>
+            </div>
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[#6E5E52]">自建与 AI 配方</span>
+              <span className="font-bold text-[#2B1F17] tabular-nums">
+                {storageStats.customRecipeCount} 个
+              </span>
+            </div>
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[#6E5E52]">成品照片</span>
+              <span className="font-bold text-[#2B1F17] tabular-nums">
+                {storageStats.workCount} 张
+              </span>
+            </div>
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[#6E5E52]">微调本记录</span>
+              <span className="font-bold text-[#2B1F17] tabular-nums">
+                {storageStats.tweakLogCount} 条
+              </span>
+            </div>
+            <div className="pt-2 border-t border-[#F0E7DB] flex items-center justify-between gap-2">
+              <span className="text-[#6E5E52]">预计备份体积</span>
+              <span className="font-extrabold text-[#2D7452] tabular-nums">
+                约 {formatBytes(storageStats.estimatedBytes)}
+              </span>
+            </div>
+          </div>
+
+          <p className="text-xs text-[#6E5E52] leading-relaxed px-1">
+            备份文件已自动隐藏自定义密钥，可放心发给微信文件传输助手或存到手机「下载/甜帮帮」文件夹。
+          </p>
+
+          <div className="space-y-2">
+            <button
+              type="button"
+              disabled={exportingMode !== null}
+              onClick={() => void handleExportBackup('save')}
+              className="w-full min-h-12 py-3 rounded-2xl bg-bake-primary-deep text-white text-sm font-extrabold flex items-center justify-center gap-2 cursor-pointer active:scale-95 disabled:opacity-60"
+            >
+              <Download className="w-4 h-4" />
+              <span>
+                {exportingMode === 'save'
+                  ? '正在保存备份文件…'
+                  : nativeBackupReady
+                    ? '保存到手机「下载/甜帮帮」'
+                    : '下载备份文件'}
+              </span>
+            </button>
+            <button
+              type="button"
+              disabled={exportingMode !== null}
+              onClick={() => void handleExportBackup('share')}
+              className="w-full min-h-12 py-3 rounded-2xl bg-[#F3EAE0] border border-[#E8DDD0] text-[#2B1F17] text-sm font-extrabold flex items-center justify-center gap-2 cursor-pointer active:scale-95 disabled:opacity-60"
+            >
+              <Share2 className="w-4 h-4" />
+              <span>
+                {exportingMode === 'share' ? '正在准备分享…' : '分享给微信 / 网盘保存'}
+              </span>
+            </button>
+          </div>
         </div>
+      </BottomSheet>
+
+      {/* 抽屉：恢复备份确认 */}
+      <BottomSheet
+        open={sheet === 'restore_confirm' && pendingRestore !== null}
+        title="确认恢复这份备份？"
+        subtitle={pendingRestore?.fileName}
+        onClose={() => {
+          setPendingRestore(null);
+          setSheet(null);
+        }}
+      >
+        {pendingRestore && (
+          <div className="space-y-3">
+            <div className="p-3.5 rounded-2xl bg-white border border-[#E8DDD0] space-y-2 text-sm">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[#6E5E52]">备份内烤箱</span>
+                <span className="font-bold text-[#2B1F17] truncate">
+                  {pendingRestore.state.oven.name}
+                </span>
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[#6E5E52]">自建与 AI 配方</span>
+                <span className="font-bold text-[#2B1F17] tabular-nums">
+                  {pendingRestore.stats.customRecipeCount} 个
+                </span>
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[#6E5E52]">成品照片</span>
+                <span className="font-bold text-[#2B1F17] tabular-nums">
+                  {pendingRestore.stats.workCount} 张
+                </span>
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[#6E5E52]">微调本记录</span>
+                <span className="font-bold text-[#2B1F17] tabular-nums">
+                  {pendingRestore.stats.tweakLogCount} 条
+                </span>
+              </div>
+            </div>
+
+            <div className="p-3 rounded-2xl bg-[#FFF4DB] border border-[#F0CE82] text-xs text-[#2B1F17] leading-relaxed">
+              恢复后将用这份备份替换手机当前的记录与照片；如当前还有未备份内容，可先点取消并导出保存。
+            </div>
+
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setPendingRestore(null);
+                  setSheet(null);
+                }}
+                className="min-h-12 rounded-2xl bg-[#F3EAE0] text-[#2B1F17] text-sm font-bold cursor-pointer active:scale-95"
+              >
+                取消
+              </button>
+              <button
+                type="button"
+                onClick={handleConfirmRestore}
+                className="min-h-12 rounded-2xl bg-bake-primary-deep text-white text-sm font-extrabold cursor-pointer active:scale-95"
+              >
+                确认恢复
+              </button>
+            </div>
+          </div>
+        )}
       </BottomSheet>
 
       {/* 抽屉：改名 */}

@@ -13,7 +13,8 @@ import type {
   TweakLog,
   TweakStatusTag
 } from './types/baking';
-import { createDefaultAiConfig, loadAppState, saveAppState } from './utils/storage';
+import { createDefaultAiConfig, createInitialState } from './utils/storage';
+import { hydrateAppState, persistAppState, type StorageBackend } from './utils/idbStorage';
 import {
   playKitchenAlarmSound,
   primeKitchenAudio,
@@ -45,7 +46,10 @@ function formatShortDate(): string {
 }
 
 export const App: React.FC = () => {
-  const [persisted, setPersisted] = useState<AppPersistedState>(() => loadAppState());
+  const [persisted, setPersisted] = useState<AppPersistedState>(() => createInitialState());
+  const [hydrated, setHydrated] = useState(false);
+  const [storageBackend, setStorageBackend] = useState<StorageBackend>('indexeddb');
+  const hydratedStateRef = useRef<AppPersistedState | null>(null);
   const [activeTab, setActiveTab] = useState<ActiveTab>('recipes');
   const [recordsSubTab, setRecordsSubTab] = useState<RecordsSubTab>('works');
   const [selectedRecipeId, setSelectedRecipeId] = useState<string | null>(null);
@@ -82,9 +86,28 @@ export const App: React.FC = () => {
   }, [toastMsg]);
 
   useEffect(() => {
-    const result = saveAppState(persisted);
-    if (!result.ok && result.reason === 'quota') showToast(result.error);
-  }, [persisted, showToast]);
+    let active = true;
+    void hydrateAppState().then((res) => {
+      if (!active) return;
+      hydratedStateRef.current = res.state;
+      setPersisted(res.state);
+      setStorageBackend(res.backend);
+      setHydrated(true);
+      if (res.migratedFromLocalStorage) {
+        showToast('已升级为大容量本地存储，原有记录与照片全部保留');
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [showToast]);
+
+  useEffect(() => {
+    if (!hydrated || persisted === hydratedStateRef.current) return;
+    void persistAppState(persisted).then((result) => {
+      if (!result.ok) showToast(result.error);
+    });
+  }, [hydrated, persisted, showToast]);
 
   useEffect(() => {
     const onSheetStackChange = () => setOpenSheetCount(getActiveBottomSheetCount());
@@ -377,6 +400,14 @@ export const App: React.FC = () => {
     ? getRecipeById(selectedRecipeId, persisted.customRecipes)
     : undefined;
 
+  if (!hydrated) {
+    return (
+      <div className="h-dvh w-full bg-[#EFE7DB] flex justify-center overflow-hidden">
+        <div className="w-full max-w-[480px] h-full bg-[#FBF6EE]" />
+      </div>
+    );
+  }
+
   return (
     <div className="h-dvh w-full bg-[#EFE7DB] flex justify-center overflow-hidden">
       <div className="w-full max-w-[480px] h-full bg-[#FBF6EE] text-[#2B1F17] flex flex-col relative shadow-xl overflow-hidden">
@@ -551,6 +582,7 @@ export const App: React.FC = () => {
                 oven={persisted.oven}
                 aiConfig={persisted.aiConfig}
                 fullState={persisted}
+                storageBackend={storageBackend}
                 autoOpenAiSheet={autoOpenAiSettings}
                 onConsumedAutoOpenAi={() => setAutoOpenAiSettings(false)}
                 onUpdateOven={updateOven}

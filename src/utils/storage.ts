@@ -243,6 +243,12 @@ function normalizeState(data: Record<string, unknown>, oven: Record<string, unkn
   };
 }
 
+export function normalizePersistedRecord(raw: unknown): AppPersistedState | null {
+  const data = record(raw);
+  if (!data) return null;
+  return normalizeState(data, record(data.oven) ?? {});
+}
+
 export function loadAppState(): AppPersistedState {
   try {
     const raw = typeof localStorage === 'undefined' ? null : localStorage.getItem(STORAGE_KEY);
