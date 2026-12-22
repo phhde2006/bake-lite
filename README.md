@@ -6,7 +6,7 @@
     Android APK（Android 7.0–15）· PWA · 离线可查 · 零社区 · 零广告 · 零强制注册
   </p>
   <p>
-    <a href="https://github.com/phhde2006/bake-lite/releases/latest"><strong>下载最新安卓安装包（v1.7.2）</strong></a>
+    <a href="https://github.com/phhde2006/bake-lite/releases/latest"><strong>下载最新安卓安装包（v1.8.0）</strong></a>
     ·
     <a href="./CHANGELOG.md"><strong>更新日志</strong></a>
     ·
@@ -26,7 +26,8 @@
 ## 五大核心功能
 
 ### 1. 配方（首页）
-- 内置 **30 款精选甜品配方**（均配真实成品实拍图）及 **「家常料理」** 分类，支持断网秒开。
+- 内置 **530 款离线甜品与烘焙配方**（原 30 款精选 + 新增 500 款常见中西日式甜品大全集，均配统一暖奶油日系自然光真实成品实拍图）及 **「家常料理」** 分类，断网秒开零白图。
+- 分类扩充至 **10 大甜品烘焙分类**（含新增 **中式糕点 / 中式糖水 / 糖果小吃**）与渐进分页懒加载（每次追加 36 款，大库滑动丝滑不卡顿）；同时移除卡片右上角 `AI` 提示角标，画册更清爽。
 - 跨全分类精准搜索（完整兼容安卓中文输入法），搜「焦糖」只出焦糖相关配方，不再混淆。
 - 支持 **任意模具自动换算**（圆模/方模/吐司模及自主添加常备模具），家常料理自动切换为 **`1人食 / 2人份 / 4人份`**。
 - 点击 **「写新配方」** 即可呼唤主厨「暖暖」，输入甜品名直出结构化教程并自动配实拍封面图，模糊想法也能多轮聊定再成稿。
@@ -67,7 +68,7 @@
 
 ## 下载与安装（重要：升级必读）
 
-前往 [GitHub Releases](https://github.com/phhde2006/bake-lite/releases) 下载最新正式版安装包（当前为 **`TianBangBang-v1.7.2-universal-release.apk`**），在安卓手机上直接点击安装即可（兼容一加 ColorOS、iQOO OriginOS 及 Android 7.0–15 常见机型）。
+前往 [GitHub Releases](https://github.com/phhde2006/bake-lite/releases) 下载最新正式版安装包（当前为 **`TianBangBang-v1.8.0-universal-release.apk`**，约 `30.46 MB`，含 530 款全离线高清实拍成品图与完整教程），在安卓手机上直接点击安装即可（兼容一加 ColorOS、iQOO OriginOS 及 Android 7.0–15 常见机型）。
 
 > **覆盖升级保数据说明（请务必留意）：**
 > 1. 所有正式版（含历史 **轻焙 BakeLite / 甜圈圈 / 甜帮帮** `*-universal-release.apk`）均使用同一包名 `com.bakelite.kitchen` 与同一正式签名，**直接覆盖安装不会丢失任何历史照片、配方、微调本与烤箱设置**。

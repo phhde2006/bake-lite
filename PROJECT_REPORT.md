@@ -1,4 +1,4 @@
-# 甜帮帮 项目汇报文档（v1.7.2）
+# 甜帮帮 项目汇报文档（v1.8.0）
 
 > **项目定位**：面向烘焙新手与居家料理爱好者的轻量化实用工具（独立安卓 APK + PWA，兼容一加 ColorOS、iQOO OriginOS 及 Android 7.0~15 全机型）。在甜品烘焙主线基础上新增独立**「搭一搭」**全品类食材搭配专区（不限甜品，火锅底料/剩菜/烘焙余料均支持单品找搭档、清冰箱与一键生成分步教程）。**内置默认智谱大模型（优先 `glm-5.3-flash` 深度思考联网，额度耗尽/限流/超时自动无缝切换免费模型 `glm-4-flash-250414` → `glm-4-flash`）与封面生图接口，任何人下载即用**。  
 > **视觉风格**：温暖治愈奶油日系风（`#FBF6EE` 鲜奶油暖纸底 + `#2B1F17` 深烘浓缩主字，对比度 14.3:1 AAA，深焦糖主按钮 `#9E4615` 对比度 ~6.3:1）。
@@ -13,7 +13,7 @@ flowchart TD
   WebView --> App["全局状态与 5 Tab 导航容器 App.tsx"]
 
   subgraph UI["精简界面层 src/components/"]
-    Tab1["配方画册首页 RecipeListView.tsx (精准搜索 + 含家常料理分类)"]
+    Tab1["配方画册首页 RecipeListView.tsx (精准搜索 + 10大甜品与家常分类 + 渐进分页)"]
     Tab2["搭一搭食材搭配专区 PairingView.tsx (单品找搭档 + 清冰箱)"]
     Tab3["记录合并容器 RecordsView.tsx (成品相册 WorksView + 微调本 TweaksView)"]
     Detail["换算/备料与跟做成品上传 RecipeDetailView.tsx (烘焙模具 / 料理1-2-4人份)"]
@@ -24,7 +24,7 @@ flowchart TD
   end
 
   subgraph Domain["核心数据与引擎层"]
-    Data["30款结构化配方 / 20组离线食材搭配库 / 28篇纯中文RAG智库"]
+    Data["530款全离线实拍甜品配方 / 20组离线食材搭配库 / 28篇纯中文RAG智库"]
     Search["精准配方搜索过滤 src/utils/recipeSearch.ts"]
     PairEng["离线食材搭配打分引擎 src/utils/pairingEngine.ts"]
     AiPair["AI实时搭配与家常教程生成 src/utils/aiPairingService.ts"]
@@ -85,14 +85,16 @@ flowchart TD
 | `src/data/ingredientPairings.ts` & `src/utils/pairingEngine.ts` | 20 组（6/8/6 双列对称）高频居家食材/调料/烘焙余料离线搭配库、3 组一键清冰箱热门组合与纯函数打分匹配引擎（支持别名归一、单品找搭档、多食材清冰箱、基础底料过滤与厨具/口味筛选） |
 | `src/utils/aiPairingService.ts` | 独立 AI 食材搭配与一键生成完整教程服务（默认免多余联网检索提速、支持换一批去重、`AbortController` 取消、大白话错误映射，并按甜品/家常料理自动区分模具与 `1/2/4人份` 归一化） |
 | `src/components/PairingView.tsx` & `src/components/RecordsView.tsx` | 独立一级「搭一搭」页面（离线可逛、轻盈吃法卡片、吸底悬浮加载/报错条、一键生成/直达教程）及「记录」单顶栏合并容器（顶部切换成品相册与微调本，老数据零迁移） |
-| `release/TianBangBang-v1.7.2-universal-release.apk` | 已签名通用安卓 Release 安装包（`versionCode=14 / v1.7.2`，已通过 `apksigner verify` v2 验签，与历史正式版同一证书，直接覆盖安装自动无损迁移至 IndexedDB 大容量存储，支持原生一键保存到「下载/甜帮帮」与系统分享导出） |
+| `release/TianBangBang-v1.8.0-universal-release.apk` | 已签名通用安卓 Release 安装包（`versionCode=15 / v1.8.0`，`30.46 MB`，含 530 款全离线高清实拍成品图与完整教程，已通过 `apksigner verify` v2 验签，与历史正式版同一证书，支持无损覆盖升级） |
+| `src/data/recipes_500.json` & `public/recipes/library_singles/dessert_001..500.webp` | 扩充 500 款常见中西日式甜品纯中文结构化教程（1,453 KB，Vite 独立拆包 `recipes-library`，gzip `232.68 KB`）与对应 500 张统一暖奶油日系自然光 `720×450` 实拍单图（`23.45 MB`，零文字水印白边） |
+| `docs/甜帮帮_500种常见甜品素材库.xlsx` | 500 款新增甜品全量台账（含总览公式统计、500 种甜品清单、125 张四宫格生图计划、原 30 款去重基准，全量同步 `500/500 已出图` 与 `500/500 已完成教程`） |
 | `src/utils/idbStorage.ts` | IndexedDB 大容量持久化引擎（`bakelite_kitchen_db`：`kv` 轻量元数据表 + `media` 独立图片表），支持旧版 `localStorage` 回读校验后无损自动迁移、双 32 位指纹增量写盘、删除成品自动清理孤儿图片与串行合并写队列，突破 5 MB 上限 |
 | `src/utils/nativeBackup.ts` | 跨平台备份导出封装：安卓端通过 `BakeLiteNative` 按 256 KB 分块流式写入（低内存支持百兆级备份），支持免权限直存 `下载/甜帮帮`、Android 7~9 SAF 兜底与系统分享面板；Web 端回退 Web Share / Blob 下载 |
 | `android/app/src/main/java/com/bakelite/kitchen/MainActivity.java` | 原生 Android 15 Edge-to-Edge 双色系统栏（顶 `#FBF6EE` / 底 `#FFFFFF`）与 `WindowInsets` 软键盘 (`Type.ime()`) 避让、系统边缘侧滑返回、物理音量键翻页、屏幕常亮、原生闹钟通道响铃与持续震动，以及**分块备份导出（Android 10+ `MediaStore.Downloads` 免权限直存、Android 7~9 `ACTION_CREATE_DOCUMENT` 兜底、`FileProvider` + `ACTION_SEND` 系统分享）** |
 | `src/utils/kitchenDevice.ts` | 桥接 `BakeLiteNative.triggerKitchenAlarm` / `stopKitchenAlarm`，并在 Web 端预解锁共享 `AudioContext` 循环蜂鸣与震动 |
 | `src/utils/recipeSearch.ts` & `src/components/RecipeListView.tsx` | 独立精准搜索过滤函数（输入关键词跨全分类精准匹配名称/副标题/原料/工具，彻底杜绝搜索“焦糖”时返回无关配方），完整兼容安卓中文输入法（`onChange`/`onInput`/`onCompositionEnd`）并配显式「搜索」与清空键 |
 | `src/utils/ragEngine.ts` & `src/data/ragKnowledgeBase.ts` | 28 篇 100% 纯中文大白话离线烘焙智库（零英文单词与英文单位）；新增 `buildRagContextForDeepSeek()` 供 DeepSeek 在生成教程与联网诊断时自动检索作为 RAG 知识依据 |
-| `src/utils/aiRecipeService.ts` | 智能兼容智谱 BigModel（`resolveChatEndpoint` + 原生 `tools: [{ type: 'web_search' }]`）与 DeepSeek/OpenAI 协议；定制双专业角色提示词：**首席居家甜品主厨「暖暖」**与**资深烘焙诊断与选品专家「陈师傅」**，全链路自动注入本地智库 RAG 与站内 30 款配方目录，并调用封面生图接口为新教程配图 |
+| `src/utils/aiRecipeService.ts` | 智能兼容智谱 BigModel（`resolveChatEndpoint` + 原生 `tools: [{ type: 'web_search' }]`）与 DeepSeek/OpenAI 协议；定制双专业角色提示词：**首席居家甜品主厨「暖暖」**与**资深烘焙诊断与选品专家「陈师傅」**，全链路自动注入本地智库 RAG 与按需动态筛选的站内 530 款配方目录摘要，并调用封面生图接口为新教程配图 |
 | `src/components/AiRecipeCreatorSheet.tsx` | 输入框右侧新增显式「发送」按钮，无需猜按回车；展示 DeepSeek 本次自动检索命中的本地智库依据；支持未填 Key 时弹窗内快捷保存 |
 | `src/components/RagKnowledgeView.tsx` | 搜索如“新手推荐”等本地未高匹配命中内容时，点击「查一查」直接呼唤「专家陈师傅」联网思考并给出建议与可点击推荐配方，绝不阻拦查询；未配 Key 时页内一键快捷补填 |
 | `src/components/WorksView.tsx` & `src/utils/imageUtils.ts` | 「成品区」作品画廊、本地轻量图片压缩，与配方详情页及实操完成页跟做上传打通 |
@@ -141,22 +143,13 @@ gradle assembleDebug --no-daemon
 
 ### 实测结果
 - **单元测试（Vitest：9 个测试文件，72 / 72 全部通过）**：
-  - `src/utils/__tests__/idbAndBackup.test.ts`（9/9 通过）：验证 `dehydrateStateForIdb` / `rehydrateStateFromIdb` 媒体分离还原、旧版 `localStorage` → IndexedDB 校验回读无损迁移与配额释放、双指纹增量写盘、删除成品自动清理孤儿图片、并发写队列合并最新态、迁移失败保底不丢旧数据、无 IndexedDB 环境安全回退，以及 600 KB 负载 256 KB 分块流式导出（save/share/Android 7~9 SAF 回调）。
-  - `src/utils/__tests__/pairingEngine.test.ts`（6/6 通过）：验证别名归一、20 组三分类双列对称性（含 `番茄酱`、`酸奶`）、单品找搭档、多食材清冰箱排序与「已有/再补」拆分、基础底料排除、厨具/口味筛选与冷门食材未命中回退。
-  - `src/utils/__tests__/aiPairingService.test.ts`（6/6 通过）：验证 AI 搭配 JSON 清洗、换一批去重传参与 `AbortController` 取消、家常料理归一化（`家常料理` / `serving_2` / `savory`）、烘焙余料甜品教程归一化及大白话中文错误映射。
-  - `src/utils/__tests__/recipeSearch.test.ts`（3/3 通过）：验证搜索 `"焦糖"` 只返回焦糖相关配方、跨分类不受旧筛选胶囊干扰、无搜索词正常按分类筛选。
-  - `src/utils/__tests__/ragEngine.test.ts`（5/5 通过）：28 篇 100% 纯中文无英文单词/英文单位正则硬校验、同义词召回、量杯换算命中、未命中引导与 `buildRagContextForDeepSeek` 自动上下文构建。
-  - `src/utils/__tests__/aiRecipeService.test.ts`（15/15 通过）：覆盖安卓原生端 `CapacitorHttp.request` 绕过 WebView CORS、**`gpt-image-2.6-flare` 轻量 `url+jpeg` 请求与原生魔数识别、内联 JPEG `b64_json` 及第三方接口 400 自动降级重试**、AI 教程体检、双模式解析、主厨暖暖与专家陈师傅提示词 + RAG 注入、智谱自动降级与嵌套 JSON/取消/OOM 防护。
-  - `src/utils/__tests__/bakingMath.test.ts`（12/12 通过）：30 款配方完整性、内置与自定义模具换算、家常料理 `1/2/4人份` 换算与类型识别、小克重保位、三级温控优先级、测温反推与漂移检测。
-  - `src/utils/__tests__/storage.test.ts`（12/12 通过）：纯净空态、默认智谱/生图初始化、脱敏备份导入导出、新旧品牌兼容、非法封面清洗、`家常料理`/`savory`/`serving_4` 挂起会话持久化放行（且不污染烘焙常备模具）及配额安全兜底。
-  - `src/utils/__tests__/batchB.test.ts`（4/4 通过）：RAG/配方搜索超长输入与全角规范化护栏、步骤独立温控校准夹紧、WakeLock 切后台防竞态释放与恢复重申、日志敏感信息剥离与配额自动折半收缩。
-- **前端构建、安卓编译与 Android 15 模拟器全链路实测**：
-  - 前端构建：`tsc -b && vite build` 零报错通过。
-  - 安卓编译：`gradle assembleDebug assembleRelease --no-daemon` 双包编译成功，正式包 `release/TianBangBang-v1.7.2-universal-release.apk` 通过 `apksigner verify`（v2 正式签名，证书与历史正式版完全一致）。
-  - Android 15 模拟器（`TianBangBang_API35`, Pixel 7 1080×2400）实机验收通过：
-    1. **旧版升级无损迁移实测**：注入旧版 `localStorage['bakelite_app_state_v2']`（含 2 张成品照 + 1 个自定义配方封面 + 烤箱档案 + 自定义密钥）重启后自动迁入 IndexedDB `kv`/`media` 双表、释放旧 `localStorage` 键并弹出升级提示；
-    2. **突破 5 MB 上限压测**：连续写入 14 张成品照 + 1 张封面（共 6.16 MB，超过传统 `localStorage` 5 MB 上限），重开 App 全量加载零破图（14/14 正常渲染）、0 JS 控制台报错；
-    3. **安卓原生分块保存与系统分享实测**：一键导出 6.16 MB 备份文件（256 KB 分块流式写入），OS 层实测 `/sdcard/Download/甜帮帮/甜帮帮_备份_*.json`（6,463,544 字节）完整落盘且密钥零泄露；点击「分享给微信 / 网盘保存」成功调起 Android 15 原生系统分享面板（`Sharing 1 file`）。
+  - `src/utils/__tests__/bakingMath.test.ts`（12/12 通过）：**全部 530 款内置配方数据完整性校验**、内置与自定义模具换算、家常料理 `1/2/4人份` 换算与类型识别、小克重保位、三级温控优先级、测温反推与漂移检测。
+  - `src/utils/__tests__/recipeSearch.test.ts`（3/3 通过）：验证 530 款大库中搜索 `"焦糖"` 只返回焦糖相关配方（58 款精准命中）、跨分类不受旧筛选胶囊干扰、无搜索词正常按分类筛选。
+  - 其余 7 组测试（`idbAndBackup` 9/9、`pairingEngine` 6/6、`aiPairingService` 6/6、`ragEngine` 5/5、`aiRecipeService` 15/15、`storage` 12/12、`batchB` 4/4）全部通过。
+- **前端构建与 v1.8.0 正式 APK 校验**：
+  - 封面审计：原 30 款 + 新增 500 款全部实拍 WebP 封面磁盘存在性校验通过（`0` 缺失，`0` 白边告警）。
+  - 前端构建：`tsc -b && vite build` 零报错通过（2.93s，`recipes-library` 独立分包 gzip `232.68 KB`）。
+  - 安卓编译：`npx cap sync android` + `gradle assembleRelease --no-daemon` 打包成功，正式包 `release/TianBangBang-v1.8.0-universal-release.apk`（`31,939,590` 字节 / `30.46 MB`，SHA-256 `7fab24fc11cf8b46b75a4b01b7da9ffced33f2315f8ab7a970815b13cfb628be`）通过 `apksigner verify` v2 正式验签（证书 SHA-256 `96b8eacebe539c0f1557ea7b2eb6adb2873bebd7cd3ea66de7af4032e85b2e94`，与历史正式版完全一致）。
 
 ---
 
@@ -177,6 +170,8 @@ gradle assembleDebug --no-daemon
 
 | 日期 | 改动内容 | 涉及文件 | 变更原因 |
 | :--- | :--- | :--- | :--- |
+| 2026-12-22 | **v1.8.0 530 款全离线实拍甜品大全集正式发布**：1) 在首批 300 款基础上再扩充 200 款常见甜品，形成总计 **500 款新增常见甜品**（10 大类 × 50 款，与原 30 款零重复、全库零重名，合计 **530 款全离线内置配方**），完成 125 张四宫格与 **500/500 张 `720×450` 实拍单图 WebP**（`23.45 MB`，零水印、零白边，四宫格原图仅归档 D 盘不占安装包体积）及 4 表联动 Excel 台账同步；2) 为全部 500 款甜品生成并通过全量体检审计的纯中文结构化教程 `src/data/recipes_500.json`（含模具基准、克重原料、步骤温度计时与防翻车要点）；3) 扩展 `中式糕点 / 中式糖水 / 糖果小吃` 三大分类与持久化白名单，配方画册接入渐进分页（36 款/页）并移除卡片 `AI` 角标，优化专家陈师傅动态检索 40 款相关配方摘要，Vite 将大配方库拆分为独立 `recipes-library` chunk；4) 升级至 `versionCode=15 / v1.8.0`，72/72 单测全绿，签发并通过 `apksigner` v2 验签 `release/TianBangBang-v1.8.0-universal-release.apk`（`30.46 MB`），更新文档并发布 GitHub Release `v1.8.0` | `src/data/recipes_500.json`, `src/data/recipes.ts`, `src/types/baking.ts`, `src/utils/storage.ts`, `src/utils/aiRecipeService.ts`, `src/components/RecipeListView.tsx`, `src/components/GuideSheet.tsx`, `src/components/AiRecipeCreatorSheet.tsx`, `vite.config.ts`, `public/recipes/library_singles/dessert_001.webp..dessert_500.webp`, `docs/甜帮帮_500种常见甜品素材库.xlsx`, `android/app/build.gradle`, `src/utils/__tests__/bakingMath.test.ts`, `src/utils/__tests__/recipeSearch.test.ts`, `README.md`, `CHANGELOG.md`, `PROJECT_REPORT.md`, `release/TianBangBang-v1.8.0-universal-release.apk` | 满足用户扩充 500 款常见甜品实拍图与对应完整教程、打包新版本安卓正式安装包并发布至 GitHub 的需求 |
+| 2026-12-22 | **移除配方卡片右上角 `AI` 提示角标 + 扩充 300 种常见甜品素材库（75 张四宫格 + 300 张单图）**：1) 修改 `RecipeListView.tsx` 移除卡片右上角黑底 `AI` 角标（同时所有已微调配方正常显示「已微调」），通过 `tsc --noEmit` 与 72/72 单元测试；2) 梳理与现有 30 款零重复的 300 种常见甜品（10 大类 × 30 款），生成带动态统计公式的 Excel 记录表并双份存档；3) 按甜帮帮暖奶油日系自然光实拍风与无文字无水印规范，通过 `gpt-image-2.6-flare` 分批（每批 ≤ 10 次请求）完成全部 75 张 2×2 四宫格 WebP（`1536×1024`，共 19.41 MB）双份落盘并回写 Excel 出图状态；4) 智能检测中缝白线并去白边，将 75 张四宫格无损裁切为 300 张 `720×450` 单图 WebP（共 15.02 MB，0 白边告警）并附带 `单图索引.csv` 双份归档 | `src/components/RecipeListView.tsx`, `docs/甜帮帮_300种常见甜品素材库.xlsx`, `public/recipes/library_grid/grid_01.webp..grid_75.webp`, `public/recipes/library_singles/dessert_001.webp..dessert_300.webp`, `PROJECT_REPORT.md` | 满足用户扩充 300 种常见甜品统一风格视觉素材库、切回单图并去除界面 `AI` 提示角标的需求 |
 | 2026-12-10 | **v1.7.2 大容量本地存储（IndexedDB 媒体分离）+ 安卓原生备份导出与系统分享**：1) **突破 5 MB 照片存储上限**：新增 `src/utils/idbStorage.ts`，将成品照片与自建配方实拍封面剥离至 IndexedDB 独立 `media` 表、`kv` 表仅留轻量元数据；覆盖升级首次启动自动将旧版 `localStorage` 数据与照片无损迁入 IndexedDB 并校验回读，确认零丢失后再释放旧 5 MB 空间；写盘采用串行合并队列 + 双 32 位指纹增量更新 + 原子孤儿图片回收，避免高频操作卡顿与磁盘泄漏；2) **安卓原生备份保存与系统分享**：`MainActivity.java` 与 `src/utils/nativeBackup.ts` 实现 256 KB 分块流式导出（百兆备份低内存不 OOM），Android 10+ 通过 `MediaStore.Downloads` 免权限直存「下载/甜帮帮」、Android 7~9 自动兼容 SAF 系统保存选择器，并通过已有 `FileProvider` + `ACTION_SEND` 一键调起系统分享（发微信文件传输助手/网盘）；3) **烤箱页备份与恢复体验升级**：展示「大容量本地存储 · 照片 X 张 · 约 Y MB」状态条，移除导出抽屉内直接渲染大 JSON `<pre>` 的卡顿隐患改为清晰摘要卡片，恢复入口兼容微信/网盘 MIME 类型并增加恢复前二次确认抽屉防误覆盖；4) 升级至 `versionCode=14 / v1.7.2`，通过 72/72 单元测试、`apksigner` 正式签名校验及 Android 15 模拟器 6.16 MB 照片压测与原生保存/分享实机验证 | `src/utils/idbStorage.ts`, `src/utils/nativeBackup.ts`, `src/utils/storage.ts`, `src/App.tsx`, `src/components/OvenProfileView.tsx`, `android/app/src/main/java/com/bakelite/kitchen/MainActivity.java`, `android/app/build.gradle`, `src/utils/__tests__/idbAndBackup.test.ts`, `release/TianBangBang-v1.7.2-universal-release.apk`, `PROJECT_REPORT.md` | 彻底消除长期存图触碰 5 MB `localStorage` 上限及安卓 WebView 内网页 `blob:` 导出备份失效的两项数据安全隐患 |
 | 2026-12-10 | **v1.7.1 Android Studio / Android 15 模拟器深度调试与原生/UI 系统优化**：1) **原生软键盘避让与双色系统栏（P0）**：`AndroidManifest.xml` 增加 `windowSoftInputMode="adjustResize"`；`MainActivity.java` 监听 `Type.systemBars() | Type.displayCutout() | Type.ime()` 并在键盘弹起时动态调整底部内边距（不吞掉未消耗 insets），新增 `EdgeToEdgeBarDrawable` 让顶部状态栏保持 `#FBF6EE`、底部手势栏与白底导航无缝衔接为 `#FFFFFF`，同时消除 API 35 编译过时警告；2) **修复全站内滚动与顶栏吸顶（P0）**：`App.tsx` 容器由 `min-h-dvh` 升级为 `h-dvh overflow-hidden`，修复 `配方`/`详情`/`搭一搭`/`记录`/`智库`/`烤箱` 滑动时顶栏和「← 返回」被滚出屏幕的问题，并在非首页 Tab 侧滑返回时先平滑回「配方」首页；3) **厨房实操细节修复（P0）**：全局 Toast 下移至底栏正上方彻底不遮挡实操顶栏；开启防误触锁时自动关闭已打开抽屉防止遮罩层叠冲突；内联术语按钮改为自然行内流；4) **全站对比度 100% 达标与 44px 湿手热区升级（P1）**：清零全站残留的 `#C45D22` 低对比度白字按钮与底栏激活色（全部升级为 `#9E4615`），统一所有顶栏操作按钮/指南键/搜索框/配料打勾胶囊/温差加减键至 44px 触控标准；首页新建按钮更名「写新配方」（避免与「我新建的」筛选重名），烤箱主界面隐藏模型英文代号改为大白话「暖暖与陈师傅 · 已就绪」；升级至 `versionCode=13 / v1.7.1` 并完成 63/63 单测与模拟器 12 项全量复测 | `android/app/src/main/AndroidManifest.xml`, `android/app/src/main/java/com/bakelite/kitchen/MainActivity.java`, `android/app/build.gradle`, `src/App.tsx`, `src/components/PairingView.tsx`, `src/components/RecipeListView.tsx`, `src/components/RecipeDetailView.tsx`, `src/components/CookingModeView.tsx`, `src/components/OvenProfileView.tsx`, `src/components/RagKnowledgeView.tsx`, `src/components/RecordsView.tsx`, `src/components/WorksView.tsx`, `src/components/TweaksView.tsx`, `release/TianBangBang-v1.7.1-universal-release.apk`, `PROJECT_REPORT.md` | 响应用户在 Android Studio 模拟器中继续深度调试优化的要求，彻底根治实机软键盘遮挡、顶栏随滚动滑走、底栏双色割裂、Toast 遮挡与全站对比度/触控热区短板 |
 | 2026-12-10 | **v1.7.0 修复 `gpt-image-2.6-flare` 封面生图超时回退矢量碗图 BUG + 详情页 AI 实拍补配**：1) **根因修复**：定位到生图接口未传 `response_format: 'url'` 与 `output_format: 'jpeg'` 时默认返回 3.5 MB 原始 PNG Base64，传输耗时 42~75s 极易断流超时而回退到代码绘制的 `savory` 碗图；改为优先请求轻量 `url + jpeg`（约 540 KB / ~20s 完成，第三方接口不识别时自动降级基础参数重试），超时提升至 55s + 独立 20s 下载压缩预算，并按图片魔数兼容 PNG/JPEG/WebP/GIF；2) **补配与重绘**：`RecipeDetailView` 为 AI 配方新增「AI 配实拍图 / 换封面图」悬浮按钮与 `generateCoverForRecipe()`，支持随时为存量无图配方补配实拍成品图并持久化；3) **卡片满宽修复**：补齐 `RecipeListView` 卡片封面外层 `w-full`，消除 3:2 实拍图右侧窄白边；63/63 单测与模拟器实机验收通过 | `src/utils/aiRecipeService.ts`, `src/components/RecipeDetailView.tsx`, `src/components/RecipeListView.tsx`, `src/components/PairingView.tsx`, `src/App.tsx`, `src/utils/__tests__/aiRecipeService.test.ts`, `release/TianBangBang-v1.7.0-universal-release.apk`, `PROJECT_REPORT.md` | 解决用户反馈「麻辣干锅土豆片」展示丑陋代码矢量碗图而非 `image-2.6` 真实实拍成品图的问题 |

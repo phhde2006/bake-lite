@@ -18,12 +18,20 @@ describe('bakingMath 核心换算与烤箱温差校准引擎', () => {
   const chiffon = RECIPES.find((r) => r.id === 'chiffon')!;
   const calibratedOven = { ...createDefaultOvenProfile(), offsetC: 15, calibrated: true };
 
-  it('内置精选配方库达到 30 款且每款包含完整原料、步骤与 WebP 封面路径', () => {
-    expect(RECIPES.length).toBe(30);
+  it('内置精选配方库达到 530 款且每款包含完整原料、步骤与 WebP 封面路径', () => {
+    expect(RECIPES.length).toBe(530);
+    const seenIds = new Set<string>();
     for (const r of RECIPES) {
+      expect(seenIds.has(r.id)).toBe(false);
+      seenIds.add(r.id);
       expect(r.ingredients.length).toBeGreaterThanOrEqual(2);
       expect(r.steps.length).toBeGreaterThanOrEqual(2);
-      expect(r.coverImage).toBe(`/recipes/${r.id}.webp`);
+      if (r.id.startsWith('lib_')) {
+        const num = r.id.slice(4);
+        expect(r.coverImage).toBe(`/recipes/library_singles/dessert_${num}.webp`);
+      } else {
+        expect(r.coverImage).toBe(`/recipes/${r.id}.webp`);
+      }
     }
   });
 

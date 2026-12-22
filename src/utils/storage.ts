@@ -168,7 +168,7 @@ function normalizeState(data: Record<string, unknown>, oven: Record<string, unkn
           typeof record(step.termInline)?.key === 'string' ? step.termInline : undefined };
     });
     if (!id.trim() || recipes.has(id) || Object.hasOwn(Object.prototype, id) || !str(r.name).trim() || !ingredients.length || !steps.length) continue;
-    const category = ['蛋糕','芝士','饼干','泡芙塔派','布丁慕斯','面包司康','免烤箱','家常料理'].includes(str(r.category))
+    const category = ['蛋糕','芝士','饼干','泡芙塔派','布丁慕斯','面包司康','中式糕点','中式糖水','糖果小吃','免烤箱','家常料理'].includes(str(r.category))
       ? r.category
       : '蛋糕';
     const recipeKind = r.recipeKind === 'culinary' ? 'culinary'

@@ -59,7 +59,7 @@ function mapFriendlyAiError(err: unknown, config: AiServiceConfig): FriendlyErro
 
   if (typeof navigator !== 'undefined' && navigator.onLine === false) {
     return {
-      message: '现在没网，联网后点重试；内置的 30 款配方离线也能用。',
+      message: '现在没网，联网后点重试；内置的 530 款配方离线也能用。',
       canRestoreDefault: false
     };
   }
@@ -97,7 +97,7 @@ function mapFriendlyAiError(err: unknown, config: AiServiceConfig): FriendlyErro
     return {
       message: customService
         ? '你换用的 AI 服务连不上了，可以点「恢复默认」或稍后重试。'
-        : '现在连不上网，联网后点重试；内置的 30 款配方离线也能用。',
+        : '现在连不上网，联网后点重试；内置的 530 款配方离线也能用。',
       canRestoreDefault: customService
     };
   }

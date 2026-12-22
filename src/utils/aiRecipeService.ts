@@ -941,10 +941,36 @@ const RECIPE_SCHEMA_PROMPT = `{
 }`;
 
 /**
- * 构建内置配方精简目录，供 DeepSeek 推荐站内真实可点击配方使用
+ * 构建内置配方精简目录，供专家陈师傅推荐站内真实可点击配方使用。
+ * 配方库扩充至 530 款后，按提问关键词优先精选最相关配方 + 核心经典款，总量控制在 40 条以内以保持极速响应。
  */
-function buildBuiltinRecipeCatalogSummary(recipes: Recipe[] = RECIPES): string {
-  return recipes
+function buildBuiltinRecipeCatalogSummary(recipes: Recipe[] = RECIPES, query = ''): string {
+  const MAX_ITEMS = 40;
+  let picked = recipes;
+  if (recipes.length > MAX_ITEMS) {
+    const cleanQ = query.trim().normalize('NFKC').toLowerCase();
+    const tokens = cleanQ ? cleanQ.split(/[\s,，。？！、]+/).filter((t) => t.length >= 1) : [];
+    const matched: Recipe[] = [];
+    if (tokens.length > 0) {
+      for (const r of recipes) {
+        const hay = `${r.name} ${r.subtitle} ${r.category} ${r.noOven ? '免烤箱' : ''} ${r.difficulty === 1 ? '新手' : ''}`.toLowerCase();
+        if (tokens.some((t) => hay.includes(t) || (t.length >= 2 && r.name.toLowerCase().includes(t.slice(0, 2))))) {
+          matched.push(r);
+          if (matched.length >= 25) break;
+        }
+      }
+    }
+    const seen = new Set(matched.map((r) => r.id));
+    for (const r of recipes) {
+      if (matched.length >= MAX_ITEMS) break;
+      if (!seen.has(r.id)) {
+        matched.push(r);
+        seen.add(r.id);
+      }
+    }
+    picked = matched;
+  }
+  return picked
     .map(
       (r) =>
         `[${r.id}] ${r.name}（${r.category}｜${r.difficulty === 1 ? '新手零失败' : r.difficulty === 2 ? '进阶' : '挑战'}${r.noOven ? '｜免烤箱' : ''}｜约${r.totalMinutes}分钟）`
@@ -1213,7 +1239,7 @@ export async function diagnoseBakingWithDeepSeek(
 
   const systemPrompt = buildRagExpertSystemPrompt({
     ragContextText: ragCtx.contextText,
-    recipeCatalogText: buildBuiltinRecipeCatalogSummary(availableRecipes)
+    recipeCatalogText: buildBuiltinRecipeCatalogSummary(availableRecipes, cleanQ)
   });
 
   logger.info(

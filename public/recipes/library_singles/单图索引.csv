@@ -1,0 +1,501 @@
+﻿序号,单图文件名,甜品中文名,英文检索名,所属分类,源四宫格,宫格位置,分辨率,字节数
+1,dessert_001.webp,草莓奶油戚风盒子,Strawberry Chiffon Cake Box,蛋糕卷与西式蛋糕,G01,左上,720x450,46272
+2,dessert_002.webp,红丝绒奶油蛋糕,Red Velvet Cream Cheese Cake,蛋糕卷与西式蛋糕,G01,右上,720x450,58506
+3,dessert_003.webp,黑森林樱桃蛋糕,Black Forest Cherry Cake,蛋糕卷与西式蛋糕,G01,左下,720x450,79132
+4,dessert_004.webp,香蕉核桃磅蛋糕,Banana Walnut Pound Cake,蛋糕卷与西式蛋糕,G01,右下,720x450,69868
+5,dessert_005.webp,大理石纹磅蛋糕,Marble Butter Pound Cake,蛋糕卷与西式蛋糕,G02,左上,720x450,73644
+6,dessert_006.webp,抹茶红豆瑞士卷,Matcha Red Bean Swiss Roll,蛋糕卷与西式蛋糕,G02,右上,720x450,67942
+7,dessert_007.webp,巧克力脆皮梦龙卷,Chocolate Crunch Roll Cake,蛋糕卷与西式蛋糕,G02,左下,720x450,69644
+8,dessert_008.webp,芋泥肉松蛋糕卷,Taro Paste Pork Floss Roll,蛋糕卷与西式蛋糕,G02,右下,720x450,57314
+9,dessert_009.webp,胡萝卜核桃蛋糕,Carrot Walnut Layer Cake,蛋糕卷与西式蛋糕,G03,左上,720x450,48010
+10,dessert_010.webp,奥利奥咸奶油蛋糕,Oreo Salted Cream Cake,蛋糕卷与西式蛋糕,G03,右上,720x450,58114
+11,dessert_011.webp,港式古早抖臀蛋糕,Taiwanese Castella Sponge Cake,蛋糕卷与西式蛋糕,G03,左下,720x450,40142
+12,dessert_012.webp,蜂蜜凹蛋糕,Honey Castella Half-Baked Cake,蛋糕卷与西式蛋糕,G03,右下,720x450,38874
+13,dessert_013.webp,肉松小贝蛋糕,Meat Floss Salad Mini Cake,蛋糕卷与西式蛋糕,G04,左上,720x450,70844
+14,dessert_014.webp,虎皮芋泥蛋糕卷,Tiger Skin Taro Cake Roll,蛋糕卷与西式蛋糕,G04,右上,720x450,49388
+15,dessert_015.webp,焦糖海盐杯子蛋糕,Salted Caramel Cupcake,蛋糕卷与西式蛋糕,G04,左下,720x450,44412
+16,dessert_016.webp,蓝莓酸奶马芬,Blueberry Yogurt Muffin,蛋糕卷与西式蛋糕,G04,右下,720x450,61428
+17,dessert_017.webp,巧克力熔岩爆浆蛋糕,Chocolate Lava Molten Cake,蛋糕卷与西式蛋糕,G05,左上,720x450,64562
+18,dessert_018.webp,咖啡摩卡戚风蛋糕,Coffee Mocha Chiffon Cake,蛋糕卷与西式蛋糕,G05,右上,720x450,69652
+19,dessert_019.webp,伯爵红茶戚风蛋糕,Earl Grey Tea Chiffon Cake,蛋糕卷与西式蛋糕,G05,左下,720x450,70476
+20,dessert_020.webp,香橙翻转蛋糕,Upside-Down Orange Cake,蛋糕卷与西式蛋糕,G05,右下,720x450,58476
+21,dessert_021.webp,柠檬罂粟籽磅蛋糕,Lemon Poppy Seed Loaf Cake,蛋糕卷与西式蛋糕,G06,左上,720x450,55680
+22,dessert_022.webp,栗子蒙布朗奶油蛋糕,Chestnut Mont Blanc Cake,蛋糕卷与西式蛋糕,G06,右上,720x450,50722
+23,dessert_023.webp,开心果莓果蛋糕,Pistachio Berry Layer Cake,蛋糕卷与西式蛋糕,G06,左下,720x450,58996
+24,dessert_024.webp,芒果千层可丽饼蛋糕,Mango Mille Crepe Cake,蛋糕卷与西式蛋糕,G06,右下,720x450,35088
+25,dessert_025.webp,抹茶千层可丽饼蛋糕,Matcha Mille Crepe Cake,蛋糕卷与西式蛋糕,G07,左上,720x450,60656
+26,dessert_026.webp,榴莲千层可丽饼蛋糕,Durian Mille Crepe Cake,蛋糕卷与西式蛋糕,G07,右上,720x450,32610
+27,dessert_027.webp,巧克力千层可丽饼蛋糕,Chocolate Mille Crepe Cake,蛋糕卷与西式蛋糕,G07,左下,720x450,69216
+28,dessert_028.webp,歌剧院咖啡巧克力蛋糕,French Opera Cake,蛋糕卷与西式蛋糕,G07,右下,720x450,54726
+29,dessert_029.webp,莎赫巧克力杏桃蛋糕,Sachertorte Apricot Cake,蛋糕卷与西式蛋糕,G08,左上,720x450,42696
+30,dessert_030.webp,长崎蜂蜜鸡蛋糕,Nagasaki Honey Castella,蛋糕卷与西式蛋糕,G08,右上,720x450,60224
+31,dessert_031.webp,草莓巴斯克芝士蛋糕,Strawberry Basque Cheesecake,芝士与慕斯蛋糕,G08,左下,720x450,50146
+32,dessert_032.webp,巧克力流心巴斯克,Chocolate Molten Basque Cake,芝士与慕斯蛋糕,G08,右下,720x450,72876
+33,dessert_033.webp,南瓜巴斯克芝士蛋糕,Pumpkin Basque Cheesecake,芝士与慕斯蛋糕,G09,左上,720x450,58880
+34,dessert_034.webp,伯爵红茶巴斯克,Earl Grey Basque Cheesecake,芝士与慕斯蛋糕,G09,右上,720x450,74782
+35,dessert_035.webp,黑芝麻巴斯克芝士,Black Sesame Basque Cheesecake,芝士与慕斯蛋糕,G09,左下,720x450,83526
+36,dessert_036.webp,开心果流心巴斯克,Pistachio Basque Cheesecake,芝士与慕斯蛋糕,G09,右下,720x450,80910
+37,dessert_037.webp,蓝莓冻芝士蛋糕,No-Bake Blueberry Cheesecake,芝士与慕斯蛋糕,G10,左上,720x450,43406
+38,dessert_038.webp,奥利奥木糠芝士杯,Oreo Serradura Cheesecake Cup,芝士与慕斯蛋糕,G10,右上,720x450,46920
+39,dessert_039.webp,芒果冻芝士蛋糕,No-Bake Mango Cheesecake,芝士与慕斯蛋糕,G10,左下,720x450,33498
+40,dessert_040.webp,日式半熟芝士,Japanese Half-Baked Cheesecake,芝士与慕斯蛋糕,G10,右下,720x450,37136
+41,dessert_041.webp,原味芝士舒芙蕾,Souffle Cheesecake Cup,芝士与慕斯蛋糕,G11,左上,720x450,47438
+42,dessert_042.webp,海盐焦糖重芝士,Salted Caramel Heavy Cheesecake,芝士与慕斯蛋糕,G11,右上,720x450,40452
+43,dessert_043.webp,双层生乳酪芝士,Double Fromage Cheesecake,芝士与慕斯蛋糕,G11,左下,720x450,49394
+44,dessert_044.webp,抹茶提拉米苏,Matcha Tiramisu,芝士与慕斯蛋糕,G11,右下,720x450,71540
+45,dessert_045.webp,草莓提拉米苏,Strawberry Tiramisu,芝士与慕斯蛋糕,G12,左上,720x450,45748
+46,dessert_046.webp,蜜桃乌龙慕斯,Peach Oolong Mousse Cake,芝士与慕斯蛋糕,G12,右上,720x450,27620
+47,dessert_047.webp,百香果芒果慕斯,Passionfruit Mango Mousse,芝士与慕斯蛋糕,G12,左下,720x450,31902
+48,dessert_048.webp,巧克力三重奏慕斯,Triple Chocolate Mousse Cake,芝士与慕斯蛋糕,G12,右下,720x450,45646
+49,dessert_049.webp,覆盆子玫瑰慕斯,Raspberry Rose Mousse Cake,芝士与慕斯蛋糕,G13,左上,720x450,44142
+50,dessert_050.webp,椰香杨枝甘露慕斯,Mango Pomelo Sago Mousse,芝士与慕斯蛋糕,G13,右上,720x450,36144
+51,dessert_051.webp,桂花酒酿慕斯,Osmanthus Rice Wine Mousse,芝士与慕斯蛋糕,G13,左下,720x450,39580
+52,dessert_052.webp,柠檬酪酸奶慕斯,Lemon Curd Yogurt Mousse,芝士与慕斯蛋糕,G13,右下,720x450,38958
+53,dessert_053.webp,蓝莓镜面慕斯,Blueberry Mirror Glaze Mousse,芝士与慕斯蛋糕,G14,左上,720x450,43046
+54,dessert_054.webp,生椰拿铁慕斯,Coconut Latte Mousse Cake,芝士与慕斯蛋糕,G14,右上,720x450,55200
+55,dessert_055.webp,芋泥啵啵乳酪盒子,Taro Boba Cheese Box,芝士与慕斯蛋糕,G14,左下,720x450,42520
+56,dessert_056.webp,榴莲芝士塔杯,Durian Cream Cheese Cup,芝士与慕斯蛋糕,G14,右下,720x450,38682
+57,dessert_057.webp,开心果莓果慕斯,Pistachio Berry Mousse,芝士与慕斯蛋糕,G15,左上,720x450,45324
+58,dessert_058.webp,葡萄乌龙芝士慕斯,Grape Oolong Cheese Mousse,芝士与慕斯蛋糕,G15,右上,720x450,33874
+59,dessert_059.webp,黑松露巧克力慕斯,Dark Chocolate Truffle Mousse,芝士与慕斯蛋糕,G15,左下,720x450,47804
+60,dessert_060.webp,焦糖梨子芝士慕斯,Caramel Pear Cheese Mousse,芝士与慕斯蛋糕,G15,右下,720x450,37882
+61,dessert_061.webp,抹茶杏仁黄油曲奇,Matcha Almond Butter Cookies,曲奇与手工饼干,G16,左上,720x450,62600
+62,dessert_062.webp,海盐黑巧黄油曲奇,Sea Salt Dark Choc Cookies,曲奇与手工饼干,G16,右上,720x450,66444
+63,dessert_063.webp,伯爵红茶切片曲奇,Earl Grey Slice Cookies,曲奇与手工饼干,G16,左下,720x450,56118
+64,dessert_064.webp,双色棋盘格曲奇,Checkerboard Butter Cookies,曲奇与手工饼干,G16,右下,720x450,60556
+65,dessert_065.webp,咖啡豆造型酥饼,Coffee Bean Butter Cookies,曲奇与手工饼干,G17,左上,720x450,48766
+66,dessert_066.webp,杏仁瓦片薄脆饼干,Almond Tuile Crisp Cookies,曲奇与手工饼干,G17,右上,720x450,53096
+67,dessert_067.webp,花生酱交叉纹曲奇,Peanut Butter Criss-Cross Cookies,曲奇与手工饼干,G17,左下,720x450,57746
+68,dessert_068.webp,肉桂燕麦提子曲奇,Oatmeal Raisin Cinnamon Cookies,曲奇与手工饼干,G17,右下,720x450,70702
+69,dessert_069.webp,咸蛋黄酥松曲奇,Salted Egg Yolk Cookies,曲奇与手工饼干,G18,左上,720x450,47548
+70,dessert_070.webp,椰蓉球小圆饼,Coconut Macaroon Balls,曲奇与手工饼干,G18,右上,720x450,43480
+71,dessert_071.webp,意大利杏仁脆饼,Italian Almond Biscotti,曲奇与手工饼干,G18,左下,720x450,66580
+72,dessert_072.webp,法式猫舌夹心饼干,Langue de Chat Butter Cookies,曲奇与手工饼干,G18,右下,720x450,37088
+73,dessert_073.webp,布列塔尼厚酥饼,Breton Butter Sable Galette,曲奇与手工饼干,G19,左上,720x450,57074
+74,dessert_074.webp,钻石砂糖黄油饼干,French Diamond Sable Cookies,曲奇与手工饼干,G19,右上,720x450,62026
+75,dessert_075.webp,生姜蜂蜜小人饼干,Gingerbread Man Cookies,曲奇与手工饼干,G19,左下,720x450,59698
+76,dessert_076.webp,果酱拇指按压曲奇,Thumbprint Berry Jam Cookies,曲奇与手工饼干,G19,右下,720x450,50648
+77,dessert_077.webp,奶酪芝士咸饼干,Cheddar Cheese Savory Crackers,曲奇与手工饼干,G20,左上,720x450,55582
+78,dessert_078.webp,紫薯燕麦能量酥饼,Purple Yam Oat Cookies,曲奇与手工饼干,G20,右上,720x450,70538
+79,dessert_079.webp,黑芝麻薄脆饼干,Black Sesame Thin Crisp,曲奇与手工饼干,G20,左下,720x450,81512
+80,dessert_080.webp,开心果蔓越莓曲奇,Pistachio Cranberry Cookies,曲奇与手工饼干,G20,右下,720x450,58344
+81,dessert_081.webp,焦糖海盐坚果船,Caramel Nut Florentine Boat,曲奇与手工饼干,G21,左上,720x450,40998
+82,dessert_082.webp,罗马盾牌焦糖杏仁饼,Florentine Almond Caramel Cookies,曲奇与手工饼干,G21,右上,720x450,41316
+83,dessert_083.webp,双倍可可裂纹曲奇,Chocolate Crinkle Cookies,曲奇与手工饼干,G21,左下,720x450,58040
+84,dessert_084.webp,柠檬糖霜裂纹饼干,Lemon Crinkle Sugar Cookies,曲奇与手工饼干,G21,右下,720x450,43126
+85,dessert_085.webp,红茶白巧软心曲奇,Earl Grey White Choc Soft Cookie,曲奇与手工饼干,G22,左上,720x450,58716
+86,dessert_086.webp,白巧夏威夷果曲奇,White Choc Macadamia Cookie,曲奇与手工饼干,G22,右上,720x450,54118
+87,dessert_087.webp,法式黄油蛋卷,Crispy Rolled Butter Egg Roll,曲奇与手工饼干,G22,左下,720x450,41554
+88,dessert_088.webp,香葱海苔咸酥饼,Scallion Seaweed Crispy Crackers,曲奇与手工饼干,G22,右下,720x450,52990
+89,dessert_089.webp,蓝莓燕麦软饼干,Blueberry Oatmeal Soft Cookie,曲奇与手工饼干,G23,左上,720x450,55380
+90,dessert_090.webp,肉桂砂糖螺旋曲奇,Cinnamon Sugar Pinwheel Cookie,曲奇与手工饼干,G23,右上,720x450,51784
+91,dessert_091.webp,草莓卡仕达水果挞,Strawberry Custard Fruit Tart,塔派与酥皮点心,G23,左下,720x450,46798
+92,dessert_092.webp,蓝莓杏仁奶油挞,Blueberry Frangipane Tart,塔派与酥皮点心,G23,右下,720x450,60192
+93,dessert_093.webp,焦糖核桃坚果派,Caramel Pecan Nut Pie,塔派与酥皮点心,G24,左上,720x450,85276
+94,dessert_094.webp,南瓜肉桂感恩派,Spiced Pumpkin Custard Pie,塔派与酥皮点心,G24,右上,720x450,65548
+95,dessert_095.webp,樱桃格子酥皮派,Lattice Cherry Fruit Pie,塔派与酥皮点心,G24,左下,720x450,76690
+96,dessert_096.webp,法式巧克力生巧挞,French Dark Chocolate Ganache Tart,塔派与酥皮点心,G24,右下,720x450,62826
+97,dessert_097.webp,抹茶生巧流心挞,Matcha Ganache Tart,塔派与酥皮点心,G25,左上,720x450,62256
+98,dessert_098.webp,香草烤牛奶德式布丁挞,German Quark Pudding Tart,塔派与酥皮点心,G25,右上,720x450,51772
+99,dessert_099.webp,焦糖香蕉太妃派,Banoffee Caramel Banana Pie,塔派与酥皮点心,G25,左下,720x450,58242
+100,dessert_100.webp,葡式榴莲酥皮蛋挞,Durian Puff Pastry Egg Tart,塔派与酥皮点心,G25,右下,720x450,52020
+101,dessert_101.webp,红薯芝士流心挞,Sweet Potato Cheese Tart,塔派与酥皮点心,G26,左上,720x450,54858
+102,dessert_102.webp,无花果蜂蜜乳酪挞,Fig Honey Ricotta Tart,塔派与酥皮点心,G26,右上,720x450,62060
+103,dessert_103.webp,水蜜桃玫瑰千层派,Peach Rose Puff Pastry Tart,塔派与酥皮点心,G26,左下,720x450,58854
+104,dessert_104.webp,菠萝焦糖酥皮派,Caramel Pineapple Puff Pie,塔派与酥皮点心,G26,右下,720x450,62424
+105,dessert_105.webp,麦当劳风香脆苹果派,Crispy Fried Hand Apple Pie,塔派与酥皮点心,G27,左上,720x450,53250
+106,dessert_106.webp,法式拿破仑千层酥,French Mille-Feuille Napoleon,塔派与酥皮点心,G27,右上,720x450,57056
+107,dessert_107.webp,莓果千层拿破仑,Berry Mille-Feuille Pastry,塔派与酥皮点心,G27,左下,720x450,68120
+108,dessert_108.webp,经典法式黄油可颂,Classic French Butter Croissant,塔派与酥皮点心,G27,右下,720x450,60162
+109,dessert_109.webp,巧克力卷丹麦酥,Pain au Chocolat Croissant,塔派与酥皮点心,G28,左上,720x450,53362
+110,dessert_110.webp,杏仁双烘可颂,Twice-Baked Almond Croissant,塔派与酥皮点心,G28,右上,720x450,59330
+111,dessert_111.webp,水果丹麦皇冠酥,Mixed Berry Danish Pastry,塔派与酥皮点心,G28,左下,720x450,61882
+112,dessert_112.webp,肉桂焦糖丹麦卷,Caramel Cinnamon Danish Roll,塔派与酥皮点心,G28,右下,720x450,64404
+113,dessert_113.webp,焦糖杏仁千层酥条,Caramel Almond Puff Sticks,塔派与酥皮点心,G29,左上,720x450,61252
+114,dessert_114.webp,手抓饼快手香蕉酥,Quick Banana Puff Pastry Roll,塔派与酥皮点心,G29,右上,720x450,55170
+115,dessert_115.webp,香酥奶油号角卷,Cream Horn Puff Pastry,塔派与酥皮点心,G29,左下,720x450,53734
+116,dessert_116.webp,法式苹果玫瑰花酥,Rose Shaped Apple Puff Pastry,塔派与酥皮点心,G29,右下,720x450,63110
+117,dessert_117.webp,咸蛋黄肉松酥皮卷,Salted Egg Pork Floss Puff,塔派与酥皮点心,G30,左上,720x450,52132
+118,dessert_118.webp,抹茶红豆酥皮盒子,Matcha Red Bean Puff Turnover,塔派与酥皮点心,G30,右上,720x450,57396
+119,dessert_119.webp,葡萄干卡仕达蜗牛卷,Raisin Custard Pain aux Raisins,塔派与酥皮点心,G30,左下,720x450,62716
+120,dessert_120.webp,芝士培根咸口千层挞,Savory Cheese Mini Quiche,塔派与酥皮点心,G30,右下,720x450,53580
+121,dessert_121.webp,脆皮巧克力闪电泡芙,Chocolate Eclair Pastry,泡芙与法式甜点,G31,左上,720x450,43248
+122,dessert_122.webp,抹茶酥皮小泡芙,Matcha Craquelin Choux Puff,泡芙与法式甜点,G31,右上,720x450,54930
+123,dessert_123.webp,草莓脆皮泡芙,Strawberry Craquelin Choux,泡芙与法式甜点,G31,左下,720x450,57174
+124,dessert_124.webp,焦糖海盐修女泡芙,Caramel Religieuse Choux,泡芙与法式甜点,G31,右下,720x450,45240
+125,dessert_125.webp,巴黎布雷斯特车轮泡芙,Paris-Brest Hazelnut Ring,泡芙与法式甜点,G32,左上,720x450,65016
+126,dessert_126.webp,法式可露丽,French Canele Pastry,泡芙与法式甜点,G32,右上,720x450,50488
+127,dessert_127.webp,开心果玛德琳,Pistachio Glazed Madeleine,泡芙与法式甜点,G32,左下,720x450,45114
+128,dessert_128.webp,柠檬糖霜玛德琳,Lemon Glaze Madeleine,泡芙与法式甜点,G32,右下,720x450,37418
+129,dessert_129.webp,巧克力脆壳玛德琳,Chocolate Dipped Madeleine,泡芙与法式甜点,G33,左上,720x450,37922
+130,dessert_130.webp,伯爵红茶费南雪,Earl Grey Almond Financier,泡芙与法式甜点,G33,右上,720x450,48784
+131,dessert_131.webp,抹茶栗子费南雪,Matcha Chestnut Financier,泡芙与法式甜点,G33,左下,720x450,55714
+132,dessert_132.webp,法式杏仁蛋白马卡龙,French Almond Macarons,泡芙与法式甜点,G33,右下,720x450,31622
+133,dessert_133.webp,覆盆子心形马卡龙,Raspberry Heart Macaron,泡芙与法式甜点,G34,左上,720x450,40278
+134,dessert_134.webp,法式达克瓦兹,French Almond Dacquoise,泡芙与法式甜点,G34,右上,720x450,52780
+135,dessert_135.webp,法式柠檬蛋白霜挞,Lemon Meringue Tartlet,泡芙与法式甜点,G34,左下,720x450,45122
+136,dessert_136.webp,法式舒芙蕾烤盅,Classic Vanilla Souffle,泡芙与法式甜点,G34,右下,720x450,46044
+137,dessert_137.webp,巧克力舒芙蕾,Dark Chocolate Souffle,泡芙与法式甜点,G35,左上,720x450,65750
+138,dessert_138.webp,法式克拉芙缇樱桃布丁,Cherry Clafoutis Custard Bake,泡芙与法式甜点,G35,右上,720x450,56362
+139,dessert_139.webp,法式甜薄饼可丽饼,French Sweet Crepe Fold,泡芙与法式甜点,G35,左下,720x450,61800
+140,dessert_140.webp,橙香火焰可丽饼,Crepe Suzette Orange Glaze,泡芙与法式甜点,G35,右下,720x450,45808
+141,dessert_141.webp,焦糖布里欧修布丁,Caramel Brioche Bread Pudding,泡芙与法式甜点,G36,左上,720x450,61612
+142,dessert_142.webp,法式吐司西多士,French Toast Honey Butter,泡芙与法式甜点,G36,右上,720x450,55826
+143,dessert_143.webp,蛋白霜水果帕夫洛娃,Fruit Pavlova Meringue Nest,泡芙与法式甜点,G36,左下,720x450,58072
+144,dessert_144.webp,蛋白糖霜小吻饼,Pastel Meringue Kisses,泡芙与法式甜点,G36,右下,720x450,34538
+145,dessert_145.webp,脆皮巧克力甜甜圈,Chocolate Glazed Doughnut,泡芙与法式甜点,G37,左上,720x450,48578
+146,dessert_146.webp,草莓糖霜甜甜圈,Strawberry Glaze Doughnut,泡芙与法式甜点,G37,右上,720x450,43726
+147,dessert_147.webp,焦糖卡仕达爆浆甜甜圈,Custard Cream Bomboloni,泡芙与法式甜点,G37,左下,720x450,67920
+148,dessert_148.webp,西班牙吉事果肉桂棒,Crispy Churros Cinnamon Sugar,泡芙与法式甜点,G37,右下,720x450,59446
+149,dessert_149.webp,比利时珍珠糖华夫饼,Belgian Liege Waffle,泡芙与法式甜点,G38,左上,720x450,60550
+150,dessert_150.webp,美式蓝莓淋浆松饼,American Blueberry Pancakes,泡芙与法式甜点,G38,右上,720x450,49408
+151,dessert_151.webp,抹茶红豆牛奶奶冻,Matcha Red Bean Panna Cotta,布丁奶冻与冷饮甜品,G38,左下,720x450,46316
+152,dessert_152.webp,草莓牛奶果冻布丁,Strawberry Milk Jelly Pudding,布丁奶冻与冷饮甜品,G38,右下,720x450,36674
+153,dessert_153.webp,芒果椰奶布丁,Mango Coconut Milk Pudding,布丁奶冻与冷饮甜品,G39,左上,720x450,30736
+154,dessert_154.webp,南瓜焦糖布丁,Pumpkin Caramel Pudding,布丁奶冻与冷饮甜品,G39,右上,720x450,35600
+155,dessert_155.webp,红茶焦糖布丁,Earl Grey Caramel Custard,布丁奶冻与冷饮甜品,G39,左下,720x450,43600
+156,dessert_156.webp,巧克力甘纳许布丁杯,Rich Chocolate Pudding Cup,布丁奶冻与冷饮甜品,G39,右下,720x450,43616
+157,dessert_157.webp,日式烤布丁杯,Japanese Custard Pudding Cup,布丁奶冻与冷饮甜品,G40,左上,720x450,43434
+158,dessert_158.webp,豆腐牛乳布丁,Silky Soy Milk Tofu Pudding,布丁奶冻与冷饮甜品,G40,右上,720x450,37712
+159,dessert_159.webp,桂花酒酿奶冻,Osmanthus Rice Wine Jelly,布丁奶冻与冷饮甜品,G40,左下,720x450,31566
+160,dessert_160.webp,咖啡牛奶双层冻,Coffee Milk Layered Jelly,布丁奶冻与冷饮甜品,G40,右下,720x450,26048
+161,dessert_161.webp,白桃乌龙冰粉冻,Peach Oolong Clear Jelly,布丁奶冻与冷饮甜品,G41,左上,720x450,44482
+162,dessert_162.webp,葡萄水晶果冻,Kyoho Grape Crystal Jelly,布丁奶冻与冷饮甜品,G41,右上,720x450,44830
+163,dessert_163.webp,杏仁豆腐糖水杯,Silky Almond Tofu Dessert,布丁奶冻与冷饮甜品,G41,左下,720x450,22818
+164,dessert_164.webp,意式咖啡阿芙佳朵,Italian Espresso Affogato,布丁奶冻与冷饮甜品,G41,右下,720x450,41232
+165,dessert_165.webp,香草自制冰淇淋,Homemade Vanilla Bean Ice Cream,布丁奶冻与冷饮甜品,G42,左上,720x450,42748
+166,dessert_166.webp,抹茶浓香冰淇淋,Matcha Green Tea Ice Cream,布丁奶冻与冷饮甜品,G42,右上,720x450,62784
+167,dessert_167.webp,草莓酸奶冰棒,Strawberry Yogurt Popsicle,布丁奶冻与冷饮甜品,G42,左下,720x450,44926
+168,dessert_168.webp,芒果百香果雪葩,Mango Passionfruit Sorbet,布丁奶冻与冷饮甜品,G42,右下,720x450,48184
+169,dessert_169.webp,西瓜薄荷冰沙,Watermelon Mint Granita,布丁奶冻与冷饮甜品,G43,左上,720x450,59284
+170,dessert_170.webp,日式宇治金时刨冰,Uji Kintoki Matcha Shaved Ice,布丁奶冻与冷饮甜品,G43,右上,720x450,55344
+171,dessert_171.webp,韩式芒果雪冰,Korean Mango Bingsu,布丁奶冻与冷饮甜品,G43,左下,720x450,41424
+172,dessert_172.webp,焦糖海盐牛奶冰,Salted Caramel Milk Shaved Ice,布丁奶冻与冷饮甜品,G43,右下,720x450,56816
+173,dessert_173.webp,牛油果奶昔甜品杯,Avocado Honey Milkshake,布丁奶冻与冷饮甜品,G44,左上,720x450,35038
+174,dessert_174.webp,蓝莓酸奶奇亚籽杯,Blueberry Chia Yogurt Parfait,布丁奶冻与冷饮甜品,G44,右上,720x450,43278
+175,dessert_175.webp,草莓芭菲圣代杯,Strawberry Parfait Glass Cup,布丁奶冻与冷饮甜品,G44,左下,720x450,37398
+176,dessert_176.webp,抹茶芭菲圣代杯,Matcha Parfait Glass Cup,布丁奶冻与冷饮甜品,G44,右下,720x450,37604
+177,dessert_177.webp,港式芒果班戟,Hong Kong Mango Pancake,布丁奶冻与冷饮甜品,G45,左上,720x450,32298
+178,dessert_178.webp,港式榴莲班戟,Hong Kong Durian Pancake,布丁奶冻与冷饮甜品,G45,右上,720x450,30422
+179,dessert_179.webp,草莓雪媚娘大福,Strawberry Cream Snow Skin Mochi,布丁奶冻与冷饮甜品,G45,左下,720x450,36178
+180,dessert_180.webp,奥利奥咸奶油雪媚娘,Oreo Cream Snow Skin Mochi,布丁奶冻与冷饮甜品,G45,右下,720x450,54574
+181,dessert_181.webp,红豆沙餐包,Sweet Red Bean Soft Bun,甜面包与欧包餐包,G46,左上,720x450,55910
+182,dessert_182.webp,肉桂葡萄干卷,Cinnamon Raisin Swirl Roll,甜面包与欧包餐包,G46,右上,720x450,56916
+183,dessert_183.webp,奶酥菠萝包,Hong Kong Pineapple Bun,甜面包与欧包餐包,G46,左下,720x450,67370
+184,dessert_184.webp,港式冰火黄油菠萝油,Pineapple Bun with Cold Butter,甜面包与欧包餐包,G46,右下,720x450,58100
+185,dessert_185.webp,椰蓉排包,Shredded Coconut Pull-Apart Bun,甜面包与欧包餐包,G47,左上,720x450,62018
+186,dessert_186.webp,卡仕达奶油面包,Custard Cream Stuffed Bun,甜面包与欧包餐包,G47,右上,720x450,49646
+187,dessert_187.webp,毛毛虫奶油餐包,Cream Caterpillar Sweet Roll,甜面包与欧包餐包,G47,左下,720x450,45962
+188,dessert_188.webp,芋泥麻薯软欧包,Taro Mochi Soft Euro Bread,甜面包与欧包餐包,G47,右下,720x450,69360
+189,dessert_189.webp,抹茶蜜豆奶酪软欧,Matcha Red Bean Cheese Bread,甜面包与欧包餐包,G48,左上,720x450,77424
+190,dessert_190.webp,核桃蔓越莓乡村欧包,Walnut Cranberry Country Bread,甜面包与欧包餐包,G48,右上,720x450,81170
+191,dessert_191.webp,全麦无糖紫薯包,Whole Wheat Purple Yam Bun,甜面包与欧包餐包,G48,左下,720x450,85924
+192,dessert_192.webp,南瓜奶油花环吐司,Pumpkin Swirl Loaf Toast,甜面包与欧包餐包,G48,右下,720x450,65738
+193,dessert_193.webp,双色可可大理石吐司,Chocolate Marble Loaf Toast,甜面包与欧包餐包,G49,左上,720x450,78078
+194,dessert_194.webp,北海道生吐司,Hokkaido Milk Shokupan,甜面包与欧包餐包,G49,右上,720x450,48352
+195,dessert_195.webp,蜂蜜黄油海盐卷,Honey Butter Sea Salt Roll,甜面包与欧包餐包,G49,左下,720x450,61980
+196,dessert_196.webp,芝士脆肠面包卷,Cheese Sausage Bakery Roll,甜面包与欧包餐包,G49,右下,720x450,56222
+197,dessert_197.webp,肉松沙拉面包卷,Pork Floss Mayo Bread Roll,甜面包与欧包餐包,G50,左上,720x450,54770
+198,dessert_198.webp,焦糖海盐碱水结,Sea Salt Pretzel Knot,甜面包与欧包餐包,G50,右上,720x450,53770
+199,dessert_199.webp,蓝莓奶酪贝果,Blueberry Cream Cheese Bagel,甜面包与欧包餐包,G50,左下,720x450,57618
+200,dessert_200.webp,黑芝麻核桃贝果,Black Sesame Walnut Bagel,甜面包与欧包餐包,G50,右下,720x450,67708
+201,dessert_201.webp,蜂蜜厚多士冰淇淋,Honey Brick Toast Box,甜面包与欧包餐包,G51,左上,720x450,58520
+202,dessert_202.webp,蒜香黄油法棍片,Crispy Garlic Butter Baguette,甜面包与欧包餐包,G51,右上,720x450,53292
+203,dessert_203.webp,黄金玉米沙拉餐包,Corn Mayo Soft Bakery Bun,甜面包与欧包餐包,G51,左下,720x450,51982
+204,dessert_204.webp,法式黄油布里欧修,French Brioche a Tete,甜面包与欧包餐包,G51,右下,720x450,53496
+205,dessert_205.webp,意大利水果潘娜托尼,Italian Panettone Fruit Bread,甜面包与欧包餐包,G52,左上,720x450,57604
+206,dessert_206.webp,糖霜柠檬司康,Lemon Glaze Triangle Scone,甜面包与欧包餐包,G52,右上,720x450,38560
+207,dessert_207.webp,巧克力豆司康,Chocolate Chip Buttermilk Scone,甜面包与欧包餐包,G52,左下,720x450,51724
+208,dessert_208.webp,抹茶白巧司康,Matcha White Choc Scone,甜面包与欧包餐包,G52,右下,720x450,59290
+209,dessert_209.webp,蓝莓乳酪玛芬包,Blueberry Cream Cheese Muffin,甜面包与欧包餐包,G53,左上,720x450,58984
+210,dessert_210.webp,奶酪香葱肉松吐司,Scallion Floss Cheese Toast,甜面包与欧包餐包,G53,右上,720x450,61042
+211,dessert_211.webp,广式莲蓉蛋黄月饼,Cantonese Lotus Egg Yolk Mooncake,中式传统糕点与酥饼,G53,左下,720x450,51386
+212,dessert_212.webp,冰皮抹茶绿豆月饼,Snow Skin Matcha Mooncake,中式传统糕点与酥饼,G53,右下,720x450,49034
+213,dessert_213.webp,苏式鲜肉脆皮月饼,Suzhou Flaky Meat Mooncake,中式传统糕点与酥饼,G54,左上,720x450,62244
+214,dessert_214.webp,蛋黄莲蓉酥,Salted Egg Yolk Lotus Puff,中式传统糕点与酥饼,G54,右上,720x450,50314
+215,dessert_215.webp,桂花山药绿豆糕,Osmanthus Mung Bean Cake,中式传统糕点与酥饼,G54,左下,720x450,41832
+216,dessert_216.webp,传统老式桃酥,Traditional Chinese Walnut Shortbread,中式传统糕点与酥饼,G54,右下,720x450,60628
+217,dessert_217.webp,中式枣泥花瓣酥,Jujube Paste Flower Pastry,中式传统糕点与酥饼,G55,左上,720x450,53174
+218,dessert_218.webp,老婆饼冬瓜蓉酥,Chinese Wife Cake Pastry,中式传统糕点与酥饼,G55,右上,720x450,52690
+219,dessert_219.webp,台湾手工凤梨酥,Taiwanese Pineapple Shortcake,中式传统糕点与酥饼,G55,左下,720x450,57112
+220,dessert_220.webp,桂花红糖米糕,Steamed Osmanthus Rice Cake,中式传统糕点与酥饼,G55,右下,720x450,58904
+221,dessert_221.webp,松软红糖发糕,Steamed Brown Sugar Sponge Cake,中式传统糕点与酥饼,G56,左上,720x450,73844
+222,dessert_222.webp,马拉糕红糖蒸糕,Cantonese Steamed Ma Lai Go,中式传统糕点与酥饼,G56,右上,720x450,69902
+223,dessert_223.webp,桂花糯米藕,Osmanthus Sweet Stuffed Lotus Root,中式传统糕点与酥饼,G56,左下,720x450,59048
+224,dessert_224.webp,驴打滚红豆糯米卷,Rolling Donkey Soybean Mochi,中式传统糕点与酥饼,G56,右下,720x450,78708
+225,dessert_225.webp,艾草青团豆沙馅,Mugwort Qingtuan Rice Ball,中式传统糕点与酥饼,G57,左上,720x450,51218
+226,dessert_226.webp,蛋黄肉松青团,Salted Egg Pork Floss Qingtuan,中式传统糕点与酥饼,G57,右上,720x450,57254
+227,dessert_227.webp,老北京豌豆黄,Beijing Sweet Yellow Pea Cake,中式传统糕点与酥饼,G57,左下,720x450,42068
+228,dessert_228.webp,桂花芸豆卷,Osmanthus Kidney Bean Roll,中式传统糕点与酥饼,G57,右下,720x450,56920
+229,dessert_229.webp,中式南瓜红豆蒸饼,Steamed Pumpkin Red Bean Cake,中式传统糕点与酥饼,G58,左上,720x450,46666
+230,dessert_230.webp,茯苓夹饼,Beijing Tuckahoe Wafer Sandwich,中式传统糕点与酥饼,G58,右上,720x450,39606
+231,dessert_231.webp,蜂蜜栗子糕,Honey Chestnut Paste Cake,中式传统糕点与酥饼,G58,左下,720x450,40156
+232,dessert_232.webp,定胜糕粉糯蒸糕,Traditional Dingsheng Rice Cake,中式传统糕点与酥饼,G58,右下,720x450,51718
+233,dessert_233.webp,鲜花玫瑰饼,Yunnan Rose Petal Shortcake,中式传统糕点与酥饼,G59,左上,720x450,52626
+234,dessert_234.webp,牛舌饼椒盐酥,Beijing Savory Ox-Tongue Pastry,中式传统糕点与酥饼,G59,右上,720x450,52876
+235,dessert_235.webp,龙井茶香酥饼,Longjing Green Tea Pastry,中式传统糕点与酥饼,G59,左下,720x450,56500
+236,dessert_236.webp,香芋紫薯拉丝酥,Taro Purple Yam Spiral Puff,中式传统糕点与酥饼,G59,右下,720x450,50596
+237,dessert_237.webp,芝麻开口笑油果,Sesame Smiling Fried Dough Ball,中式传统糕点与酥饼,G60,左上,720x450,63550
+238,dessert_238.webp,红糖糍粑黄豆粉,Brown Sugar Fried Rice Cake,中式传统糕点与酥饼,G60,右上,720x450,66370
+239,dessert_239.webp,脆皮山楂雪球,Sugar-Coated Hawthorn Balls,中式传统糕点与酥饼,G60,左下,720x450,94680
+240,dessert_240.webp,老式冰糖葫芦,Candied Hawthorn Skewer,中式传统糕点与酥饼,G60,右下,720x450,59372
+241,dessert_241.webp,港式杨枝甘露,Hong Kong Mango Pomelo Sago,中式糖水与糯米甜品,G61,左上,720x450,39784
+242,dessert_242.webp,广式红豆沙莲子糖水,Red Bean Lotus Seed Sweet Soup,中式糖水与糯米甜品,G61,右上,720x450,38990
+243,dessert_243.webp,海带绿豆沙糖水,Mung Bean Kelp Sweet Soup,中式糖水与糯米甜品,G61,左下,720x450,37026
+244,dessert_244.webp,桃胶皂角米银耳羹,Peach Gum Tremella Sweet Soup,中式糖水与糯米甜品,G61,右下,720x450,39638
+245,dessert_245.webp,雪梨川贝冰糖炖盅,Steamed Pear Rock Sugar Soup,中式糖水与糯米甜品,G62,左上,720x450,29272
+246,dessert_246.webp,桂花酒酿小圆子,Osmanthus Rice Wine Mini Tangyuan,中式糖水与糯米甜品,G62,右上,720x450,34090
+247,dessert_247.webp,红糖姜撞奶,Cantonese Ginger Milk Curd,中式糖水与糯米甜品,G62,左下,720x450,33732
+248,dessert_248.webp,顺德双皮奶,Shunde Double-Skin Milk Pudding,中式糖水与糯米甜品,G62,右下,720x450,34274
+249,dessert_249.webp,生磨黑芝麻糊,Roasted Black Sesame Paste,中式糖水与糯米甜品,G63,左上,720x450,43606
+250,dessert_250.webp,花生核桃露,Warm Peanut Walnut Sweet Cream,中式糖水与糯米甜品,G63,右上,720x450,36916
+251,dessert_251.webp,芋泥西米露,Taro Paste Coconut Sago Soup,中式糖水与糯米甜品,G63,左下,720x450,37270
+252,dessert_252.webp,烧仙草芋圆甜品碗,Grass Jelly Taro Balls Bowl,中式糖水与糯米甜品,G63,右下,720x450,41498
+253,dessert_253.webp,鲜奶麻薯红豆碗,Silky Milk Mochi Red Bean Bowl,中式糖水与糯米甜品,G64,左上,720x450,49270
+254,dessert_254.webp,芒果糯米饭,Thai Mango Sticky Rice,中式糖水与糯米甜品,G64,右上,720x450,35486
+255,dessert_255.webp,椰奶白玉紫米露,Coconut Black Glutinous Rice Soup,中式糖水与糯米甜品,G64,左下,720x450,45040
+256,dessert_256.webp,龟苓膏蜂蜜奶碗,Herbal Jelly with Honey Milk,中式糖水与糯米甜品,G64,右下,720x450,40932
+257,dessert_257.webp,红糖冰粉水果捞,Sichuan Brown Sugar Ice Jelly,中式糖水与糯米甜品,G65,左上,720x450,46728
+258,dessert_258.webp,莲子百合白木耳汤,Lotus Seed Lily Tremella Soup,中式糖水与糯米甜品,G65,右上,720x450,32384
+259,dessert_259.webp,桂圆红枣鸡蛋糖水,Longan Red Date Egg Sweet Soup,中式糖水与糯米甜品,G65,左下,720x450,41088
+260,dessert_260.webp,南瓜小米甜粥,Pumpkin Millet Sweet Porridge,中式糖水与糯米甜品,G65,右下,720x450,38158
+261,dessert_261.webp,木瓜炖鲜奶,Steamed Papaya Milk Dessert,中式糖水与糯米甜品,G66,左上,720x450,32450
+262,dessert_262.webp,椰汁马蹄爽,Water Chestnut Coconut Sweet Soup,中式糖水与糯米甜品,G66,右上,720x450,32582
+263,dessert_263.webp,冰糖银耳炖木瓜,Papaya Tremella Rock Sugar,中式糖水与糯米甜品,G66,左下,720x450,39164
+264,dessert_264.webp,斑斓椰汁千层糕,Pandan Coconut Layered Kueh,中式糖水与糯米甜品,G66,右下,720x450,37806
+265,dessert_265.webp,黄金马蹄糕,Golden Steamed Water Chestnut Cake,中式糖水与糯米甜品,G67,左上,720x450,38390
+266,dessert_266.webp,黑芝麻汤圆碗,Black Sesame Filled Tangyuan,中式糖水与糯米甜品,G67,右上,720x450,30430
+267,dessert_267.webp,草莓椰蓉糯米糍,Strawberry Coconut Mochi Ball,中式糖水与糯米甜品,G67,左下,720x450,45540
+268,dessert_268.webp,芒果糯米糍,Mango Coconut Mochi Ball,中式糖水与糯米甜品,G67,右下,720x450,49538
+269,dessert_269.webp,芋泥紫米肉松团,Taro Purple Rice Sweet Ball,中式糖水与糯米甜品,G68,左上,720x450,58326
+270,dessert_270.webp,椰香西米糕,Coconut Sago Steamed Cake,中式糖水与糯米甜品,G68,右上,720x450,24744
+271,dessert_271.webp,草莓干巧克力脆块,Strawberry Dark Choc Bark,松露糖果与创意小吃,G68,左下,720x450,50930
+272,dessert_272.webp,巴旦木太妃海盐脆糖,Almond Toffee Sea Salt Brittle,松露糖果与创意小吃,G68,右下,720x450,56858
+273,dessert_273.webp,蔓越莓牛轧糖,Cranberry Almond Nougat,松露糖果与创意小吃,G69,左上,720x450,69068
+274,dessert_274.webp,抹茶坚果牛轧糖,Matcha Nut Soft Nougat,松露糖果与创意小吃,G69,右上,720x450,58208
+275,dessert_275.webp,巧克力杏仁松露球,Cocoa Dusted Chocolate Truffles,松露糖果与创意小吃,G69,左下,720x450,82708
+276,dessert_276.webp,宇治抹茶生巧方块,Matcha Nama Chocolate Cubes,松露糖果与创意小吃,G69,右下,720x450,81244
+277,dessert_277.webp,海盐焦糖软糖块,Salted Caramel Chewy Fudge,松露糖果与创意小吃,G70,左上,720x450,39460
+278,dessert_278.webp,百香果芒果软糖,Passionfruit Mango Pate de Fruit,松露糖果与创意小吃,G70,右上,720x450,57132
+279,dessert_279.webp,玫瑰红枣核桃软糕,Red Date Walnut Jujube Candy,松露糖果与创意小吃,G70,左下,720x450,66358
+280,dessert_280.webp,黑芝麻核桃阿胶糕风,Black Sesame Walnut Crisp Candy,松露糖果与创意小吃,G70,右下,720x450,74828
+281,dessert_281.webp,琥珀核桃仁,Glazed Amber Candied Walnuts,松露糖果与创意小吃,G71,左上,720x450,64028
+282,dessert_282.webp,焦糖海盐爆米花,Salted Caramel Kettle Popcorn,松露糖果与创意小吃,G71,右上,720x450,56874
+283,dessert_283.webp,棉花糖夹心脆米棒,Marshmallow Crispy Rice Treats,松露糖果与创意小吃,G71,左下,720x450,58968
+284,dessert_284.webp,奥利奥可可雪花酥,Oreo Cocoa Snow Crisp Bites,松露糖果与创意小吃,G71,右下,720x450,79010
+285,dessert_285.webp,抹茶草莓雪花酥,Matcha Strawberry Snow Crisp,松露糖果与创意小吃,G72,左上,720x450,63082
+286,dessert_286.webp,蛋黄肉松麻薯肉贝,Salted Egg Floss Mochi Bites,松露糖果与创意小吃,G72,右上,720x450,56984
+287,dessert_287.webp,芝士烤年糕块,Crispy Baked Cheese Rice Cake,松露糖果与创意小吃,G72,左下,720x450,60142
+288,dessert_288.webp,空气炸锅焦糖烤香蕉,Air Fryer Caramelized Banana,松露糖果与创意小吃,G72,右下,720x450,58886
+289,dessert_289.webp,肉桂烤苹果脆片,Cinnamon Baked Apple Chips,松露糖果与创意小吃,G73,左上,720x450,52858
+290,dessert_290.webp,巧克力香蕉切片坚果,Choc Dipped Banana Bites,松露糖果与创意小吃,G73,右上,720x450,43438
+291,dessert_291.webp,酸奶水果冻脆片,Frozen Fruit Yogurt Bark,松露糖果与创意小吃,G73,左下,720x450,51030
+292,dessert_292.webp,开心果脆皮巧克力砖,Pistachio Kunafa Choc Bar,松露糖果与创意小吃,G73,右下,720x450,57606
+293,dessert_293.webp,抹茶奥利奥巴斯克块,Matcha Oreo Mini Cake Bars,松露糖果与创意小吃,G74,左上,720x450,45640
+294,dessert_294.webp,日式花见三色团子,Japanese Hanami Three-Color Dango,松露糖果与创意小吃,G74,右上,720x450,19786
+295,dessert_295.webp,酱油烤糯米丸子,Mitarashi Dango Sweet Soy Skewer,松露糖果与创意小吃,G74,左下,720x450,35746
+296,dessert_296.webp,铜锣烧红豆煎饼,Japanese Dorayaki Red Bean,松露糖果与创意小吃,G74,右下,720x450,45120
+297,dessert_297.webp,红豆烧鲷鱼烧,Japanese Taiyaki Red Bean,松露糖果与创意小吃,G75,左上,720x450,59150
+298,dessert_298.webp,日式草莓水果三明治,Japanese Strawberry Fruit Sando,松露糖果与创意小吃,G75,右上,720x450,36984
+299,dessert_299.webp,蜂蜜黄油烤吐司条,Honey Butter Crispy Toast Sticks,松露糖果与创意小吃,G75,左下,720x450,58442
+300,dessert_300.webp,花生酱香蕉吐司卷,Peanut Butter Banana French Roll,松露糖果与创意小吃,G75,右下,720x450,52358
+301,dessert_301.webp,抹茶奶油戚风盒子,Matcha Cream Chiffon Cake Box,蛋糕卷与西式蛋糕,G76,左上,720x450,50404
+302,dessert_302.webp,巧克力草莓奶油蛋糕,Chocolate Strawberry Cream Cake,蛋糕卷与西式蛋糕,G76,右上,720x450,51992
+303,dessert_303.webp,椰蓉奶油天使蛋糕,Coconut Angel Food Cake,蛋糕卷与西式蛋糕,G76,左下,720x450,39994
+304,dessert_304.webp,焦糖苹果肉桂蛋糕,Caramel Apple Cinnamon Cake,蛋糕卷与西式蛋糕,G76,右下,720x450,54608
+305,dessert_305.webp,蓝莓柠檬酸奶蛋糕,Blueberry Lemon Yogurt Cake,蛋糕卷与西式蛋糕,G77,左上,720x450,46828
+306,dessert_306.webp,红茶奶冻瑞士卷,Earl Grey Milk Jelly Swiss Roll,蛋糕卷与西式蛋糕,G77,右上,720x450,46500
+307,dessert_307.webp,草莓雪域奶油卷,Strawberry Snow Cream Roll,蛋糕卷与西式蛋糕,G77,左下,720x450,45170
+308,dessert_308.webp,生巧黑森林瑞士卷,Dark Chocolate Cherry Roll,蛋糕卷与西式蛋糕,G77,右下,720x450,64164
+309,dessert_309.webp,香芋波波戚风蛋糕,Taro Boba Cream Chiffon Cake,蛋糕卷与西式蛋糕,G78,左上,720x450,51944
+310,dessert_310.webp,桂花蜜豆戚风蛋糕,Osmanthus Red Bean Chiffon,蛋糕卷与西式蛋糕,G78,右上,720x450,55326
+311,dessert_311.webp,玫瑰荔枝奶油蛋糕,Rose Lychee Cream Layer Cake,蛋糕卷与西式蛋糕,G78,左下,720x450,48716
+312,dessert_312.webp,芒果椰香海绵蛋糕,Mango Coconut Sponge Cake,蛋糕卷与西式蛋糕,G78,右下,720x450,44100
+313,dessert_313.webp,焦糖核桃咖啡蛋糕,Caramel Walnut Coffee Cake,蛋糕卷与西式蛋糕,G79,左上,720x450,56286
+314,dessert_314.webp,海盐芝士奶盖蛋糕,Sea Salt Cheese Foam Cake,蛋糕卷与西式蛋糕,G79,右上,720x450,34904
+315,dessert_315.webp,巧克力脆珠杯子蛋糕,Chocolate Crunch Cupcake,蛋糕卷与西式蛋糕,G79,左下,720x450,50928
+316,dessert_316.webp,抹茶红豆马芬蛋糕,Matcha Red Bean Muffin,蛋糕卷与西式蛋糕,G79,右下,720x450,55968
+317,dessert_317.webp,香蕉巧克力豆马芬,Banana Choc Chip Muffin,蛋糕卷与西式蛋糕,G80,左上,720x450,49252
+318,dessert_318.webp,橙香坚果磅蛋糕,Candied Orange Nut Pound Cake,蛋糕卷与西式蛋糕,G80,右上,720x450,52090
+319,dessert_319.webp,伯爵红茶无花果磅蛋糕,Earl Grey Fig Pound Cake,蛋糕卷与西式蛋糕,G80,左下,720x450,67450
+320,dessert_320.webp,焦糖香蕉翻转蛋糕,Upside-Down Caramel Banana Cake,蛋糕卷与西式蛋糕,G80,右下,720x450,64548
+321,dessert_321.webp,榴莲流心巴斯克,Durian Molten Basque Cheesecake,芝士与慕斯蛋糕,G81,左上,720x450,43814
+322,dessert_322.webp,咖啡焦糖巴斯克,Espresso Caramel Basque Cake,芝士与慕斯蛋糕,G81,右上,720x450,44826
+323,dessert_323.webp,芋泥紫薯巴斯克,Taro Purple Yam Basque Cake,芝士与慕斯蛋糕,G81,左下,720x450,42658
+324,dessert_324.webp,黑巧奥利奥冻芝士,Dark Choc Oreo No-Bake Cheesecake,芝士与慕斯蛋糕,G81,右下,720x450,59382
+325,dessert_325.webp,抹茶冻芝士蛋糕,No-Bake Matcha Cheesecake,芝士与慕斯蛋糕,G82,左上,720x450,55358
+326,dessert_326.webp,柠檬酸奶冻芝士,No-Bake Lemon Yogurt Cheesecake,芝士与慕斯蛋糕,G82,右上,720x450,36262
+327,dessert_327.webp,树莓白巧芝士蛋糕,Raspberry White Choc Cheesecake,芝士与慕斯蛋糕,G82,左下,720x450,51264
+328,dessert_328.webp,红丝绒冻芝士杯,Red Velvet Cheesecake Jar,芝士与慕斯蛋糕,G82,右下,720x450,48322
+329,dessert_329.webp,焦糖饼干巴斯克,Biscoff Lotus Basque Cheesecake,芝士与慕斯蛋糕,G83,左上,720x450,49542
+330,dessert_330.webp,焦糖饼干提拉米苏,Lotus Biscoff Tiramisu,芝士与慕斯蛋糕,G83,右上,720x450,54926
+331,dessert_331.webp,奥利奥提拉米苏盒子,Oreo Tiramisu Cake Box,芝士与慕斯蛋糕,G83,左下,720x450,58658
+332,dessert_332.webp,榴莲千层慕斯杯,Durian Cream Mousse Cup,芝士与慕斯蛋糕,G83,右下,720x450,19190
+333,dessert_333.webp,樱花白桃冻慕斯,Sakura White Peach Mousse,芝士与慕斯蛋糕,G84,左上,720x450,27072
+334,dessert_334.webp,蓝莓酸奶慕斯杯,Blueberry Yogurt Mousse Cup,芝士与慕斯蛋糕,G84,右上,720x450,28680
+335,dessert_335.webp,香橙巧克力慕斯,Orange Dark Chocolate Mousse,芝士与慕斯蛋糕,G84,左下,720x450,42214
+336,dessert_336.webp,抹茶白巧慕斯方砖,Matcha White Choc Mousse Cube,芝士与慕斯蛋糕,G84,右下,720x450,42822
+337,dessert_337.webp,红茶栗子慕斯蛋糕,Black Tea Chestnut Mousse,芝士与慕斯蛋糕,G85,左上,720x450,42764
+338,dessert_338.webp,青柠薄荷莫吉托慕斯,Lime Mint Mojito Mousse,芝士与慕斯蛋糕,G85,右上,720x450,30798
+339,dessert_339.webp,草莓酸奶巴伐露,Strawberry Yogurt Bavarois,芝士与慕斯蛋糕,G85,左下,720x450,35812
+340,dessert_340.webp,黑芝麻豆乳慕斯,Black Sesame Soy Milk Mousse,芝士与慕斯蛋糕,G85,右下,720x450,52242
+341,dessert_341.webp,红丝绒白巧软曲奇,Red Velvet White Choc Cookie,曲奇与手工饼干,G86,左上,720x450,54504
+342,dessert_342.webp,抹茶白巧软心曲奇,Matcha White Choc Soft Cookie,曲奇与手工饼干,G86,右上,720x450,52968
+343,dessert_343.webp,焦糖海盐碧根果曲奇,Salted Caramel Pecan Cookie,曲奇与手工饼干,G86,左下,720x450,53694
+344,dessert_344.webp,咖啡核桃黄油曲奇,Coffee Walnut Butter Cookie,曲奇与手工饼干,G86,右下,720x450,54756
+345,dessert_345.webp,橙皮黑巧切片曲奇,Orange Peel Dark Choc Cookie,曲奇与手工饼干,G87,左上,720x450,57972
+346,dessert_346.webp,玫瑰蔓越莓黄油曲奇,Rose Cranberry Butter Cookie,曲奇与手工饼干,G87,右上,720x450,41628
+347,dessert_347.webp,紫薯奶香挤花曲奇,Purple Yam Piped Butter Cookie,曲奇与手工饼干,G87,左下,720x450,45744
+348,dessert_348.webp,南瓜子薄脆瓦片,Pumpkin Seed Tuile Crisp,曲奇与手工饼干,G87,右下,720x450,53914
+349,dessert_349.webp,芝麻海苔薄脆饼干,Sesame Seaweed Thin Crisp,曲奇与手工饼干,G88,左上,720x450,62244
+350,dessert_350.webp,核桃红糖酥饼干,Brown Sugar Walnut Shortbread,曲奇与手工饼干,G88,右上,720x450,49508
+351,dessert_351.webp,帕玛森芝士黑胡椒饼,Parmesan Black Pepper Sable,曲奇与手工饼干,G88,左下,720x450,49222
+352,dessert_352.webp,迷迭香海盐苏打脆饼,Rosemary Sea Salt Crackers,曲奇与手工饼干,G88,右下,720x450,43254
+353,dessert_353.webp,全麦香蕉无油脆饼,Whole Wheat Banana Oat Crisp,曲奇与手工饼干,G89,左上,720x450,55786
+354,dessert_354.webp,柠檬黄油挤花曲奇,Lemon Zest Piped Cookies,曲奇与手工饼干,G89,右上,720x450,37298
+355,dessert_355.webp,草莓冻干黄油饼干,Freeze-Dried Strawberry Cookie,曲奇与手工饼干,G89,左下,720x450,55008
+356,dessert_356.webp,可可杏仁冰盒曲奇,Cocoa Almond Icebox Cookies,曲奇与手工饼干,G89,右下,720x450,63152
+357,dessert_357.webp,蜂蜜黄油格子饼干,Honey Butter Grid Biscuits,曲奇与手工饼干,G90,左上,720x450,40784
+358,dessert_358.webp,开心果双色螺旋曲奇,Pistachio Pinwheel Cookies,曲奇与手工饼干,G90,右上,720x450,43050
+359,dessert_359.webp,红豆抹茶夹心饼干,Matcha Red Bean Sandwich Cookie,曲奇与手工饼干,G90,左下,720x450,49824
+360,dessert_360.webp,焦糖莲花风味肉桂饼,Spiced Caramel Speculoos Biscuit,曲奇与手工饼干,G90,右下,720x450,55610
+361,dessert_361.webp,树莓开心果酥皮挞,Raspberry Pistachio Tart,塔派与酥皮点心,G91,左上,720x450,45890
+362,dessert_362.webp,焦糖苹果酥粒派,Caramel Apple Crumble Pie,塔派与酥皮点心,G91,右上,720x450,45594
+363,dessert_363.webp,蓝莓酥粒手工派,Blueberry Crumble Lattice Pie,塔派与酥皮点心,G91,左下,720x450,58892
+364,dessert_364.webp,香芋紫薯蛋挞,Taro Purple Yam Egg Tart,塔派与酥皮点心,G91,右下,720x450,36648
+365,dessert_365.webp,抹茶麻薯葡式蛋挞,Matcha Mochi Egg Tart,塔派与酥皮点心,G92,左上,720x450,45002
+366,dessert_366.webp,焦糖芝士流心蛋挞,Caramel Cheese Lava Egg Tart,塔派与酥皮点心,G92,右上,720x450,45300
+367,dessert_367.webp,草莓奶油千层酥,Strawberry Cream Puff Millefeuille,塔派与酥皮点心,G92,左下,720x450,52442
+368,dessert_368.webp,香草焦糖苹果千层酥,Apple Caramel Puff Galette,塔派与酥皮点心,G92,右下,720x450,53634
+369,dessert_369.webp,白桃杏仁开放式派,Peach Almond Open Galette,塔派与酥皮点心,G93,左上,720x450,44412
+370,dessert_370.webp,无花果芝士酥皮盒,Fig Cream Cheese Puff Pastry,塔派与酥皮点心,G93,右上,720x450,41380
+371,dessert_371.webp,黑巧榛子脆皮派,Dark Choc Hazelnut Tart,塔派与酥皮点心,G93,左下,720x450,45162
+372,dessert_372.webp,柠檬蛋白霜迷你派,Mini Lemon Meringue Pies,塔派与酥皮点心,G93,右下,720x450,30806
+373,dessert_373.webp,红豆麻薯千层酥饼,Red Bean Mochi Puff Pastry,塔派与酥皮点心,G94,左上,720x450,50992
+374,dessert_374.webp,奶香椰蓉酥皮条,Coconut Puff Pastry Twists,塔派与酥皮点心,G94,右上,720x450,46246
+375,dessert_375.webp,肉桂砂糖蝴蝶酥卷,Cinnamon Sugar Puff Palmiers,塔派与酥皮点心,G94,左下,720x450,68166
+376,dessert_376.webp,黑芝麻酥皮扭扭棒,Black Sesame Puff Straws,塔派与酥皮点心,G94,右下,720x450,65874
+377,dessert_377.webp,芒果卡仕达酥皮挞,Mango Custard Puff Tart,塔派与酥皮点心,G95,左上,720x450,35928
+378,dessert_378.webp,栗子泥蒙布朗挞,Chestnut Mont Blanc Tart,塔派与酥皮点心,G95,右上,720x450,44056
+379,dessert_379.webp,法式洋葱培根咸派,French Quiche Lorraine,塔派与酥皮点心,G95,左下,720x450,45566
+380,dessert_380.webp,菠菜蘑菇芝士咸挞,Spinach Mushroom Cheese Quiche,塔派与酥皮点心,G95,右下,720x450,49178
+381,dessert_381.webp,开心果脆皮泡芙,Pistachio Craquelin Choux Puff,泡芙与法式甜点,G96,左上,720x450,42554
+382,dessert_382.webp,伯爵红茶奶油泡芙,Earl Grey Cream Choux Puff,泡芙与法式甜点,G96,右上,720x450,41444
+383,dessert_383.webp,黑芝麻酥皮泡芙,Black Sesame Craquelin Choux,泡芙与法式甜点,G96,左下,720x450,50378
+384,dessert_384.webp,焦糖榛子闪电泡芙,Caramel Hazelnut Eclair,泡芙与法式甜点,G96,右下,720x450,31104
+385,dessert_385.webp,覆盆子玫瑰闪电泡芙,Raspberry Rose Eclair,泡芙与法式甜点,G97,左上,720x450,40328
+386,dessert_386.webp,抹茶白巧闪电泡芙,Matcha White Choc Eclair,泡芙与法式甜点,G97,右上,720x450,37630
+387,dessert_387.webp,法式天鹅奶油泡芙,French Swan Cream Choux,泡芙与法式甜点,G97,左下,720x450,43128
+388,dessert_388.webp,迷你泡芙焦糖塔,Mini Croquembouche Puff Tower,泡芙与法式甜点,G97,右下,720x450,48132
+389,dessert_389.webp,抹茶蜜豆玛德琳,Matcha Red Bean Madeleine,泡芙与法式甜点,G98,左上,720x450,43168
+390,dessert_390.webp,伯爵红茶玛德琳,Earl Grey Tea Madeleine,泡芙与法式甜点,G98,右上,720x450,39498
+391,dessert_391.webp,草莓白巧玛德琳,Strawberry White Choc Madeleine,泡芙与法式甜点,G98,左下,720x450,34176
+392,dessert_392.webp,覆盆子杏仁费南雪,Raspberry Almond Financier,泡芙与法式甜点,G98,右下,720x450,46122
+393,dessert_393.webp,黑芝麻金砖费南雪,Black Sesame Financier,泡芙与法式甜点,G99,左上,720x450,49976
+394,dessert_394.webp,咖啡焦糖达克瓦兹,Coffee Caramel Dacquoise,泡芙与法式甜点,G99,右上,720x450,43920
+395,dessert_395.webp,抹茶红豆达克瓦兹,Matcha Red Bean Dacquoise,泡芙与法式甜点,G99,左下,720x450,52188
+396,dessert_396.webp,海盐焦糖马卡龙,Salted Caramel Macarons,泡芙与法式甜点,G99,右下,720x450,35842
+397,dessert_397.webp,抹茶柚子马卡龙,Matcha Yuzu Macarons,泡芙与法式甜点,G100,左上,720x450,42308
+398,dessert_398.webp,法式草莓夏洛特蛋糕,Strawberry Charlotte Russe,泡芙与法式甜点,G100,右上,720x450,51532
+399,dessert_399.webp,焦糖苹果薄饼可丽饼,Caramelized Apple Sweet Crepe,泡芙与法式甜点,G100,左下,720x450,40072
+400,dessert_400.webp,香蕉榛子酱华夫饼,Banana Hazelnut Waffle,泡芙与法式甜点,G100,右下,720x450,49288
+401,dessert_401.webp,草莓椰奶双层布丁,Strawberry Coconut Layered Pudding,布丁奶冻与冷饮甜品,G101,左上,720x450,33706
+402,dessert_402.webp,焦糖海盐牛奶布丁,Salted Caramel Milk Pudding,布丁奶冻与冷饮甜品,G101,右上,720x450,33428
+403,dessert_403.webp,黑芝麻牛奶布丁,Black Sesame Milk Pudding,布丁奶冻与冷饮甜品,G101,左下,720x450,36692
+404,dessert_404.webp,紫薯椰奶布丁杯,Purple Yam Coconut Pudding,布丁奶冻与冷饮甜品,G101,右下,720x450,33402
+405,dessert_405.webp,抹茶白玉豆腐布丁,Matcha Shiratama Tofu Pudding,布丁奶冻与冷饮甜品,G102,左上,720x450,31782
+406,dessert_406.webp,百香果蜂蜜果冻杯,Passionfruit Honey Jelly Cup,布丁奶冻与冷饮甜品,G102,右上,720x450,37382
+407,dessert_407.webp,青提茉莉茶冻,Green Grape Jasmine Tea Jelly,布丁奶冻与冷饮甜品,G102,左下,720x450,31688
+408,dessert_408.webp,西瓜椰奶西米冻,Watermelon Coconut Sago Jelly,布丁奶冻与冷饮甜品,G102,右下,720x450,33512
+409,dessert_409.webp,血糯米酸奶布丁杯,Black Rice Yogurt Pudding Cup,布丁奶冻与冷饮甜品,G103,左上,720x450,41714
+410,dessert_410.webp,巧克力香蕉奶昔杯,Chocolate Banana Milkshake,布丁奶冻与冷饮甜品,G103,右上,720x450,33886
+411,dessert_411.webp,抹茶拿铁奶油冰饮,Iced Matcha Latte Cream,布丁奶冻与冷饮甜品,G103,左下,720x450,30102
+412,dessert_412.webp,草莓鲜奶啵啵杯,Strawberry Milk Boba Dessert,布丁奶冻与冷饮甜品,G103,右下,720x450,32436
+413,dessert_413.webp,生椰芒果西米冰饮,Coconut Mango Sago Cooler,布丁奶冻与冷饮甜品,G104,左上,720x450,21992
+414,dessert_414.webp,黑糖珍珠鲜奶冰,Brown Sugar Boba Milk Shaved Ice,布丁奶冻与冷饮甜品,G104,右上,720x450,38450
+415,dessert_415.webp,红豆炼乳刨冰碗,Red Bean Condensed Milk Shaved Ice,布丁奶冻与冷饮甜品,G104,左下,720x450,35730
+416,dessert_416.webp,奥利奥奶油冰淇淋,Cookies and Cream Ice Cream,布丁奶冻与冷饮甜品,G104,右下,720x450,43702
+417,dessert_417.webp,开心果意式冰淇淋,Pistachio Gelato Scoop,布丁奶冻与冷饮甜品,G105,左上,720x450,38128
+418,dessert_418.webp,黑巧克力浓香冰淇淋,Dark Chocolate Gelato Scoop,布丁奶冻与冷饮甜品,G105,右上,720x450,46544
+419,dessert_419.webp,芒果雪媚娘大福,Mango Cream Snow Skin Mochi,布丁奶冻与冷饮甜品,G105,左下,720x450,22330
+420,dessert_420.webp,抹茶红豆雪媚娘,Matcha Red Bean Snow Skin Mochi,布丁奶冻与冷饮甜品,G105,右下,720x450,38352
+421,dessert_421.webp,日式红豆奶油夹心包,Japanese Anpan Cream Bun,甜面包与欧包餐包,G106,左上,720x450,44866
+422,dessert_422.webp,抹茶奶酥菠萝包,Matcha Crust Pineapple Bun,甜面包与欧包餐包,G106,右上,720x450,52604
+423,dessert_423.webp,巧克力脆皮菠萝包,Chocolate Crust Pineapple Bun,甜面包与欧包餐包,G106,左下,720x450,62788
+424,dessert_424.webp,核桃红糖肉桂卷,Brown Sugar Walnut Cinnamon Roll,甜面包与欧包餐包,G106,右下,720x450,54470
+425,dessert_425.webp,奶油乳酪肉桂卷,Cream Cheese Frosted Cinnamon Roll,甜面包与欧包餐包,G107,左上,720x450,40008
+426,dessert_426.webp,红豆麻薯软欧包,Red Bean Mochi Soft Euro Bread,甜面包与欧包餐包,G107,右上,720x450,47416
+427,dessert_427.webp,黑芝麻乳酪软欧包,Black Sesame Cheese Soft Bread,甜面包与欧包餐包,G107,左下,720x450,65888
+428,dessert_428.webp,南瓜核桃全麦欧包,Pumpkin Walnut Whole Wheat Bread,甜面包与欧包餐包,G107,右下,720x450,56566
+429,dessert_429.webp,紫薯椰蓉扭纹面包,Purple Yam Coconut Twist Bread,甜面包与欧包餐包,G108,左上,720x450,42224
+430,dessert_430.webp,草莓奶酪碱水球,Strawberry Cheese Pretzel Bites,甜面包与欧包餐包,G108,右上,720x450,43982
+431,dessert_431.webp,红豆黄油碱水棒,Red Bean Butter Pretzel Stick,甜面包与欧包餐包,G108,左下,720x450,37116
+432,dessert_432.webp,焦糖坚果海盐卷,Caramel Nut Sea Salt Roll,甜面包与欧包餐包,G108,右下,720x450,38502
+433,dessert_433.webp,抹茶蜜豆贝果,Matcha Red Bean Bagel,甜面包与欧包餐包,G109,左上,720x450,45700
+434,dessert_434.webp,洋葱芝士咸口贝果,Onion Cheese Savory Bagel,甜面包与欧包餐包,G109,右上,720x450,44846
+435,dessert_435.webp,巧克力爆浆贝果,Double Chocolate Chip Bagel,甜面包与欧包餐包,G109,左下,720x450,52598
+436,dessert_436.webp,焦糖杏仁奶酥吐司,Caramel Almond Crumble Toast,甜面包与欧包餐包,G109,右下,720x450,50436
+437,dessert_437.webp,红豆抹茶漩涡吐司,Matcha Red Bean Swirl Toast,甜面包与欧包餐包,G110,左上,720x450,62550
+438,dessert_438.webp,蓝莓奶酥排包,Blueberry Streusel Pull-Apart Bun,甜面包与欧包餐包,G110,右上,720x450,63090
+439,dessert_439.webp,蜂蜜黄油手撕面包,Honey Butter Pull-Apart Bread,甜面包与欧包餐包,G110,左下,720x450,56392
+440,dessert_440.webp,蔓越莓白巧司康,Cranberry White Choc Scone,甜面包与欧包餐包,G110,右下,720x450,45836
+441,dessert_441.webp,五仁坚果广式月饼,Cantonese Five-Nut Mooncake,中式传统糕点与酥饼,G111,左上,720x450,41094
+442,dessert_442.webp,奶黄流心月饼,Lava Custard Mooncake,中式传统糕点与酥饼,G111,右上,720x450,32210
+443,dessert_443.webp,黑芝麻核桃月饼,Black Sesame Walnut Mooncake,中式传统糕点与酥饼,G111,左下,720x450,40286
+444,dessert_444.webp,抹茶蜜豆蛋黄酥,Matcha Red Bean Egg Yolk Puff,中式传统糕点与酥饼,G111,右下,720x450,38568
+445,dessert_445.webp,紫薯麻薯蛋黄酥,Purple Yam Mochi Egg Yolk Puff,中式传统糕点与酥饼,G112,左上,720x450,38216
+446,dessert_446.webp,蔓越莓绿豆冰糕,Cranberry Mung Bean Cake,中式传统糕点与酥饼,G112,右上,720x450,36102
+447,dessert_447.webp,红豆板栗酥饼,Red Bean Chestnut Flaky Pastry,中式传统糕点与酥饼,G112,左下,720x450,42672
+448,dessert_448.webp,中式黑芝麻酥饼,Chinese Black Sesame Shortbread,中式传统糕点与酥饼,G112,右下,720x450,41410
+449,dessert_449.webp,桂花核桃酥饼,Osmanthus Walnut Crisp Cookie,中式传统糕点与酥饼,G113,左上,720x450,46524
+450,dessert_450.webp,红枣核桃蒸糕,Steamed Red Date Walnut Cake,中式传统糕点与酥饼,G113,右上,720x450,51110
+451,dessert_451.webp,玉米面黄金发糕,Steamed Golden Cornmeal Cake,中式传统糕点与酥饼,G113,左下,720x450,39332
+452,dessert_452.webp,桂花山药糕,Steamed Osmanthus Chinese Yam Cake,中式传统糕点与酥饼,G113,右下,720x450,35978
+453,dessert_453.webp,红豆茯苓蒸糕,Red Bean Poria Rice Cake,中式传统糕点与酥饼,G114,左上,720x450,32864
+454,dessert_454.webp,南瓜紫薯双色米糕,Pumpkin Purple Yam Rice Cake,中式传统糕点与酥饼,G114,右上,720x450,35110
+455,dessert_455.webp,黑糖红枣年糕,Brown Sugar Red Date Rice Cake,中式传统糕点与酥饼,G114,左下,720x450,46818
+456,dessert_456.webp,桂花拉糕,Suzhou Osmanthus Sticky Rice Cake,中式传统糕点与酥饼,G114,右下,720x450,31616
+457,dessert_457.webp,香葱肉松传统酥饼,Scallion Pork Floss Chinese Puff,中式传统糕点与酥饼,G115,左上,720x450,43358
+458,dessert_458.webp,山楂锅盔酥饼,Hawthorn Jam Chinese Flaky Pastry,中式传统糕点与酥饼,G115,右上,720x450,39042
+459,dessert_459.webp,花生糖酥脆方砖,Chinese Crispy Peanut Brittle,中式传统糕点与酥饼,G115,左下,720x450,43990
+460,dessert_460.webp,黑白芝麻薄脆片,Chinese Sesame Crispy Thins,中式传统糕点与酥饼,G115,右下,720x450,51440
+461,dessert_461.webp,椰汁西米露水果碗,Coconut Sago Fruit Sweet Soup,中式糖水与糯米甜品,G116,左上,720x450,31792
+462,dessert_462.webp,红豆芋圆椰奶碗,Red Bean Taro Balls Coconut Bowl,中式糖水与糯米甜品,G116,右上,720x450,33564
+463,dessert_463.webp,桂花马蹄露糖水,Osmanthus Water Chestnut Soup,中式糖水与糯米甜品,G116,左下,720x450,34086
+464,dessert_464.webp,冰糖雪梨银耳羹,Rock Sugar Pear Tremella Soup,中式糖水与糯米甜品,G116,右下,720x450,33162
+465,dessert_465.webp,红枣桂圆莲子羹,Red Date Longan Lotus Soup,中式糖水与糯米甜品,G117,左上,720x450,35546
+466,dessert_466.webp,陈皮绿豆薏米糖水,Mung Bean Barley Sweet Soup,中式糖水与糯米甜品,G117,右上,720x450,35518
+467,dessert_467.webp,紫薯椰汁西米露,Purple Yam Coconut Sago Soup,中式糖水与糯米甜品,G117,左下,720x450,30510
+468,dessert_468.webp,杏仁核桃露糖水,Almond Walnut Sweet Cream Soup,中式糖水与糯米甜品,G117,右下,720x450,28824
+469,dessert_469.webp,红豆双皮奶,Red Bean Double-Skin Milk,中式糖水与糯米甜品,G118,左上,720x450,30644
+470,dessert_470.webp,芒果双皮奶,Mango Double-Skin Milk,中式糖水与糯米甜品,G118,右上,720x450,28750
+471,dessert_471.webp,桂花糖芋苗,Nanjing Osmanthus Sweet Taro,中式糖水与糯米甜品,G118,左下,720x450,34130
+472,dessert_472.webp,赤豆酒酿元宵,Red Bean Rice Wine Tangyuan,中式糖水与糯米甜品,G118,右下,720x450,33022
+473,dessert_473.webp,花生芝麻汤圆碗,Peanut Sesame Tangyuan Bowl,中式糖水与糯米甜品,G119,左上,720x450,30304
+474,dessert_474.webp,黑糖姜汁地瓜汤,Brown Sugar Ginger Sweet Potato,中式糖水与糯米甜品,G119,右上,720x450,31832
+475,dessert_475.webp,海底椰雪梨炖盅,Sea Coconut Pear Sweet Soup,中式糖水与糯米甜品,G119,左下,720x450,31128
+476,dessert_476.webp,茅根竹蔗马蹄水,Sugarcane Water Chestnut Drink,中式糖水与糯米甜品,G119,右下,720x450,31286
+477,dessert_477.webp,绿豆沙牛乳冰沙,Mung Bean Milk Smoothie Bowl,中式糖水与糯米甜品,G120,左上,720x450,33352
+478,dessert_478.webp,红豆椰汁千层马蹄糕,Red Bean Coconut Layered Cake,中式糖水与糯米甜品,G120,右上,720x450,37082
+479,dessert_479.webp,紫薯椰蓉糯米糍,Purple Yam Coconut Mochi,中式糖水与糯米甜品,G120,左下,720x450,41666
+480,dessert_480.webp,红豆沙艾草糯米糍,Mugwort Red Bean Mochi,中式糖水与糯米甜品,G120,右下,720x450,44200
+481,dessert_481.webp,抹茶坚果巧克力脆板,Matcha Nut Chocolate Bark,松露糖果与创意小吃,G121,左上,720x450,43162
+482,dessert_482.webp,海盐黑巧橙皮脆块,Sea Salt Dark Choc Orange Bark,松露糖果与创意小吃,G121,右上,720x450,42946
+483,dessert_483.webp,奥利奥白巧脆片砖,Oreo White Chocolate Bark,松露糖果与创意小吃,G121,左下,720x450,46940
+484,dessert_484.webp,巧克力花生酱牛轧糖,Chocolate Peanut Nougat,松露糖果与创意小吃,G121,右下,720x450,40922
+485,dessert_485.webp,咸蛋黄肉松牛轧糖,Salted Egg Floss Nougat,松露糖果与创意小吃,G122,左上,720x450,37864
+486,dessert_486.webp,黑芝麻核桃牛轧糖,Black Sesame Walnut Nougat,松露糖果与创意小吃,G122,右上,720x450,42230
+487,dessert_487.webp,朗姆葡萄干松露球,Rum Raisin Chocolate Truffles,松露糖果与创意小吃,G122,左下,720x450,37278
+488,dessert_488.webp,抹茶白巧松露球,Matcha White Choc Truffles,松露糖果与创意小吃,G122,右下,720x450,39238
+489,dessert_489.webp,覆盆子草莓松露球,Raspberry Pink Choc Truffles,松露糖果与创意小吃,G123,左上,720x450,47640
+490,dessert_490.webp,焦糖杏仁脆糖块,Caramel Almond Praline Crunch,松露糖果与创意小吃,G123,右上,720x450,52624
+491,dessert_491.webp,红枣夹核桃仁,Walnut Stuffed Red Dates,松露糖果与创意小吃,G123,左下,720x450,50398
+492,dessert_492.webp,奶枣巴旦木球,Milk Powder Almond Stuffed Dates,松露糖果与创意小吃,G123,右下,720x450,58770
+493,dessert_493.webp,黄油烤红薯芝士舟,Baked Cheesy Sweet Potato Boat,松露糖果与创意小吃,G124,左上,720x450,44686
+494,dessert_494.webp,空气炸锅焦糖烤布丁吐司,Air Fryer Custard Toast,松露糖果与创意小吃,G124,右上,720x450,48084
+495,dessert_495.webp,香蕉燕麦烤能量棒,Baked Banana Oat Energy Bars,松露糖果与创意小吃,G124,左下,720x450,59362
+496,dessert_496.webp,苹果肉桂酥粒杯,Warm Apple Cinnamon Crumble Cup,松露糖果与创意小吃,G124,右下,720x450,45604
+497,dessert_497.webp,日式红豆烤大福,Grilled Red Bean Daifuku Mochi,松露糖果与创意小吃,G125,左上,720x450,40144
+498,dessert_498.webp,黄豆粉黑糖蕨饼,Japanese Warabimochi Kinako,松露糖果与创意小吃,G125,右上,720x450,45198
+499,dessert_499.webp,抹茶红豆铜锣烧,Matcha Red Bean Dorayaki,松露糖果与创意小吃,G125,左下,720x450,50686
+500,dessert_500.webp,芒果鲜奶油水果三明治,Japanese Mango Cream Sando,松露糖果与创意小吃,G125,右下,720x450,45360

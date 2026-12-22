@@ -37,10 +37,16 @@ export const RecipeListView: React.FC<RecipeListViewProps> = ({
   onGoPairingTab,
   onOpenGuide
 }) => {
+  const PAGE_SIZE = 36;
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<RecipeFilterKey>('all');
+  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const listScrollRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    setVisibleCount(PAGE_SIZE);
+  }, [query, filter]);
 
   useEffect(() => {
     if (presetFilter) {
@@ -87,8 +93,25 @@ export const RecipeListView: React.FC<RecipeListViewProps> = ({
     { key: '泡芙塔派', label: '泡芙塔派' },
     { key: '布丁慕斯', label: '布丁慕斯' },
     { key: '面包司康', label: '面包司康' },
+    { key: '中式糕点', label: '中式糕点' },
+    { key: '中式糖水', label: '中式糖水' },
+    { key: '糖果小吃', label: '糖果小吃' },
     { key: '家常料理', label: '家常料理' }
   ];
+
+  const displayedRecipes = useMemo(
+    () => filtered.slice(0, visibleCount),
+    [filtered, visibleCount]
+  );
+  const hasMore = visibleCount < filtered.length;
+
+  const handleListScroll = (e: React.UIEvent<HTMLDivElement>) => {
+    if (!hasMore) return;
+    const el = e.currentTarget;
+    if (el.scrollHeight - el.scrollTop - el.clientHeight < 360) {
+      setVisibleCount((prev) => Math.min(filtered.length, prev + PAGE_SIZE));
+    }
+  };
 
   return (
     <div className="flex-1 flex flex-col min-h-0">
@@ -219,7 +242,11 @@ export const RecipeListView: React.FC<RecipeListViewProps> = ({
       </header>
 
       {/* 清爽双列甜品画册网格 */}
-      <div ref={listScrollRef} className="flex-1 overflow-y-auto no-scrollbar px-4 py-3 pb-24">
+      <div
+        ref={listScrollRef}
+        onScroll={handleListScroll}
+        className="flex-1 overflow-y-auto no-scrollbar px-4 py-3 pb-24"
+      >
         {filtered.length === 0 ? (
           <div className="py-14 text-center space-y-3">
             {trimmedQuery ? (
@@ -261,8 +288,9 @@ export const RecipeListView: React.FC<RecipeListViewProps> = ({
             )}
           </div>
         ) : (
-          <div className="grid grid-cols-2 gap-3">
-            {filtered.map((recipe) => {
+          <div className="space-y-4">
+            <div className="grid grid-cols-2 gap-3">
+              {displayedRecipes.map((recipe) => {
               const tweak = tweaks[recipe.id];
               return (
                 <button
@@ -278,12 +306,7 @@ export const RecipeListView: React.FC<RecipeListViewProps> = ({
                         免烤箱
                       </span>
                     )}
-                    {recipe.isAiGenerated && (
-                      <span className="absolute top-2 right-2 px-2 py-0.5 rounded-full text-[11px] font-bold bg-[#2B1F17]/80 text-[#FFF8F0]">
-                        AI
-                      </span>
-                    )}
-                    {tweak && !recipe.isAiGenerated && (
+                    {tweak && (
                       <span className="absolute top-2 right-2 px-2 py-0.5 rounded-full text-[11px] font-bold bg-[#FDF0E5] text-[#9E4615]">
                         已微调
                       </span>
@@ -304,6 +327,18 @@ export const RecipeListView: React.FC<RecipeListViewProps> = ({
                 </button>
               );
             })}
+            </div>
+            {hasMore && (
+              <div className="flex justify-center pt-1">
+                <button
+                  type="button"
+                  onClick={() => setVisibleCount((prev) => Math.min(filtered.length, prev + PAGE_SIZE))}
+                  className="min-h-11 px-5 rounded-xl bg-white border border-[#E8DDD0] text-xs font-bold text-[#6E5E52] cursor-pointer active:scale-95"
+                >
+                  再看 36 款（还有 {filtered.length - visibleCount} 款）
+                </button>
+              </div>
+            )}
           </div>
         )}
       </div>
