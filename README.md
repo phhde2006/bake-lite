@@ -6,7 +6,7 @@
     Android APK（Android 7.0–15）· PWA · 离线可查 · 零社区 · 零广告 · 零强制注册
   </p>
   <p>
-    <a href="https://github.com/phhde2006/bake-lite/releases/latest"><strong>下载最新安卓安装包（v1.8.0）</strong></a>
+    <a href="https://github.com/phhde2006/bake-lite/releases/latest"><strong>下载最新安卓安装包（v1.8.1）</strong></a>
     ·
     <a href="./CHANGELOG.md"><strong>更新日志</strong></a>
     ·
@@ -68,7 +68,7 @@
 
 ## 下载与安装（重要：升级必读）
 
-前往 [GitHub Releases](https://github.com/phhde2006/bake-lite/releases) 下载最新正式版安装包（当前为 **`TianBangBang-v1.8.0-universal-release.apk`**，约 `30.46 MB`，含 530 款全离线高清实拍成品图与完整教程），在安卓手机上直接点击安装即可（兼容一加 ColorOS、iQOO OriginOS 及 Android 7.0–15 常见机型）。
+前往 [GitHub Releases](https://github.com/phhde2006/bake-lite/releases) 下载最新正式版安装包（当前为 **`TianBangBang-v1.8.1-universal-release.apk`**，约 `30.46 MB`，含 530 款全离线高清实拍成品图与全量计量审计过的完整教程），在安卓手机上直接点击安装即可（兼容一加 ColorOS、iQOO OriginOS 及 Android 7.0–15 常见机型）。
 
 > **覆盖升级保数据说明（请务必留意）：**
 > 1. 所有正式版（含历史 **轻焙 BakeLite / 甜圈圈 / 甜帮帮** `*-universal-release.apk`）均使用同一包名 `com.bakelite.kitchen` 与同一正式签名，**直接覆盖安装不会丢失任何历史照片、配方、微调本与烤箱设置**。
@@ -83,7 +83,7 @@
 - **前端**：React 19 · TypeScript 5.8 · Vite 6 · Tailwind CSS v4 · Lucide Icons
 - **数据与持久化**：IndexedDB（`kv` + `media` 分离存储，兼容降级 `localStorage`）· 本地离线 RAG · JSON 脱敏备份
 - **安卓原生**：Capacitor 6（`CapacitorHttp` 原生通道绕过 WebView CORS）· 自定义 `MainActivity.java`（WindowInsets / IME 避让、双色系统栏、音量键翻页、闹钟响铃震动、256 KB 分块流式备份导出与 `FileProvider` 系统分享）
-- **测试**：Vitest（**9 个测试文件，72 项单元测试**）
+- **测试**：Vitest（**9 个测试文件，73 项单元测试**，含全量 530 款配方计量合理性防线）
 
 ---
 
@@ -96,7 +96,7 @@ npm install
 # 2. （可选）如需预置默认 AI 接口配置，复制模板并填写个人密钥
 cp .env.example .env.local
 
-# 3. 运行单元测试（9 文件 / 72 项用例）
+# 3. 运行单元测试（9 文件 / 73 项用例）
 npm test
 
 # 4. 启动本地开发预览

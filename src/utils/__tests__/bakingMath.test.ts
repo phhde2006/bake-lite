@@ -35,6 +35,44 @@ describe('bakingMath 核心换算与烤箱温差校准引擎', () => {
     }
   });
 
+  it('全部 530 款内置配方通过计量合理性防线（拦截离谱离散单位、非食材混入与步骤内部编号泄露）', () => {
+    const nonFoodKeywords = ['模具', '保鲜膜', '铝箔纸', '小碟子', '竹签'];
+    for (const r of RECIPES) {
+      const validIds = new Set(r.ingredients.map((i) => i.id));
+      for (const s of r.steps) {
+        expect(s.instruction, `${r.id} S${s.index} 存在内部编号泄露`).not.toMatch(/\bi[1-9]\b/);
+        for (const iid of s.ingredientIds) {
+          expect(validIds.has(iid), `${r.id} S${s.index} 引用了不存在的配料 ${iid}`).toBe(true);
+        }
+      }
+      for (const ing of r.ingredients) {
+        const { name, amount, unit } = ing;
+        expect(amount, `${r.id} ${name} 用量必须大于 0`).toBeGreaterThan(0);
+        expect(['项', '份'], `${r.id} ${name} 禁止使用模糊单位 ${unit}`).not.toContain(unit);
+
+        const isNonFood = nonFoodKeywords.some((k) => name.includes(k)) && !name.includes('油');
+        expect(isNonFood, `${r.id} ${name} 不应放入配料换算表`).toBe(false);
+
+        const isEgg = /(蛋|蛋黄|蛋白|蛋液)/.test(name) && !name.includes('蛋挞皮') && !name.includes('蛋糕');
+        if (isEgg && (unit === '个' || unit === '颗')) {
+          expect(amount, `${r.id} ${name}=${amount}${unit} 疑似把克重误标为个/颗`).toBeLessThanOrEqual(8);
+        }
+        if (name.includes('吉利丁') && unit === '片') {
+          expect(amount, `${r.id} ${name}=${amount}${unit} 疑似把克重误标为片`).toBeLessThanOrEqual(4);
+        }
+        if (name.includes('盐')) {
+          expect(['勺', '小勺', '小撮'], `${r.id} ${name} 应以克重计量`).not.toContain(unit);
+        }
+        if (unit === '勺' || unit === '小勺') {
+          expect(amount, `${r.id} ${name}=${amount}${unit} 勺数过高`).toBeLessThanOrEqual(2);
+        }
+        if (unit === '个' || unit === '颗') {
+          expect(amount, `${r.id} ${name}=${amount}${unit} 离散数量异常`).toBeLessThanOrEqual(24);
+        }
+      }
+    }
+  });
+
   it('能够准确计算 6寸到 8寸、4寸的模具换算倍率', () => {
     expect(getMoldScaleFactor('round_6', 'round_8')).toBe(1.78);
     expect(getMoldScaleFactor('round_6', 'round_4')).toBe(0.45);
