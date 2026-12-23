@@ -4,6 +4,12 @@
 
 ---
 
+## [未发布]
+
+### 仓库许可
+
+- 为原创内容增加 MITNC-1.0 许可，保留第三方条款与署名。
+
 ## [v1.8.1] - 2026-12-22
 
 `versionCode: 16` · 安装包：`TianBangBang-v1.8.1-universal-release.apk`（`30.46 MB`）

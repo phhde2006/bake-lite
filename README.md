@@ -125,3 +125,7 @@ gradle assembleRelease --no-daemon
 - [CHANGELOG.md](./CHANGELOG.md) — v1.0.0 至 v1.7.2 完整版本更新日志
 - [PROJECT_REPORT.md](./PROJECT_REPORT.md) — 项目架构图、文件职责、核心调用链、测试结果与运行日志说明
 - [搭一搭功能设计规范](./docs/superpowers/specs/2026-12-10-ingredient-pairing-design.md) — 独立食材搭配专区设计文档
+
+## 许可 / License
+
+本仓库中由 phhde2006 持有版权的原创内容采用 [MITNC-1.0](LICENSE)（MIT + NO CLAUDE）。第三方代码、依赖、数据和素材仍按原许可使用，原有署名与声明保留。
