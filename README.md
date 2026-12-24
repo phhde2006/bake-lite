@@ -6,7 +6,7 @@
     Android APK（Android 7.0–15）· PWA · 离线可查 · 零社区 · 零广告 · 零强制注册
   </p>
   <p>
-    <a href="https://github.com/phhde2006/bake-lite/releases/latest"><strong>下载最新安卓安装包（v1.8.1）</strong></a>
+    <a href="https://github.com/phhde2006/bake-lite/releases/latest"><strong>下载正式版安卓安装包（v1.8.1）</strong></a>
     ·
     <a href="./CHANGELOG.md"><strong>更新日志</strong></a>
     ·
@@ -15,6 +15,15 @@
 </div>
 
 ---
+
+## 当前开发版 v2.0.0-rc.1
+
+`main` 包含尚未正式发布的内测代码。公开下载仍指向 v1.8.1。接手开发请先读 [本轮交接](./HANDOFF.md)、[架构说明](./PROJECT_CONTEXT.md)、[待办与验收标准](./TODO.md) 和 [审查问题对照表](./docs/REGRESSION.md)。
+
+- **搭一搭 → 备料试算** 支持 30 款精选配方。输入库存，查看能做的模具和采购缺口。空白表示尚未盘点，填 0 表示没有。勾选采购单只记录进度。
+- **配方详情或制作中 → 几点能吃** 可从上桌时间倒排开工时间，确认放凉等空缺时长，勾选完成项后重排。
+- **记录 → 微调本 → 复刻这一炉** 可从保存了用量的成功记录恢复当时的模具、用量和计时。旧记录缺少的实测数据不会自动补造。
+- **计时与数据** 保存截止时间、挂起步骤、库存、计划和配方快照。Android 进程被回收后，再打开会重新计算并补报过期计时。进程关闭期间没有原生定时唤醒保证。
 
 ## 这是什么？
 
@@ -29,8 +38,8 @@
 - 内置 **530 款离线甜品与烘焙配方**（原 30 款精选 + 新增 500 款常见中西日式甜品大全集，均配统一暖奶油日系自然光真实成品实拍图）及 **「家常料理」** 分类，断网秒开零白图。
 - 分类扩充至 **10 大甜品烘焙分类**（含新增 **中式糕点 / 中式糖水 / 糖果小吃**）与渐进分页懒加载（每次追加 36 款，大库滑动丝滑不卡顿）；同时移除卡片右上角 `AI` 提示角标，画册更清爽。
 - 跨全分类精准搜索（完整兼容安卓中文输入法），搜「焦糖」只出焦糖相关配方，不再混淆。
-- 支持 **任意模具自动换算**（圆模/方模/吐司模及自主添加常备模具），家常料理自动切换为 **`1人食 / 2人份 / 4人份`**。
-- 点击 **「写新配方」** 即可呼唤主厨「暖暖」，输入甜品名直出结构化教程并自动配实拍封面图，模糊想法也能多轮聊定再成稿。
+- 支持 **适用范围内的模具自动换算**（圆模/方模/吐司模及自主添加常备模具），家常料理自动切换为 **`1人食 / 2人份 / 4人份`**。
+- 配置对话服务后，点击 **「写新配方」** 可与「暖暖」多轮讨论并生成结构化教程，封面生图需单独配置。
 
 ### 2. 搭一搭（全品类食材搭配）
 - 冰箱里有剩菜、压箱底火锅底料或烘焙余料，不知道怎么做好吃？
@@ -48,12 +57,12 @@
 
 ### 5. 烤箱（温差档案、大容量存储 & 备份）
 - 管理自家烤箱实测温差与常备模具（内置 + 自定义），全站配方自动换算与校准。
-- **大容量本地存储（v1.7.2）**：采用 IndexedDB 分离存储（元数据 `kv` + 独立图片 `media` 表），彻底突破传统 5 MB 限制；从旧版升级首次打开自动无损迁移并回读校验。
+- **大容量本地存储（v1.7.2）**：采用 IndexedDB 分离存储（元数据 `kv` + 独立图片 `media` 表），彻底突破传统 5 MB 限制；迁移完成后回读校验，检测到损坏时保留旧数据并提示处理。
 - **原生一键备份与恢复**：
   - 安卓 10+ 免权限直存到手机 **`下载/甜帮帮/`**（Android 7–9 自动唤起系统保存选择器）；
   - 一键通过系统分享发到 **微信文件传输助手 / 网盘** 保存；
   - 导出自动脱敏隐藏任何个人密钥；恢复时提供摘要预览与二次确认，防误覆盖。
-- 高级设置中可按需切换为自己的 AI 服务（支持一键恢复默认）。
+- 高级设置中可按需切换为自己的 AI 服务（默认设置需保存后生效）。
 
 ---
 
@@ -61,7 +70,7 @@
 
 - **温暖治愈奶油日系风**：`#FBF6EE` 暖纸底 + `#2B1F17` 深烘字（14.3:1 高对比度），深焦糖主按钮 `#9E4615`（约 6.3:1，满足 WCAG AA/强光清晰可读）。
 - **50–80cm 远距离可读**：单步大字卡片 + 大字双编码状态判断图（`✓ 刚好` / `✗ 过头` / `… 还不够`），家常料理自动切换为「完成判断标准」卡。
-- **脏手友好**：屏幕常亮、物理音量键免触屏翻页、防误触水滴锁、双计时器并行（安卓原生 `USAGE_ALARM` 闹钟通道响铃 + 持续震动）。
+- **脏手友好**：屏幕常亮、物理音量键免触屏翻页、防误触水滴锁、双计时器并行（应用运行时可调用安卓原生响铃与震动）。
 - **原生级安卓适配**：Android 15 Edge-to-Edge 双色系统栏、软键盘动态避让、系统边缘侧滑返回优先关闭抽屉或回首页；全站触控目标统一 ≥ 44px。
 
 ---
@@ -70,11 +79,10 @@
 
 前往 [GitHub Releases](https://github.com/phhde2006/bake-lite/releases) 下载最新正式版安装包（当前为 **`TianBangBang-v1.8.1-universal-release.apk`**，约 `30.46 MB`，含 530 款全离线高清实拍成品图与全量计量审计过的完整教程），在安卓手机上直接点击安装即可（兼容一加 ColorOS、iQOO OriginOS 及 Android 7.0–15 常见机型）。
 
-> **覆盖升级保数据说明（请务必留意）：**
-> 1. 所有正式版（含历史 **轻焙 BakeLite / 甜圈圈 / 甜帮帮** `*-universal-release.apk`）均使用同一包名 `com.bakelite.kitchen` 与同一正式签名，**直接覆盖安装不会丢失任何历史照片、配方、微调本与烤箱设置**。
-> 2. **切勿先卸载再安装**，也**不要混装 Debug 包与 Release 包**，否则系统会清空应用本地数据。
-> 3. v1.7.2 首次启动会自动将旧版 5 MB `localStorage` 内的数据与图片无损迁入 IndexedDB 大容量存储，并在校验条数完全一致后才释放旧空间；建议大版本升级前仍在「烤箱 → 导出备份」留一份副本到手机下载目录或微信/网盘。
-> 4. 备份恢复向下兼容 **轻焙 BakeLite / 甜圈圈 / 甜帮帮** 历代导出的 JSON 备份文件。
+> **安装和数据说明**
+> 1. 预览包名为 `com.bakelite.kitchen.preview`，显示为「甜帮帮·预览」。可与正式版 `com.bakelite.kitchen` 并存，两者数据隔离。预览包用本机调试签名，不同电脑构建的预览包可能无法互相覆盖。
+> 2. 保留原应用。升级或试用前先从「烤箱 → 导出备份」保存副本，恢复会替换当前应用的数据。照片、心得、库存与制作计划都属于私人内容。
+> 3. 支持读取通过校验的轻焙、甜圈圈和甜帮帮历史备份。新备份采用版本 4，旧版可能无法读取。导出不含 AI 密钥，恢复保留当前设备的服务配置。
 
 ---
 
@@ -83,33 +91,46 @@
 - **前端**：React 19 · TypeScript 5.8 · Vite 6 · Tailwind CSS v4 · Lucide Icons
 - **数据与持久化**：IndexedDB（`kv` + `media` 分离存储，兼容降级 `localStorage`）· 本地离线 RAG · JSON 脱敏备份
 - **安卓原生**：Capacitor 6（`CapacitorHttp` 原生通道绕过 WebView CORS）· 自定义 `MainActivity.java`（WindowInsets / IME 避让、双色系统栏、音量键翻页、闹钟响铃震动、256 KB 分块流式备份导出与 `FileProvider` 系统分享）
-- **测试**：Vitest（**9 个测试文件，73 项单元测试**，含全量 530 款配方计量合理性防线）
+- **测试**：Vitest（**11 个测试文件，105 项单元测试**，含全量 530 款配方计量合理性防线）
 
 ---
 
 ## 本地开发与构建
 
+在干净的工作副本中使用 Node.js 与 npm。Android 另需 JDK 17、Android SDK 35 和已配置的 SDK 路径。本轮使用 Node.js 24 和仓库里的 Gradle 8.10.2 Wrapper。
+
 ```bash
-# 1. 安装依赖
-npm install
-
-# 2. （可选）如需预置默认 AI 接口配置，复制模板并填写个人密钥
-cp .env.example .env.local
-
-# 3. 运行单元测试（9 文件 / 73 项用例）
-npm test
-
-# 4. 启动本地开发预览
+npm ci
+npm test -- --maxWorkers=2
+npm run build:preview
+# 可选，本地开发服务
 npm run dev
+```
 
-# 5. 构建前端生产包并同步至 Android 工程
-npm run build
+### 复测预览包
+
+`build:preview` 生成 `dist/`，对话与生图服务密钥留空。可直接试用离线功能。需联网服务时在应用内「烤箱 → 高级」自行设置。环境变量打包到客户端后可以被读取，勿用私密凭证构建分发包。
+
+```powershell
+# Windows，从已构建 dist 的仓库根目录执行
 npx cap sync android
+cd android
+.\gradlew.bat :app:assemblePreview :app:lintVitalPreview
+```
+
+预览文件位于 `android/app/build/outputs/apk/preview/app-preview.apk`。macOS 或 Linux 从 `android/` 运行 `sh gradlew :app:assemblePreview :app:lintVitalPreview`。同步前请确认当前副本没有需要保留的未提交原生资源。
+
+可选的无头浏览器测试在仓库根目录运行，使用隔离的本地站点和模拟数据。
+
+```bash
+python -m pip install playwright
+python -m playwright install chromium
+python scripts/preview_smoke.py --timers
 ```
 
 ### 构建签名版 Android Release APK
 
-复制 `android/keystore.properties.example` 为 `android/keystore.properties`，填入你的正式签名库路径与口令后执行：
+正式发布另行确认。先运行 `npm run build` 和 `npx cap sync android`，再复制 `android/keystore.properties.example` 为 `android/keystore.properties`，填入你的正式签名库路径与口令后执行：
 
 ```bash
 cd android
@@ -122,8 +143,10 @@ gradle assembleRelease --no-daemon
 
 ## 相关文档
 
-- [CHANGELOG.md](./CHANGELOG.md) — v1.0.0 至 v1.7.2 完整版本更新日志
-- [PROJECT_REPORT.md](./PROJECT_REPORT.md) — 项目架构图、文件职责、核心调用链、测试结果与运行日志说明
+- [接手提示词](./docs/NEXT_AI.md) — 交给下一位开发者或符合仓库许可的 AI
+- [扩展库步骤引用检查](./scripts/audit_recipe_steps.mjs) — 运行 `node scripts/audit_recipe_steps.mjs --json` 查看待核对条目
+- [CHANGELOG.md](./CHANGELOG.md) — 版本更新与当前开发进度
+- [PROJECT_REPORT.md](./PROJECT_REPORT.md) — 历史项目汇报，当前进度以 HANDOFF.md 为准
 - [搭一搭功能设计规范](./docs/superpowers/specs/2026-12-10-ingredient-pairing-design.md) — 独立食材搭配专区设计文档
 
 ## 许可 / License
