@@ -1,3 +1,4 @@
+import { recipeDurationHint } from '../utils/recipeModel';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Clock, HelpCircle, Search, Sparkles, X } from 'lucide-react';
 import type {
@@ -10,7 +11,10 @@ import { formatMMSS } from '../utils/bakingMath';
 import { filterRecipesByQuery, type RecipeFilterKey } from '../utils/recipeSearch';
 import { RecipeCover } from './RecipeCover';
 
+export type RecipeListPosition = { query: string; filter: RecipeFilterKey; visibleCount: number; top: number };
+
 interface RecipeListViewProps {
+  position: React.RefObject<RecipeListPosition | null>;
   recipes: Recipe[];
   tweaks: Record<string, RecipeTweakRecord>;
   suspendedSession: CookingSession | null;
@@ -25,6 +29,7 @@ interface RecipeListViewProps {
 }
 
 export const RecipeListView: React.FC<RecipeListViewProps> = ({
+  position,
   recipes,
   tweaks,
   suspendedSession,
@@ -38,15 +43,26 @@ export const RecipeListView: React.FC<RecipeListViewProps> = ({
   onOpenGuide
 }) => {
   const PAGE_SIZE = 36;
-  const [query, setQuery] = useState('');
-  const [filter, setFilter] = useState<RecipeFilterKey>('all');
-  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
+  const [query, setQuery] = useState(position.current?.query ?? '');
+  const [filter, setFilter] = useState<RecipeFilterKey>(position.current?.filter ?? 'all');
+  const [visibleCount, setVisibleCount] = useState(position.current?.visibleCount ?? PAGE_SIZE);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const listScrollRef = useRef<HTMLDivElement | null>(null);
 
-  useEffect(() => {
-    setVisibleCount(PAGE_SIZE);
-  }, [query, filter]);
+  const last = useRef({ query, filter });
+  React.useLayoutEffect(() => {
+    const list = listScrollRef.current;
+    if (list && position.current && !presetFilter) list.scrollTop = position.current.top;
+  }, []);
+  React.useLayoutEffect(() => {
+    const list = listScrollRef.current;
+    if (last.current.query !== query || last.current.filter !== filter) {
+      setVisibleCount(PAGE_SIZE);
+      if (list) list.scrollTop = 0;
+      last.current = { query, filter };
+    }
+    return () => { position.current = { query, filter, visibleCount, top: list?.scrollTop ?? 0 }; };
+  }, [query, filter, visibleCount, position]);
 
   useEffect(() => {
     if (presetFilter) {
@@ -320,7 +336,7 @@ export const RecipeListView: React.FC<RecipeListViewProps> = ({
                       <span>{recipe.difficulty === 1 ? '新手' : recipe.difficulty === 2 ? '进阶' : '挑战'}</span>
                       <span className="inline-flex items-center gap-0.5">
                         <Clock className="w-3 h-3" />
-                        {recipe.totalMinutes}分
+                        {recipeDurationHint(recipe)}
                       </span>
                     </div>
                   </div>

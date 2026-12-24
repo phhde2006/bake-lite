@@ -1,3 +1,5 @@
+import { FinishDetails, applyMeasurements } from './FinishDetails';
+import { MealPlanner, type PlanProps } from './MealPlanner';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
@@ -17,6 +19,7 @@ import {
 import type {
   ActiveTimer,
   BakeWork,
+  FormulaSnapshot,
   CookingSession,
   MoldId,
   OvenProfile,
@@ -28,14 +31,15 @@ import type {
 import { BAKING_TERMS } from '../data/terms';
 import {
   SERVING_IDS,
-  calculateRecommendedBakeParams,
-  calibrateStepOvenTemp,
+  isPortionRecipe, sugarAtScale,
   formatMMSS,
   getMoldOption,
-  getMoldScaleFactor,
   isCulinaryRecipe,
   scaleIngredient
 } from '../utils/bakingMath';
+import { presetText } from '../utils/timers';
+import { groupIngredients } from '../utils/recipeModel';
+import { createFormula } from '../utils/formula';
 import { compressImageFileToDataUrl, formatTodayYMD } from '../utils/imageUtils';
 import {
   createVoiceListener,
@@ -50,7 +54,7 @@ import { logger } from '../utils/logger';
 import { BottomSheet } from './BottomSheet';
 import { StateIllustrationSvg } from './RecipeIllustration';
 
-interface CookingModeViewProps {
+interface CookingModeViewProps extends PlanProps {
   recipe: Recipe;
   session: CookingSession;
   oven: OvenProfile;
@@ -68,6 +72,8 @@ interface CookingModeViewProps {
     recipeId: string;
     statusTag: TweakStatusTag;
     moldId: MoldId;
+    snapshot?: FormulaSnapshot;
+    workId?: string;
     sugarDelta: number;
     actualTemp?: number;
     actualMins?: number;
@@ -80,6 +86,7 @@ interface CookingModeViewProps {
 
 type SheetState =
   | null
+  | { type: 'status' }
   | { type: 'ingredients' }
   | { type: 'term'; termKey: TermKey }
   | { type: 'timer'; timerId: string }
@@ -101,7 +108,7 @@ export const CookingModeView: React.FC<CookingModeViewProps> = ({
   onSuspendKeepTimers,
   onExitSession,
   onSaveFinishTweak,
-  onSaveFinishWork,
+  onSaveFinishWork, plan, onPlan,
   onToast
 }) => {
   const [sheet, setSheet] = useState<SheetState>(null);
@@ -116,6 +123,7 @@ export const CookingModeView: React.FC<CookingModeViewProps> = ({
   const [finishSugarDelta, setFinishSugarDelta] = useState(0);
   const [finishTemp, setFinishTemp] = useState<number>(recipe.baseTemp ?? 150);
   const [finishMins, setFinishMins] = useState<number>(recipe.baseBakeMinutes ?? 30);
+  const [measurements, setMeasurements] = useState<Record<string, string>>({});
   const [finishNote, setFinishNote] = useState('');
   const [finishPhotoUrl, setFinishPhotoUrl] = useState('');
   const [finishPhotoBusy, setFinishPhotoBusy] = useState(false);
@@ -125,22 +133,30 @@ export const CookingModeView: React.FC<CookingModeViewProps> = ({
   const stageScrollRef = useRef<HTMLDivElement | null>(null);
   const finishPhotoInputRef = useRef<HTMLInputElement | null>(null);
 
-  const activeTweakLog = tweakRecord
-    ? tweakRecord.logs.find((l) => l.id === tweakRecord.activeLogId) ?? tweakRecord.logs[0]
+  const activeTweakLog = session.useMyTweak && tweakRecord
+    ? tweakRecord.logs.find(l => l.id === (session.sourceLogId ?? tweakRecord.activeLogId)) ?? null
     : null;
-
   const isCulinary = isCulinaryRecipe(recipe);
+  const portion = isPortionRecipe(recipe);
   const currentStep = recipe.steps[session.stepIdx] ?? recipe.steps[0];
-  const scaleFactor = getMoldScaleFactor(recipe.baseMoldId, session.moldId, oven.customMolds);
-  const currentMoldLabel = getMoldOption(session.moldId, oven.customMolds).name.replace('活底', '');
+  const formula = useMemo(() => session.snapshot ??
+    createFormula(recipe, session.moldId, oven, activeTweakLog),
+    [session.snapshot, session.moldId, oven, recipe, activeTweakLog]);
+  const scaleFactor = formula.scale;
+  const sugar = isCulinary ? undefined : sugarAtScale(recipe, scaleFactor, activeTweakLog);
+  const measured = useMemo(() => applyMeasurements(formula, measurements), [formula, measurements]);
+  const stageSeconds = measured?.timers.reduce((v, t) => v + (t.role === 'stage' ? t.seconds : 0), 0) ?? 0;
+  const actualMinutes = stageSeconds ? Number((stageSeconds / 60).toFixed(2)) : finishMins;
+  const currentMoldLabel = formula.moldName.replace('活底', '');
   const switchableMoldIds = useMemo(
     () =>
-      isCulinary
+      portion
         ? [...SERVING_IDS]
         : Array.from(new Set([...recipe.supportedMoldIds, ...(oven.customMolds ?? []).map((m) => m.id)])),
-    [isCulinary, recipe.supportedMoldIds, oven.customMolds]
+    [portion, recipe.supportedMoldIds, oven.customMolds]
   );
-  const bakeParams = calculateRecommendedBakeParams(recipe, oven, activeTweakLog, session.useMyTweak);
+  const currentTimers = useMemo(() => formula.timers.filter(t => t.step === currentStep.index), [formula, currentStep.index]);
+  const groups = useMemo(() => groupIngredients(recipe, currentStep.index), [recipe, currentStep.index]);
 
   const handlePickFinishPhoto = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -159,10 +175,11 @@ export const CookingModeView: React.FC<CookingModeViewProps> = ({
 
   // 初始化完成表单默认值
   useEffect(() => {
-    setFinishSugarDelta(activeTweakLog?.sugarDelta ?? 0);
-    setFinishTemp(bakeParams?.recommendedTemp ?? recipe.baseTemp ?? 150);
-    setFinishMins(bakeParams?.recommendedMins ?? recipe.baseBakeMinutes ?? 30);
-  }, [recipe.id]);
+    setMeasurements({});
+    setFinishSugarDelta(formula.sugarDelta);
+    setFinishTemp(formula.temperature ?? recipe.baseTemp ?? 150);
+    setFinishMins(formula.minutes ?? recipe.baseBakeMinutes ?? 30);
+  }, [recipe.id, session.moldId, formula.sugarDelta, formula.temperature, formula.minutes]);
 
   // 屏幕常亮 WakeLock 与原生机身音量键翻页生命周期管理
   useEffect(() => {
@@ -180,13 +197,12 @@ export const CookingModeView: React.FC<CookingModeViewProps> = ({
     };
   }, [oven.prefs.keepAwake, oven.prefs.volumeFlip]);
 
-  const scaledAllIngredients = useMemo(
-    () =>
-      recipe.ingredients.map((ing) =>
-        scaleIngredient(ing, scaleFactor, session.useMyTweak ? activeTweakLog : null)
-      ),
-    [recipe.ingredients, scaleFactor, session.useMyTweak, activeTweakLog]
-  );
+  const scaledAllIngredients = useMemo(() => recipe.ingredients.map(ing => {
+    const result = scaleIngredient(ing, scaleFactor, activeTweakLog);
+    const fixed = formula.quantities.find(q => q.id === ing.id);
+    if (!fixed) return result;
+    return { ...result, amount: fixed.amount, display: fixed.amount + fixed.unit };
+  }), [recipe.ingredients, scaleFactor, activeTweakLog, formula]);
 
   const stepIngredients = useMemo(
     () =>
@@ -196,15 +212,9 @@ export const CookingModeView: React.FC<CookingModeViewProps> = ({
     [currentStep.ingredientIds, scaledAllIngredients]
   );
 
+  const tempDiff = formula.temperature && recipe.baseTemp ? formula.temperature - recipe.baseTemp : 0;
   const calibratedStepTemp = currentStep.ovenTempBase
-    ? calibrateStepOvenTemp(
-        currentStep.ovenTempBase,
-        recipe,
-        oven,
-        activeTweakLog,
-        session.useMyTweak
-      )
-    : null;
+    ? Math.max(80, Math.min(250, currentStep.ovenTempBase + tempDiff)) : null;
 
   const handleStepChange = useCallback(
     (delta: number, source: 'touch' | 'volume' | 'voice' = 'touch') => {
@@ -239,22 +249,10 @@ export const CookingModeView: React.FC<CookingModeViewProps> = ({
     [session.stepIdx, recipe.steps, onUpdateSession, onToast]
   );
 
-  const handleStartCurrentStepTimer = useCallback(() => {
-    if (!currentStep.timerPreset) {
-      onToast('当前步骤无需计时器');
-      return;
-    }
-    const preset = currentStep.timerPreset;
-    const extraPreheatSec =
-      preset.theme === 'oven' && preset.label.includes('预热') && oven.traits.includes('slow_preheat')
-        ? 300
-        : 0;
-    const useTweakBakeSec =
-      preset.theme === 'oven' &&
-      !preset.label.includes('预热') &&
-      bakeParams?.recommendedMins
-        ? bakeParams.recommendedMins * 60
-        : preset.seconds + extraPreheatSec;
+  const handleStartCurrentStepTimer = useCallback((preset = currentTimers[0]) => {
+    if (!preset) { onToast('当前步骤无需计时器'); return; }
+    if (timers.some(t => t.id === preset.id)) { onToast('这个计时器已经启动'); return; }
+    const useTweakBakeSec = preset.seconds;
 
     const label =
       preset.theme === 'oven' && calibratedStepTemp
@@ -270,17 +268,24 @@ export const CookingModeView: React.FC<CookingModeViewProps> = ({
       theme: preset.theme
     });
     onToast(`已启动计时器「${label}」`);
-  }, [currentStep, oven.traits, bakeParams, calibratedStepTemp, onStartTimer, onToast]);
+  }, [currentTimers, timers, calibratedStepTemp, onStartTimer, onToast]);
 
   const executeVoiceAction = useCallback(
     (cmd: VoiceCommandAction) => {
       if (cmd === 'next') handleStepChange(1, 'voice');
       else if (cmd === 'prev') handleStepChange(-1, 'voice');
-      else if (cmd === 'timer') handleStartCurrentStepTimer();
-      else if (cmd === 'status') {
-        const key = currentStep.visual.termKey ?? 'dry_peak';
-        setSheet({ type: 'term', termKey: key });
-        onToast('语音指令 → 展开状态参考对比卡');
+      else if (cmd === 'timer') {
+        if (currentTimers.length > 1) onToast('本步有多段计时，请点选要启动的一段');
+        else handleStartCurrentStepTimer();
+      } else if (cmd === 'pauseTimer' || cmd === 'stopTimer' || cmd === 'resumeTimer') {
+        const here = timers.filter(t => currentTimers.some(p => p.id === t.id));
+        const target = timers.length === 1 ? timers[0] : here.length === 1 ? here[0] : null;
+        if (!target) { onToast(timers.length ? '有多个计时器，请点选要操作的一个' : '没有已启动的计时器'); return; }
+        if (cmd === 'stopTimer') onAdjustTimer(target.id, 'delete');
+        else if (target.running === (cmd === 'pauseTimer')) onAdjustTimer(target.id, 'toggle');
+      } else if (cmd === 'status') {
+        const key = currentStep.visual.termKey;
+        setSheet(key ? { type: 'term', termKey: key } : { type: 'status' });
       } else if (cmd === 'ingredients') {
         setSheet({ type: 'ingredients' });
         onToast('语音指令 → 打开配料总表');
@@ -289,11 +294,16 @@ export const CookingModeView: React.FC<CookingModeViewProps> = ({
         else setSheet(null);
       }
     },
-    [handleStepChange, handleStartCurrentStepTimer, currentStep, alarmTimer, onDismissAlarm, onToast]
+    [onAdjustTimer, timers, currentTimers, handleStepChange, handleStartCurrentStepTimer, currentStep, alarmTimer, onDismissAlarm, onToast]
   );
 
   // 语音识别控制器
   const voiceCtrlRef = useRef<ReturnType<typeof createVoiceListener> | null>(null);
+  const commandRef = useRef(executeVoiceAction);
+  React.useLayoutEffect(() => { commandRef.current = executeVoiceAction; }, [executeVoiceAction]);
+  useEffect(() => {
+    if (!oven.prefs.voiceReady) voiceCtrlRef.current?.stop();
+  }, [oven.prefs.voiceReady]);
   useEffect(() => {
     return () => {
       voiceCtrlRef.current?.stop();
@@ -301,6 +311,7 @@ export const CookingModeView: React.FC<CookingModeViewProps> = ({
   }, []);
 
   const toggleVoice = () => {
+    if (!oven.prefs.voiceReady) return;
     if (voiceActive) {
       voiceCtrlRef.current?.stop();
       setVoiceActive(false);
@@ -308,7 +319,7 @@ export const CookingModeView: React.FC<CookingModeViewProps> = ({
       return;
     }
     const ctrl = createVoiceListener(
-      (cmd) => executeVoiceAction(cmd),
+      (cmd) => commandRef.current(cmd),
       (active, note) => {
         setVoiceActive(active);
         if (note) setVoiceNote(note);
@@ -404,9 +415,6 @@ export const CookingModeView: React.FC<CookingModeViewProps> = ({
     Boolean(currentStep.ovenTempBase) &&
     currentStep.phase.includes('烤');
 
-  const existingStepTimer = currentStep.timerPreset
-    ? timers.find((t) => t.id === currentStep.timerPreset!.id)
-    : undefined;
 
   return (
     <div className="fixed inset-0 z-30 flex justify-center bg-[#FBF6EE]">
@@ -425,14 +433,14 @@ export const CookingModeView: React.FC<CookingModeViewProps> = ({
 
             <div className="text-center min-w-0 flex-1">
               <div className="text-xs font-extrabold truncate">
-                {recipe.name} · {currentMoldLabel}
+              {session.replay ? '复刻 · ' : ''}{recipe.name} · {currentMoldLabel}
               </div>
               <div className="text-xs text-[#6E5E52] tabular-nums flex items-center justify-center gap-1.5">
                 <span>
                   步骤 <strong className="text-bake-primary-deep">{currentStep.index} / {recipe.steps.length}</strong> · {currentStep.phase}
                 </span>
                 {wakeActive && (
-                  <span className="px-1.5 py-0.2 rounded bg-[#E7F4ED] text-[#2D7452] font-bold">常亮</span>
+                  <span className="shrink-0 whitespace-nowrap hidden min-[390px]:inline px-1.5 py-0.2 rounded bg-[#E7F4ED] text-[#2D7452] font-bold">常亮</span>
                 )}
               </div>
             </div>
@@ -478,7 +486,7 @@ export const CookingModeView: React.FC<CookingModeViewProps> = ({
         {alarmTimer && (
           <div className="mx-3 mt-2 p-3.5 rounded-2xl bg-[#2B1F17] text-[#FFF8F0] border-2 border-[#F59E0B] shadow-xl timer-alert-pulse shrink-0 flex items-center justify-between gap-3">
             <div>
-              <div className="text-xs font-bold text-[#FCD34D]">⏰ 计时器时间到 · 已触发蜂鸣提醒</div>
+              <div className="text-xs font-bold text-[#FCD34D]">⏰ 计时器时间到</div>
               <div className="text-base font-extrabold mt-0.5">{alarmTimer.label}</div>
             </div>
             <button
@@ -539,6 +547,7 @@ export const CookingModeView: React.FC<CookingModeViewProps> = ({
 
         {/* ==================== 区段 3：核心步骤主舞台 ==================== */}
         <main ref={stageScrollRef} className="flex-1 overflow-y-auto no-scrollbar px-4 py-3 space-y-3">
+          <MealPlanner compact recipe={recipe} formula={formula} plan={plan} onPlan={onPlan}/>
           {/* 防翻车前置警示条 */}
           {currentStep.warn && (
             <div className="px-3.5 py-2.5 rounded-2xl bg-[#FFF4DB] border border-[#F0CE82] text-[#8A4F08] text-xs leading-relaxed flex items-start gap-2">
@@ -632,40 +641,33 @@ export const CookingModeView: React.FC<CookingModeViewProps> = ({
             )}
 
             {/* 步骤内嵌快捷计时按钮 */}
-            {currentStep.timerPreset && (
-              existingStepTimer ? (
-                <button
+          {currentTimers.map(preset => {
+            const existingStepTimer = timers.find(t => t.id === preset.id);
+            return existingStepTimer ? (
+                <button key={preset.id}
                   type="button"
                   onClick={() => setSheet({ type: 'timer', timerId: existingStepTimer.id })}
                   className="w-full py-2.5 px-3.5 rounded-xl bg-[#E7F4ED] border border-[#A8D7BE] text-[#2D7452] text-xs font-extrabold flex items-center justify-between cursor-pointer"
                 >
                   <span className="flex items-center gap-1.5">
                     <Timer className="w-4 h-4" />
-                    「{existingStepTimer.label}」正在顶部运行
+                    「{existingStepTimer.label}」{existingStepTimer.running ? '计时中' : '已暂停'}
                   </span>
                   <span className="tabular-nums text-sm">{formatMMSS(existingStepTimer.remaining)} ›</span>
                 </button>
               ) : (
-                <button
+                <button key={preset.id}
                   type="button"
-                  onClick={handleStartCurrentStepTimer}
+                onClick={() => handleStartCurrentStepTimer(preset)}
                   className="w-full py-3 px-3.5 rounded-xl bg-[#FDF0E5] border-2 border-dashed border-[#C45D22] text-[#9E4615] text-xs font-extrabold flex items-center justify-center gap-1.5 cursor-pointer active:scale-95"
                 >
                   <Timer className="w-4 h-4" />
                   <span>
-                    一键启动「{currentStep.timerPreset.label}（
-                    {Math.round(
-                      (currentStep.timerPreset.theme === 'oven' &&
-                      !currentStep.timerPreset.label.includes('预热') &&
-                      bakeParams?.recommendedMins
-                        ? bakeParams.recommendedMins * 60
-                        : currentStep.timerPreset.seconds) / 60
-                    )}{' '}
-                    分钟）」
+                  一键启动「{preset.label}（{presetText(preset.seconds)}）」
                   </span>
                 </button>
-              )
-            )}
+            );
+          })}
           </section>
 
           {/* 状态参考图卡片（家常料理无烘焙术语时展示清爽大字火候/熟度判断卡，不强塞切拌面糊图） */}
@@ -682,7 +684,7 @@ export const CookingModeView: React.FC<CookingModeViewProps> = ({
                 if (currentStep.visual.termKey) {
                   setSheet({ type: 'term', termKey: currentStep.visual.termKey });
                 } else {
-                  onToast('当前为本步目标状态参考示意图');
+                setSheet({ type: 'status' });
                 }
               }}
               className="p-3.5 rounded-2xl bg-white border border-[#E8DDD0] space-y-2 cursor-pointer active:scale-[0.99] transition-transform"
@@ -707,6 +709,7 @@ export const CookingModeView: React.FC<CookingModeViewProps> = ({
         <div className="px-4 shrink-0 bg-[#F3EAE0] border-t border-[#E8DDD0] flex items-center justify-between gap-2">
           <button
             type="button"
+            disabled={!oven.prefs.voiceReady}
             onClick={toggleVoice}
             className="min-h-11 flex-1 flex items-center gap-2 text-xs font-semibold min-w-0 cursor-pointer text-left"
           >
@@ -722,7 +725,7 @@ export const CookingModeView: React.FC<CookingModeViewProps> = ({
                 <MicOff className="w-3.5 h-3.5" />
               </span>
             )}
-            <span className="truncate text-[#2B1F17]">{voiceNote}</span>
+            <span className="truncate text-[#2B1F17]">{oven.prefs.voiceReady ? voiceNote : '免手语音已关闭，可在偏好中开启'}</span>
           </button>
           <span className="text-xs text-[#6E5E52] shrink-0">支持音量键翻页</span>
         </div>
@@ -793,12 +796,12 @@ export const CookingModeView: React.FC<CookingModeViewProps> = ({
         <BottomSheet
           open={sheet?.type === 'ingredients'}
           title="配料总表（不中断当前步骤）"
-          subtitle={isCulinary ? '可随时核对用量或临时切换份量' : '可随时核对全部克重或临时切换模具'}
+          subtitle={portion ? '可随时核对用量或临时切换份量' : '可随时核对全部克重或临时切换模具'}
           onClose={() => setSheet(null)}
         >
           <div className="space-y-4">
             <div className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-white border border-[#E8DDD0]">
-              <span className="text-xs font-bold">{isCulinary ? '临时切换份量：' : '临时切换模具：'}</span>
+              <span className="text-xs font-bold">{portion ? '临时切换份量：' : '临时切换模具：'}</span>
               <div className="flex flex-wrap gap-1.5">
                 {switchableMoldIds.map((mid) => {
                   const mOpt = getMoldOption(mid, oven.customMolds);
@@ -807,8 +810,10 @@ export const CookingModeView: React.FC<CookingModeViewProps> = ({
                       key={mid}
                       type="button"
                       onClick={() => {
-                        onUpdateSession({ moldId: mid });
-                        onToast(`已换算为 ${mOpt.name}`);
+                      if (mid === session.moldId) return;
+                      if (session.replay && !window.confirm('切换后会按新模具换算并退出复刻，原记录保留。继续吗？')) return;
+                      onUpdateSession({ moldId: mid, snapshot: createFormula(recipe, mid, oven, activeTweakLog), replay: false, checkedIngredientIds: [] });
+                      onToast('已换算为 ' + mOpt.name + '，请重新核对配料');
                       }}
                       className={`min-h-9 px-2.5 py-1 rounded-lg text-xs font-bold cursor-pointer ${
                         session.moldId === mid
@@ -826,21 +831,22 @@ export const CookingModeView: React.FC<CookingModeViewProps> = ({
             {[
               {
                 title: `当前第 ${currentStep.index} 步需要`,
-                items: scaledAllIngredients.filter((x) => currentStep.ingredientIds.includes(x.ingredient.id)),
+              items: scaledAllIngredients.filter(x => groups.current.includes(x.ingredient)),
                 highlight: true
               },
               {
                 title: '后续步骤待用',
-                items: scaledAllIngredients.filter(
-                  (x) => !currentStep.ingredientIds.includes(x.ingredient.id) && x.ingredient.stepIndex > currentStep.index
-                ),
+              items: scaledAllIngredients.filter(x => groups.future.includes(x.ingredient)),
                 highlight: false
               },
               {
                 title: '前面步骤已用',
-                items: scaledAllIngredients.filter(
-                  (x) => !currentStep.ingredientIds.includes(x.ingredient.id) && x.ingredient.stepIndex < currentStep.index
-                ),
+              items: scaledAllIngredients.filter(x => groups.past.includes(x.ingredient)),
+              highlight: false
+            },
+            {
+              title: '步骤未指明，请核对',
+              items: scaledAllIngredients.filter(x => groups.unspecified.includes(x.ingredient)),
                 highlight: false
               }
             ]
@@ -891,6 +897,12 @@ export const CookingModeView: React.FC<CookingModeViewProps> = ({
           </div>
         </BottomSheet>
 
+      <BottomSheet open={sheet?.type === 'status'} title={'本步状态 · ' + currentStep.phase} onClose={() => setSheet(null)}>
+        <div className="px-5 pb-6 leading-7">
+          <StateIllustrationSvg svgKey={currentStep.visual.illustrationKey} />
+          <p>{currentStep.visual.cue || currentStep.instruction}</p>
+        </div>
+      </BottomSheet>
         {/* ==================== 抽屉 2：术语三态对比图鉴 ==================== */}
         <BottomSheet
           open={sheet?.type === 'term'}
@@ -1009,7 +1021,7 @@ export const CookingModeView: React.FC<CookingModeViewProps> = ({
                 1. 挂起到首页（计时器后台继续跑）
               </div>
               <div className="text-xs text-[#6E5E52] mt-0.5">
-                首页顶部保留进行中恢复横幅，随时一键回到第 {currentStep.index} 步
+                首页可继续第 {currentStep.index} 步。应用关闭期间可能不会响铃，重开后会补提醒。
               </div>
             </button>
             <button
@@ -1047,7 +1059,7 @@ export const CookingModeView: React.FC<CookingModeViewProps> = ({
           subtitle={
             isCulinary
               ? '下次再做这道菜自动保留你的做法心得'
-              : '下次再做这款甜品自动套用你的专属版本'
+              : '默认沿用糖量和烤温时长，复刻可还原其他用量和分段计时'
           }
           closeLabel="先跳过"
           onClose={() => {
@@ -1080,15 +1092,15 @@ export const CookingModeView: React.FC<CookingModeViewProps> = ({
               )}
             </div>
 
-            {(!isCulinary || !recipe.noOven) && (
+            {(sugar || !recipe.noOven) && (
               <div className="p-3.5 rounded-2xl bg-white border border-[#E8DDD0] space-y-2.5 text-xs">
-                {!isCulinary && (
+                {sugar && (
                   <div className="flex items-center justify-between">
-                    <span className="font-bold">糖量微调</span>
+                    <span className="font-bold">{sugar.name} · 实放 {Number((sugar.base + finishSugarDelta).toFixed(2))}g</span>
                     <div className="flex items-center gap-2">
                       <button
                         type="button"
-                        onClick={() => setFinishSugarDelta((v) => v - 5)}
+                        onClick={() => setFinishSugarDelta((v) => Math.max(-sugar.base, Number((v - 5).toFixed(2))))}
                         className="w-11 h-11 rounded-xl bg-[#FBF6EE] border border-[#E8DDD0] font-bold cursor-pointer"
                       >
                         −5
@@ -1098,7 +1110,7 @@ export const CookingModeView: React.FC<CookingModeViewProps> = ({
                       </span>
                       <button
                         type="button"
-                        onClick={() => setFinishSugarDelta((v) => v + 5)}
+                        onClick={() => setFinishSugarDelta((v) => Number((v + 5).toFixed(2)))}
                         className="w-11 h-11 rounded-xl bg-[#FBF6EE] border border-[#E8DDD0] font-bold cursor-pointer"
                       >
                         +5
@@ -1133,6 +1145,7 @@ export const CookingModeView: React.FC<CookingModeViewProps> = ({
                     </div>
                     <div className="flex items-center justify-between pt-2 border-t border-[#F0E7DB]">
                       <span className="font-bold">实际烘烤时长</span>
+                      {stageSeconds ? <span>分段合计 {presetText(stageSeconds)} · 下方可改</span> :
                       <div className="flex items-center gap-2">
                         <button
                           type="button"
@@ -1151,13 +1164,15 @@ export const CookingModeView: React.FC<CookingModeViewProps> = ({
                         >
                           +2
                         </button>
-                      </div>
+                      </div>}
                     </div>
                   </>
                 )}
               </div>
             )}
 
+            <FinishDetails base={formula} sugarId={sugar?.id} edits={measurements} onChange={setMeasurements} />
+            {!measured && <p role="alert" className="text-red-800 text-sm">用量可填 0 或正数，最多两位小数。计时请填正整数秒，最多六位。</p>}
             {/* 顺手拍一张成品照，直接上传到成品区并关联本教程 */}
             <div className="p-3 rounded-2xl bg-white border border-[#E8DDD0] space-y-2 text-xs">
               <input
@@ -1197,24 +1212,26 @@ export const CookingModeView: React.FC<CookingModeViewProps> = ({
 
             <button
               type="button"
-              disabled={finishPhotoBusy}
+              disabled={finishPhotoBusy || !measured}
               onClick={() => {
+                if (!measured) return;
                 const finalNote =
                   finishNote.trim() ||
-                  `实操完成（${finishTag}）${recipe.noOven ? '' : `，实设 ${finishTemp}℃ 烤 ${finishMins} 分钟`}。`;
+                  `实操完成（${finishTag}）${recipe.noOven ? '' : `，实设 ${finishTemp}℃ 烤 ${actualMinutes} 分钟`}。`;
+                const workId = finishPhotoUrl ? 'work_' + Date.now() : undefined;
                 onSaveFinishTweak({
                   recipeId: recipe.id,
                   statusTag: finishTag,
                   moldId: session.moldId,
-                  sugarDelta: isCulinary ? 0 : finishSugarDelta,
+                  sugarDelta: sugar ? finishSugarDelta : 0, snapshot: measured, workId,
                   actualTemp: recipe.noOven ? undefined : finishTemp,
-                  actualMins: recipe.noOven ? undefined : finishMins,
+                  actualMins: recipe.noOven ? undefined : actualMinutes,
                   note: finalNote,
                   setAsDefault: true
                 });
-                if (finishPhotoUrl) {
+                if (finishPhotoUrl && workId) {
                   onSaveFinishWork({
-                    id: `work_${Date.now()}`,
+                    id: workId,
                     title: recipe.name,
                     recipeId: recipe.id,
                     recipeName: recipe.name,
@@ -1232,7 +1249,7 @@ export const CookingModeView: React.FC<CookingModeViewProps> = ({
               className="w-full min-h-12 py-3.5 rounded-2xl bg-[#9E4615] text-white text-sm font-extrabold shadow cursor-pointer disabled:opacity-50"
             >
               {finishPhotoUrl
-                ? '保存记录并上传成品'
+                ? '保存记录与成品照'
                 : isCulinary
                   ? '保存心得并完成'
                   : '保存到我的微调本并完成'}

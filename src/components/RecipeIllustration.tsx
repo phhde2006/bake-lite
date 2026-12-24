@@ -135,7 +135,7 @@ const TONE_BOX_CLS: Record<StateTone, string> = {
   neutral: 'bg-bake-primary-soft border-bake-border text-bake-ink'
 };
 
-function getStateMeta(svgKey: string): StateMeta {
+function getStateMeta(svgKey: string): StateMeta | null {
   switch (svgKey) {
     case 'peak_wet':
       return {
@@ -338,7 +338,7 @@ function getStateMeta(svgKey: string): StateMeta {
           </svg>
         )
       };
-    default:
+    case 'split_egg':
       return {
         tone: 'neutral',
         symbol: '✓',
@@ -356,6 +356,7 @@ function getStateMeta(svgKey: string): StateMeta {
           </svg>
         )
       };
+    default: return null;
   }
 }
 
@@ -400,6 +401,7 @@ export const StateIllustrationSvg: React.FC<{ svgKey: string; className?: string
   }
 
   const meta = getStateMeta(svgKey);
+  if (!meta) return null;
   return (
     <div
       role="img"

@@ -79,7 +79,8 @@ function normalizeCooker(raw: unknown): Exclude<PairingToolFilter, 'any'> {
 export function parsePairingSuggestionsPayload(
   rawContent: string,
   userIngredients: string[],
-  mode: 'single' | 'pantry'
+  mode: 'single' | 'pantry',
+  excluded: string[] = []
 ): PairingSuggestionResult {
   const parsed = extractJsonObject(rawContent);
   const rawFormula = typeof parsed.formula === 'string' ? parsed.formula.trim() : '';
@@ -87,7 +88,8 @@ export function parsePairingSuggestionsPayload(
 
   const rawIdeas = Array.isArray(parsed.ideas) ? parsed.ideas : [];
   const ideas: PairingDishIdea[] = [];
-  const seenTitles = new Set<string>();
+  const keyOf = (s: string) => s.normalize('NFKC').toLowerCase().replace(/[\s\p{P}\p{S}]/gu, '');
+  const seenTitles = new Set(excluded.map(t => keyOf(t.trim().slice(0, 18))));
 
   for (let i = 0; i < rawIdeas.length && ideas.length < 4; i++) {
     const row = rawIdeas[i];
@@ -95,7 +97,7 @@ export function parsePairingSuggestionsPayload(
     const rec = row as Record<string, unknown>;
     const title = typeof rec.title === 'string' ? rec.title.trim().slice(0, 18) : '';
     if (!title) continue;
-    const titleKey = title.toLowerCase();
+    const titleKey = keyOf(title);
     if (seenTitles.has(titleKey)) continue;
     seenTitles.add(titleKey);
 
@@ -133,7 +135,8 @@ export function parsePairingSuggestionsPayload(
       oneLineTip
     };
 
-    ideas.push(buildPairingDishIdea(baseIdea, userIngredients));
+    const idea = buildPairingDishIdea(baseIdea, userIngredients);
+    if (mode === 'single' || idea.missingIngredients.length <= 2) ideas.push(idea);
   }
 
   if (ideas.length === 0) {
@@ -221,7 +224,7 @@ export async function generatePairingIdeasWithAi(
     { temperature: 0.7, preferJson: true, disableWebSearch: true, signal }
   );
 
-  return parsePairingSuggestionsPayload(completion.content, cleaned, mode);
+  return parsePairingSuggestionsPayload(completion.content, cleaned, mode, excludeList);
 }
 
 /**
@@ -249,7 +252,8 @@ export function normalizeCulinaryAiRecipe(
       const ingName = typeof rec.name === 'string' ? rec.name.trim().slice(0, 18) : '';
       if (!ingName) return null;
       const rawAmount = Number(rec.amount);
-      const amount = Number.isFinite(rawAmount) && rawAmount > 0 ? Number(rawAmount.toFixed(1)) : 1;
+      if (!Number.isFinite(rawAmount) || rawAmount <= 0 || rawAmount > 100000) return null;
+      const amount = rawAmount;
       const unit =
         typeof rec.unit === 'string' && rec.unit.trim()
           ? rec.unit.trim().slice(0, 6)
@@ -263,27 +267,24 @@ export function normalizeCulinaryAiRecipe(
         amount,
         unit,
         discrete: Boolean(rec.discrete) || ['个', '颗', '块', '片', '包', '根', '盒'].includes(unit),
-        isSugar: Boolean(rec.isSugar),
+        isSugar: false,
         note: typeof rec.note === 'string' && rec.note.trim() ? rec.note.trim().slice(0, 24) : undefined,
         stepIndex
       };
     })
     .filter((item): item is Ingredient => item !== null);
 
-  if (ingredients.length === 0) {
-    idea.coreIngredients.forEach((ingName, idx) => {
-      ingredients.push({
-        id: `ing_${idx + 1}`,
-        name: ingName,
-        amount: 1,
-        unit: '份',
-        discrete: true,
-        stepIndex: 1
-      });
-    });
+  if (!ingredients.length || ingredients.length !== rawIngredients.length) {
+    throw new Error('生成的配料或用量不完整，请重新生成，避免按错误份量制作');
   }
-
-  const validIngIds = new Set(ingredients.map((i) => i.id));
+  const used = new Set<string>();
+  const aliases = new Map<string, string[]>();
+  for (const i of ingredients) {
+    const original = i.id;
+    for (let n = 2; used.has(i.id); n++) i.id = original + '_' + n;
+    used.add(i.id);
+    aliases.set(original, [...(aliases.get(original) ?? []), i.id]);
+  }
   const rawSteps = Array.isArray(raw.steps) ? raw.steps : [];
   const steps: RecipeStep[] = rawSteps
     .map((step, idx): RecipeStep | null => {
@@ -301,16 +302,15 @@ export function normalizeCulinaryAiRecipe(
           ? rec.cue.trim().slice(0, 36)
           : '炒香熟透、色泽均匀即可进入下一步';
       const rawStepIngs = Array.isArray(rec.ingredientIds) ? rec.ingredientIds : [];
-      const ingredientIds = rawStepIngs.filter(
-        (id): id is string => typeof id === 'string' && validIngIds.has(id)
-      );
+      const ingredientIds = [...new Set(rawStepIngs.flatMap(id =>
+        typeof id === 'string' ? aliases.get(id.trim()) ?? [] : []))];
       const timerMinutes = Number(rec.timerMinutes);
       const timerPreset =
         Number.isFinite(timerMinutes) && timerMinutes > 0 && timerMinutes <= 180
           ? {
               id: `timer_pair_${idx + 1}`,
               label: phase,
-              seconds: Math.round(timerMinutes * 60),
+            seconds: Math.max(1, Math.round(timerMinutes * 60)),
               theme: (idea.cooker === 'oven' || idea.cooker === 'airfryer' ? 'oven' : 'rest') as 'oven' | 'rest'
             }
           : undefined;
@@ -343,7 +343,9 @@ export function normalizeCulinaryAiRecipe(
   }
 
   for (const ing of ingredients) {
-    if (ing.stepIndex > steps.length) ing.stepIndex = 1;
+    const ref = steps.find(s => s.ingredientIds.includes(ing.id));
+    ing.stepIndex = ref?.index ?? Math.min(ing.stepIndex, steps.length);
+    if (!ref) steps[ing.stepIndex - 1].ingredientIds.push(ing.id);
   }
 
   const tools = sanitizeStringList(raw.tools, 6);
@@ -412,7 +414,7 @@ export async function generatePairingRecipeWithAi(
     ? [
         '你是「甜帮帮」烘焙主厨暖暖，面向居家新手写零失败分步甜品教程。',
         '要求：纯简体中文；所有食材用克(g)/毫升(ml)/个；每步 1~2 句清晰动作 + 1 句避坑提示 + 肉眼完成标准；只输出合法 JSON。',
-        'JSON 字段：name, subtitle, category(蛋糕|芝士|饼干|泡芙塔派|布丁慕斯|面包司康|免烤箱), difficulty(1|2|3), totalMinutes, noOven, tools[], baseMoldId(round_4|round_6|round_8|toast_450|pan_28|cup_6), baseTemp, baseBakeMinutes, coverPromptEn(英文暖色甜品实拍图提示词), ingredients[{id,name,amount,unit,isSugar,discrete,note,stepIndex}], steps[{phase,instruction,warn,ovenTempBase,ingredientIds,timerMinutes,cue,termKey}]'
+        'JSON 字段：name, subtitle, category(蛋糕|芝士|饼干|泡芙塔派|布丁慕斯|面包司康|中式糕点|中式糖水|糖果小吃|免烤箱), difficulty(1|2|3), totalMinutes, noOven, tools[], baseMoldId(round_4|round_6|round_8|toast_450|pan_28|cup_6), baseTemp, baseBakeMinutes, coverPromptEn(英文暖色甜品实拍图提示词), ingredients[{id,name,amount,unit,isSugar,discrete,note,stepIndex}], steps[{phase,instruction,warn,ovenTempBase,ingredientIds,timerMinutes,cue,termKey}]'
       ].join('\n')
     : [
         '你是「甜帮帮」家常菜主厨，面向普通家庭和新手写一看就懂的分步料理教程（默认按 2 人份设计）。',
@@ -511,8 +513,8 @@ export function toFriendlyPairingError(err: unknown): string {
   if (lower.includes('429') || msg.includes('限流') || msg.includes('额度')) {
     return '当前问的人有点多，过一分钟再点「重试」。';
   }
-  if (lower.includes('401') || lower.includes('403') || msg.includes('密钥') || msg.includes('api key')) {
-    return '当前智能服务连不上了，可以在「烤箱 → 智库与模型」里恢复默认服务。';
+  if (lower.includes('401') || lower.includes('403') || msg.includes('密钥') || lower.includes('api key')) {
+    return '请到「烤箱 → 高级」检查对话服务地址和密钥。';
   }
   if (msg && /^[\u4e00-\u9fa5\d，。！？、：「」\s·~～]+$/.test(msg) && !msg.includes('JSON') && !msg.includes('AI')) {
     return msg;

@@ -102,7 +102,8 @@ describe('bakingMath 核心换算与烤箱温差校准引擎', () => {
     expect(res8.amount).toBe(5);
     expect(res8.display).toBe('5个');
     expect(res8.hint).toContain('原算 5.3');
-    expect(res8.hint).toContain('蛋液');
+    expect(res8.hint).toContain('不按全蛋液折重');
+    expect(res8.hint).not.toMatch(/\d+g 蛋液/);
   });
 
   it('启用微调版时按模具倍率叠加主糖调整量', () => {
@@ -171,7 +172,7 @@ describe('bakingMath 核心换算与烤箱温差校准引擎', () => {
     expect(computeMeasuredOvenOffset(150, 100)).toBe(-30);
   });
 
-  it('能够识别微调实测温度相对烤箱档案的持续漂移', () => {
+  it('不能从配方的旋钮设温或口感反推烤箱温差', () => {
     const cookie = RECIPES.find((r) => r.id === 'cookie')!;
     const suggested = detectOvenDriftSuggestion(cookie, calibratedOven, {
       id: 'k1',
@@ -185,7 +186,7 @@ describe('bakingMath 核心换算与烤箱温差校准引擎', () => {
       actualMins: 16,
       note: '偏焦'
     });
-    expect(suggested).toBe(20);
+    expect(suggested).toBeNull();
   });
 
   it('时间格式化 MM:SS 准确补零且防负数', () => {

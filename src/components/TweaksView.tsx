@@ -1,13 +1,16 @@
+import { hasBakeStages } from '../utils/recipeModel';
 import React, { useMemo, useState } from 'react';
 import { ArrowLeft, BookOpen, HelpCircle, PenLine, Plus, Search } from 'lucide-react';
 import type {
+  BakeWork,
   MoldId,
   OvenProfile,
   Recipe,
   RecipeTweakRecord,
   TweakStatusTag
 } from '../types/baking';
-import { detectOvenDriftSuggestion, getMoldOption, isCulinaryRecipe } from '../utils/bakingMath';
+import { getMoldOption, getMoldScaleFactor, getAllMoldCatalog, isPortionRecipe, sugarAtScale, SERVING_IDS } from '../utils/bakingMath';
+import { presetText } from '../utils/timers';
 import { BottomSheet } from './BottomSheet';
 import { RecipeCover } from './RecipeCover';
 
@@ -29,8 +32,8 @@ interface TweaksViewProps {
     setAsDefault: boolean;
   }) => void;
   onSetDefaultLog: (recipeId: string, logId: string) => void;
-  onSyncOvenOffset: (newOffsetC: number) => void;
-  onCookWithTweak: (recipeId: string, moldId: MoldId) => void;
+  works: BakeWork[];
+  onCookWithTweak: (recipeId: string, moldId: MoldId, logId?: string) => void;
   onGoRecipesTab: () => void;
   onOpenGuide: () => void;
 }
@@ -44,7 +47,7 @@ export const TweaksView: React.FC<TweaksViewProps> = ({
   onSelectRecipeId,
   onAddTweakLog,
   onSetDefaultLog,
-  onSyncOvenOffset,
+  works,
   onCookWithTweak,
   onGoRecipesTab,
   onOpenGuide
@@ -75,13 +78,12 @@ export const TweaksView: React.FC<TweaksViewProps> = ({
         return { rec, recipe, activeLog };
       })
       .filter((x): x is NonNullable<typeof x> => Boolean(x))
-      .filter(({ rec, recipe, activeLog }) => {
+      .filter(({ rec, recipe }) => {
         if (filter !== 'all' && rec.status !== filter) return false;
         if (!q) return true;
         return (
           recipe.name.toLowerCase().includes(q) ||
-          activeLog.note.toLowerCase().includes(q) ||
-          activeLog.statusTag.toLowerCase().includes(q)
+          rec.logs.some(l => l.note.toLowerCase().includes(q) || l.statusTag.toLowerCase().includes(q))
         );
       });
   }, [allRecs, recipes, filter, query]);
@@ -94,8 +96,9 @@ export const TweaksView: React.FC<TweaksViewProps> = ({
 
     setDraftRecipeId(recipe.id);
     setDraftTag('完美定版');
-    setDraftMoldId(active?.moldId ?? recipe.baseMoldId);
-    setDraftSugarDelta(active?.sugarDelta ?? 0);
+    const mid = active && Object.hasOwn(getAllMoldCatalog(oven.customMolds), active.moldId) ? active.moldId : recipe.baseMoldId;
+    setDraftMoldId(mid);
+    setDraftSugarDelta(sugarAtScale(recipe, getMoldScaleFactor(recipe.baseMoldId, mid, oven.customMolds), active)?.delta ?? 0);
     setDraftTemp(
       active?.actualTemp ??
         (recipe.baseTemp
@@ -104,20 +107,13 @@ export const TweaksView: React.FC<TweaksViewProps> = ({
             : recipe.baseTemp
           : 150)
     );
-    setDraftMins(active?.actualMins ?? recipe.baseBakeMinutes ?? 30);
+    setDraftMins((hasBakeStages(recipe) ? recipe.baseBakeMinutes : active?.actualMins) ?? recipe.baseBakeMinutes ?? 30);
     setDraftNote('');
     setDraftDefault(true);
     setRecordOpen(true);
   };
 
-  const handleRecipeSelectInDraft = (nextId: string) => {
-    const r = recipes.find((x) => x.id === nextId);
-    if (!r) return;
-    setDraftRecipeId(nextId);
-    setDraftMoldId(r.baseMoldId);
-    setDraftTemp(r.baseTemp ? (oven.autoCalibrate ? r.baseTemp - oven.offsetC : r.baseTemp) : 150);
-    setDraftMins(r.baseBakeMinutes ?? 30);
-  };
+  const handleRecipeSelectInDraft = (nextId: string) => openQuickRecord(nextId);
 
   const handleSaveDraft = () => {
     const r = recipes.find((x) => x.id === draftRecipeId);
@@ -126,7 +122,7 @@ export const TweaksView: React.FC<TweaksViewProps> = ({
       recipeId: r.id,
       statusTag: draftTag,
       moldId: draftMoldId,
-      sugarDelta: draftSugarDelta,
+      sugarDelta: draftSugar ? draftSugarDelta : 0,
       actualTemp: r.noOven ? undefined : draftTemp,
       actualMins: r.noOven ? undefined : draftMins,
       note:
@@ -139,7 +135,9 @@ export const TweaksView: React.FC<TweaksViewProps> = ({
   };
 
   const draftRecipe = recipes.find((r) => r.id === draftRecipeId) ?? recipes[0];
-  const draftSugarBase = draftRecipe.ingredients.find((i) => i.isSugar)?.amount ?? 45;
+  const draftSugar = sugarAtScale(draftRecipe, getMoldScaleFactor(draftRecipe.baseMoldId, draftMoldId, oven.customMolds));
+  const draftMolds = isPortionRecipe(draftRecipe) ? SERVING_IDS :
+    [...new Set([...draftRecipe.supportedMoldIds, ...(oven.customMolds ?? []).map(m => m.id)])];
 
   // ==================== 单品详情 Diff 视图 ====================
   if (selectedRecipeId && tweaks[selectedRecipeId]) {
@@ -147,8 +145,9 @@ export const TweaksView: React.FC<TweaksViewProps> = ({
     const recipe = recipes.find((r) => r.id === selectedRecipeId);
     if (!recipe) return null;
     const activeLog = rec.logs.find((l) => l.id === rec.activeLogId) ?? rec.logs[0];
-    const baseSugar = recipe.ingredients.find((i) => i.isSugar)?.amount ?? 0;
-    const suggestedOffset = detectOvenDriftSuggestion(recipe, oven, activeLog);
+    const scale = activeLog.snapshot?.scale ?? getMoldScaleFactor(recipe.baseMoldId, activeLog.moldId, oven.customMolds);
+    const sugar = sugarAtScale(recipe, scale, activeLog);
+    const savedMoldExists = Object.hasOwn(getAllMoldCatalog(oven.customMolds), activeLog.moldId);
 
     const diffRows = [
       !recipe.noOven && recipe.baseTemp && typeof activeLog.actualTemp === 'number'
@@ -169,19 +168,19 @@ export const TweaksView: React.FC<TweaksViewProps> = ({
             changed: activeLog.actualMins !== recipe.baseBakeMinutes
           }
         : null,
-      baseSugar > 0
+      sugar
         ? {
-            label: '主糖用量',
-            base: `${baseSugar}g`,
-            mine: `${Math.max(0, baseSugar + activeLog.sugarDelta)}g`,
-            delta: activeLog.sugarDelta > 0 ? `+${activeLog.sugarDelta}g` : `${activeLog.sugarDelta}g`,
-            changed: activeLog.sugarDelta !== 0
+            label: sugar.name,
+            base: sugar.base + 'g',
+            mine: sugar.actual + 'g',
+            delta: (sugar.delta > 0 ? '+' : '') + sugar.delta + 'g',
+            changed: sugar.delta !== 0
           }
         : null,
       {
-        label: isCulinaryRecipe(recipe) ? '份量' : '模具',
+        label: isPortionRecipe(recipe) ? '份量' : '模具',
         base: getMoldOption(recipe.baseMoldId, oven.customMolds).name.replace('活底', ''),
-        mine: getMoldOption(activeLog.moldId, oven.customMolds).name.replace('活底', ''),
+        mine: activeLog.snapshot?.moldName ?? getMoldOption(activeLog.moldId, oven.customMolds).name.replace('活底', ''),
         delta: '已换',
         changed: activeLog.moldId !== recipe.baseMoldId
       }
@@ -245,25 +244,13 @@ export const TweaksView: React.FC<TweaksViewProps> = ({
             </div>
           </div>
 
-          {suggestedOffset !== null && (
-            <div className="p-3 rounded-2xl bg-[#FFF4DB] border border-[#F0CE82] text-[#8A4F08] flex items-center justify-between gap-2 text-xs">
-              <span className="font-semibold">
-                实测偏高约 <strong>{suggestedOffset}℃</strong>，是否同步烤箱？
-              </span>
-              <button
-                type="button"
-                onClick={() => onSyncOvenOffset(suggestedOffset)}
-                className="px-3 py-1.5 rounded-xl bg-[#9E4615] text-white font-bold cursor-pointer shrink-0"
-              >
-                同步
-              </button>
-            </div>
-          )}
-
           <div className="space-y-2.5">
             <div className="text-xs font-bold text-[#6E5E52] px-1">历次记录（{rec.logs.length}）</div>
             {rec.logs.map((log) => {
               const isCurrent = log.id === rec.activeLogId;
+              const saved = log.snapshot;
+              const work = saved?.workId ? works.find(w => w.id === saved.workId) : null;
+              const other = isCurrent ? null : activeLog.snapshot;
               return (
                 <div
                   key={log.id}
@@ -298,6 +285,27 @@ export const TweaksView: React.FC<TweaksViewProps> = ({
                     )}
                   </div>
                   <p className="text-xs leading-relaxed text-[#2B1F17]">{log.note}</p>
+                  {saved && <>
+                    <div className="flex gap-3 items-start">
+                      {work && <a href={work.photoDataUrl} download={work.title + '.jpg'} aria-label="保存本炉照片"><img alt={work.title} src={work.photoDataUrl} className="w-16 h-16 rounded-xl object-cover" /></a>}
+                      <details className="flex-1 min-w-0 text-xs leading-6 text-[#685548]">
+                        <summary className="font-bold cursor-pointer">{saved.moldName}{saved.temperature ? ' · ' + saved.temperature + '℃ · ' + saved.minutes + ' 分钟' : ''} · 用量与计时</summary>
+                        {other && <p className="font-bold">括号内为与默认记录的差值</p>}
+                        {saved.quantities.map(q => {
+                          const ref = other?.quantities.find(i => i.id === q.id && i.unit === q.unit);
+                          const diff = ref && Number((q.amount - ref.amount).toFixed(2));
+                          return <div key={q.id} className="flex justify-between gap-3"><span>{q.name}</span><span>{q.amount}{q.unit}{!!diff && '（' + (diff > 0 ? '+' : '') + diff + q.unit + '）'}</span></div>;
+                        })}
+                        {saved.timers.map(t => {
+                          const ref = other?.timers.find(i => i.id === t.id);
+                          const diff = ref && t.seconds - ref.seconds;
+                          return <div key={t.id}>第 {t.step} 步 · {t.label} {presetText(t.seconds)}
+                            {!!diff && '（' + (diff > 0 ? '+' : '') + diff + ' 秒）'}</div>;
+                        })}
+                      </details>
+                    </div>
+                    {log.isPerfect && <button type="button" className="w-full py-2.5 text-sm font-bold rounded-xl bg-[#E7F4ED] text-[#245D42]" onClick={() => onCookWithTweak(recipe.id, log.moldId, log.id)}>复刻这一炉</button>}
+                  </>}
                 </div>
               );
             })}
@@ -315,7 +323,7 @@ export const TweaksView: React.FC<TweaksViewProps> = ({
             </button>
             <button
               type="button"
-              onClick={() => onCookWithTweak(recipe.id, activeLog.moldId)}
+              onClick={() => onCookWithTweak(recipe.id, savedMoldExists ? activeLog.moldId : recipe.baseMoldId, savedMoldExists ? undefined : activeLog.id)}
               className="flex-1 h-[52px] rounded-2xl bg-bake-primary-deep text-white text-sm font-extrabold shadow cursor-pointer"
             >
               用此版开始做 →
@@ -372,14 +380,19 @@ export const TweaksView: React.FC<TweaksViewProps> = ({
           </div>
 
           <div className="p-3.5 rounded-2xl bg-white border border-[#E8DDD0] space-y-2.5 text-xs">
-            <div className="flex items-center justify-between">
+            <label className="flex items-center justify-between font-bold">{isPortionRecipe(draftRecipe) ? '份量' : '本次模具'}
+              <select value={draftMoldId} onChange={e => { setDraftMoldId(e.target.value); setDraftSugarDelta(0); }} className="bg-[#FBF5EC] rounded-xl p-2 max-w-[65%]">
+                {draftMolds.map(mid => <option key={mid} value={mid}>{getMoldOption(mid, oven.customMolds).name}</option>)}
+              </select>
+            </label>
+            {draftSugar && (<div className="flex items-center justify-between">
               <span className="font-bold">
-                糖量（实放 {Math.max(0, draftSugarBase + draftSugarDelta)}g）
+                {draftSugar.name}（实放 {Number((draftSugar.base + draftSugarDelta).toFixed(2))}g）
               </span>
               <div className="flex items-center gap-2">
                 <button
                   type="button"
-                  onClick={() => setDraftSugarDelta((v) => v - 5)}
+                  onClick={() => setDraftSugarDelta((v) => Math.max(-draftSugar.base, Number((v - 5).toFixed(2))))}
                   className="w-11 h-11 rounded-xl bg-[#FBF6EE] border border-[#E8DDD0] font-bold cursor-pointer"
                 >
                   −5
@@ -389,13 +402,13 @@ export const TweaksView: React.FC<TweaksViewProps> = ({
                 </span>
                 <button
                   type="button"
-                  onClick={() => setDraftSugarDelta((v) => v + 5)}
+                  onClick={() => setDraftSugarDelta((v) => Number((v + 5).toFixed(2)))}
                   className="w-11 h-11 rounded-xl bg-[#FBF6EE] border border-[#E8DDD0] font-bold cursor-pointer"
                 >
                   +5
                 </button>
               </div>
-            </div>
+            </div>)}
 
             {!draftRecipe.noOven && (
               <>
@@ -423,6 +436,7 @@ export const TweaksView: React.FC<TweaksViewProps> = ({
                 </div>
                 <div className="flex items-center justify-between pt-2 border-t border-[#F0E7DB]">
                   <span className="font-bold">实烤时长</span>
+                  {hasBakeStages(draftRecipe) ? <span>分段合计 {draftMins} 分 · 跟做后可分段调整</span> :
                   <div className="flex items-center gap-2">
                     <button
                       type="button"
@@ -441,7 +455,7 @@ export const TweaksView: React.FC<TweaksViewProps> = ({
                     >
                       +2
                     </button>
-                  </div>
+                  </div>}
                 </div>
               </>
             )}
@@ -640,13 +654,13 @@ export const TweaksView: React.FC<TweaksViewProps> = ({
                       </span>
                     </div>
                     <div className="flex flex-wrap gap-1.5 mt-2 tabular-nums">
-                      <span className="px-2 py-0.5 rounded-lg bg-[#FDF0E5] text-[#9E4615] text-xs font-bold">
+                      {recipe.ingredients.some(i => i.isSugar) && <span className="px-2 py-0.5 rounded-lg bg-[#FDF0E5] text-[#9E4615] text-xs font-bold">
                         {activeLog.sugarDelta === 0
                           ? '原糖'
                           : activeLog.sugarDelta > 0
                             ? `糖 +${activeLog.sugarDelta}g`
                             : `糖 ${activeLog.sugarDelta}g`}
-                      </span>
+                      </span>}
                       {typeof activeLog.actualTemp === 'number' && (
                         <span className="px-2 py-0.5 rounded-lg bg-[#FDF0E5] text-[#9E4615] text-xs font-bold">
                           {activeLog.actualTemp}℃ · {activeLog.actualMins ?? recipe.baseBakeMinutes}分

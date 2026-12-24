@@ -35,8 +35,7 @@ interface RecordsViewProps {
     setAsDefault: boolean;
   }) => void;
   onSetDefaultLog: (recipeId: string, logId: string) => void;
-  onSyncOvenOffset: (newOffsetC: number) => void;
-  onCookWithTweak: (recipeId: string, moldId: MoldId) => void;
+  onCookWithTweak: (recipeId: string, moldId: MoldId, logId?: string) => void;
   onOpenRecipe: (recipeId: string) => void;
   onGoRecipesTab: () => void;
   onOpenGuide: () => void;
@@ -60,7 +59,6 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
   onDeleteWork,
   onAddTweakLog,
   onSetDefaultLog,
-  onSyncOvenOffset,
   onCookWithTweak,
   onOpenRecipe,
   onGoRecipesTab,
@@ -152,7 +150,7 @@ export const RecordsView: React.FC<RecordsViewProps> = ({
           onSelectRecipeId={onSelectTweakRecipeId}
           onAddTweakLog={onAddTweakLog}
           onSetDefaultLog={onSetDefaultLog}
-          onSyncOvenOffset={onSyncOvenOffset}
+          works={works}
           onCookWithTweak={onCookWithTweak}
           onGoRecipesTab={onGoRecipesTab}
           onOpenGuide={onOpenGuide}

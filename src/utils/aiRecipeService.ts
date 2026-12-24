@@ -1,3 +1,4 @@
+import { prepareRecipe } from './recipeModel';
 import { Capacitor, CapacitorHttp } from '@capacitor/core';
 import type {
   AiServiceConfig,
@@ -59,7 +60,7 @@ const VALID_CATEGORIES: RecipeCategory[] = [
   '泡芙塔派',
   '布丁慕斯',
   '面包司康',
-  '免烤箱'
+  '中式糕点', '中式糖水', '糖果小吃', '免烤箱'
 ];
 
 const VALID_MOLDS: MoldId[] = ['round_4', 'round_6', 'round_8', 'toast_450', 'pan_28', 'cup_6'];
@@ -335,7 +336,12 @@ export function normalizeAndAuditAiRecipe(
   const coverPromptEn = text(rawObj.coverPromptEn).slice(0, 2000) ||
       `Japanese bakery magazine macro food photography of ${name}, warm morning window light, soft cream linen tablecloth, white ceramic plate, warm butter cream palette, shallow depth of field, appetizing, no text, no watermark`;
 
-  return { recipe, auditNotes, coverPromptEn };
+  const main = steps.filter(s => s.timerPreset?.theme === 'oven' && /烘烤|烤制|入炉/.test(s.phase) && !/预热/.test(s.phase));
+  for (const s of steps) {
+    if (s.timerPreset?.theme === 'oven' && /预热/.test(s.phase)) s.timerPreset.role = 'preheat';
+  }
+  if (main.length === 1 && main[0].timerPreset) main[0].timerPreset.role = 'main';
+  return { recipe: prepareRecipe(recipe), auditNotes, coverPromptEn };
 }
 
 export const CHAT_TIMEOUT_MS = 25000;
@@ -914,7 +920,7 @@ export async function callDeepSeekCompletion(
 const RECIPE_SCHEMA_PROMPT = `{
   "name": "甜品名称(<=14字)",
   "subtitle": "一句话卖点(<=18字)",
-  "category": "蛋糕|芝士|饼干|泡芙塔派|布丁慕斯|面包司康|免烤箱 之一",
+  "category": "蛋糕|芝士|饼干|泡芙塔派|布丁慕斯|面包司康|中式糕点|中式糖水|糖果小吃|免烤箱 之一",
   "difficulty": 1或2或3,
   "totalMinutes": 预计总耗时分钟整数,
   "noOven": true或false,
@@ -950,9 +956,12 @@ function buildBuiltinRecipeCatalogSummary(recipes: Recipe[] = RECIPES, query = '
   if (recipes.length > MAX_ITEMS) {
     const cleanQ = query.trim().normalize('NFKC').toLowerCase();
     const tokens = cleanQ ? cleanQ.split(/[\s,，。？！、]+/).filter((t) => t.length >= 1) : [];
-    const matched: Recipe[] = [];
+    const matched = cleanQ ? recipes.filter(r => cleanQ.includes(r.name.normalize('NFKC').toLowerCase()))
+      .sort((a,b) => b.name.length - a.name.length).slice(0, MAX_ITEMS) : [];
     if (tokens.length > 0) {
       for (const r of recipes) {
+        if (matched.length >= 25) break;
+        if (matched.includes(r)) continue;
         const hay = `${r.name} ${r.subtitle} ${r.category} ${r.noOven ? '免烤箱' : ''} ${r.difficulty === 1 ? '新手' : ''}`.toLowerCase();
         if (tokens.some((t) => hay.includes(t) || (t.length >= 2 && r.name.toLowerCase().includes(t.slice(0, 2))))) {
           matched.push(r);

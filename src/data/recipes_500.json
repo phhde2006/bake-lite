@@ -141,7 +141,7 @@
           "id": "lib_001_t2",
           "label": "打发蛋白",
           "seconds": 300,
-          "theme": "oven"
+          "theme": "rest"
         }
       },
       {
@@ -184,7 +184,8 @@
           "id": "lib_001_t4",
           "label": "烘烤蛋糕",
           "seconds": 1800,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         }
       },
       {
@@ -378,13 +379,7 @@
           "cue": "色泽均匀、质地达标即可进入下一步",
           "illustrationKey": "fold_good"
         },
-        "warn": "牛奶和柠檬汁一次加入过多易消泡",
-        "timerPreset": {
-          "id": "lib_002_t4",
-          "label": "烘烤",
-          "seconds": 2100,
-          "theme": "oven"
-        }
+        "warn": "牛奶和柠檬汁一次加入过多易消泡"
       },
       {
         "index": 5,
@@ -401,7 +396,8 @@
           "id": "lib_002_t5",
           "label": "烘烤",
           "seconds": 2100,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         },
         "ovenTempBase": 175
       }
@@ -526,14 +522,7 @@
           "cue": "提起打蛋器有清晰纹路且不消散",
           "illustrationKey": "savory_done"
         },
-        "warn": "面粉过筛避免结块",
-        "ovenTempBase": 180,
-        "timerPreset": {
-          "id": "lib_003_t1",
-          "label": "烘烤",
-          "seconds": 2100,
-          "theme": "oven"
-        }
+        "warn": "面粉过筛避免结块"
       },
       {
         "index": 2,
@@ -557,7 +546,8 @@
           "id": "lib_003_t2",
           "label": "烘烤",
           "seconds": 2100,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         }
       },
       {
@@ -777,7 +767,8 @@
           "id": "lib_004_t4",
           "label": "烘烤",
           "seconds": 2100,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         }
       },
       {
@@ -951,13 +942,7 @@
           "cue": "取少量面糊入盘呈大理石纹状",
           "illustrationKey": "savory_done"
         },
-        "warn": "不可过度搅拌",
-        "timerPreset": {
-          "id": "lib_005_t4",
-          "label": "烘烤",
-          "seconds": 1800,
-          "theme": "oven"
-        }
+        "warn": "不可过度搅拌"
       },
       {
         "index": 5,
@@ -975,7 +960,8 @@
           "id": "lib_005_t5",
           "label": "烘烤",
           "seconds": 1800,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         }
       }
     ],
@@ -1101,14 +1087,7 @@
           "cue": "搅拌后如奶油般顺滑无颗粒",
           "illustrationKey": "butter_soft"
         },
-        "warn": "面粉未过筛易结块",
-        "ovenTempBase": 180,
-        "timerPreset": {
-          "id": "lib_006_t1",
-          "label": "烘烤",
-          "seconds": 900,
-          "theme": "oven"
-        }
+        "warn": "面粉未过筛易结块"
       },
       {
         "index": 2,
@@ -1133,7 +1112,8 @@
           "id": "lib_006_t2",
           "label": "烘烤",
           "seconds": 900,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         }
       },
       {
@@ -1298,14 +1278,7 @@
           "cue": "体积膨胀3倍，颜色发白如奶油",
           "illustrationKey": "butter_soft"
         },
-        "warn": "黄油软化不够易结块",
-        "ovenTempBase": 180,
-        "timerPreset": {
-          "id": "lib_007_t1",
-          "label": "烘烤",
-          "seconds": 2100,
-          "theme": "oven"
-        }
+        "warn": "黄油软化不够易结块"
       },
       {
         "index": 2,
@@ -1354,7 +1327,8 @@
           "id": "lib_007_t3",
           "label": "烘烤",
           "seconds": 2100,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         }
       },
       {
@@ -1502,7 +1476,7 @@
           "id": "lib_008_t1",
           "label": "蒸芋头",
           "seconds": 300,
-          "theme": "oven"
+          "theme": "rest"
         }
       },
       {
@@ -1521,14 +1495,7 @@
           "cue": "表面有光泽，提起打蛋器有纹路不消失",
           "illustrationKey": "fold_good"
         },
-        "warn": "蛋白霜不可消泡",
-        "ovenTempBase": 180,
-        "timerPreset": {
-          "id": "lib_008_t2",
-          "label": "烘烤蛋糕糊",
-          "seconds": 2100,
-          "theme": "oven"
-        }
+        "warn": "蛋白霜不可消泡"
       },
       {
         "index": 3,
@@ -1546,7 +1513,8 @@
           "id": "lib_008_t3",
           "label": "烘烤蛋糕体",
           "seconds": 2100,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         }
       },
       {
@@ -1755,7 +1723,8 @@
           "id": "lib_009_t5",
           "label": "烘烤",
           "seconds": 2100,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         }
       }
     ],
@@ -1902,7 +1871,7 @@
           "id": "lib_010_t3",
           "label": "打发",
           "seconds": 300,
-          "theme": "oven"
+          "theme": "rest"
         }
       },
       {
@@ -1943,7 +1912,8 @@
           "id": "lib_010_t5",
           "label": "烘烤",
           "seconds": 900,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         },
         "ovenTempBase": 180
       }
@@ -2110,7 +2080,8 @@
           "id": "lib_011_t4",
           "label": "烘烤",
           "seconds": 900,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         }
       },
       {
@@ -2332,7 +2303,8 @@
           "id": "lib_012_t4",
           "label": "烘烤",
           "seconds": 1500,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         }
       },
       {
@@ -2500,7 +2472,7 @@
           "id": "lib_013_t2",
           "label": "打发",
           "seconds": 300,
-          "theme": "oven"
+          "theme": "rest"
         }
       },
       {
@@ -2541,7 +2513,8 @@
           "id": "lib_013_t4",
           "label": "烘烤",
           "seconds": 1500,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         }
       },
       {
@@ -2688,9 +2661,10 @@
         "ovenTempBase": 180,
         "timerPreset": {
           "id": "lib_014_t1",
-          "label": "烘烤",
+          "label": "烤箱预热",
           "seconds": 600,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "preheat"
         }
       },
       {
@@ -2879,14 +2853,7 @@
           "cue": "细腻无颗粒，倒入模具",
           "illustrationKey": "savory_done"
         },
-        "warn": "面粉未过筛易结块",
-        "ovenTempBase": 180,
-        "timerPreset": {
-          "id": "lib_015_t1",
-          "label": "烘烤",
-          "seconds": 1080,
-          "theme": "oven"
-        }
+        "warn": "面粉未过筛易结块"
       },
       {
         "index": 2,
@@ -2911,7 +2878,8 @@
           "id": "lib_015_t2",
           "label": "烘烤",
           "seconds": 1080,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         }
       },
       {
@@ -3119,7 +3087,8 @@
           "id": "lib_016_t4",
           "label": "烘烤",
           "seconds": 1500,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         }
       },
       {
@@ -3279,7 +3248,7 @@
           "id": "lib_017_t2",
           "label": "融化",
           "seconds": 300,
-          "theme": "oven"
+          "theme": "rest"
         }
       },
       {
@@ -3319,7 +3288,8 @@
           "id": "lib_017_t4",
           "label": "烘烤",
           "seconds": 1080,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         }
       }
     ],
@@ -3518,7 +3488,8 @@
           "id": "lib_018_t5",
           "label": "烘烤",
           "seconds": 2100,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         }
       }
     ],
@@ -3697,7 +3668,8 @@
           "id": "lib_019_t4",
           "label": "烘烤",
           "seconds": 1200,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         },
         "ovenTempBase": 170
       }
@@ -3871,7 +3843,8 @@
           "id": "lib_020_t4",
           "label": "烘烤",
           "seconds": 1500,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         }
       },
       {
@@ -4065,7 +4038,8 @@
           "id": "lib_021_t3",
           "label": "烘烤",
           "seconds": 1800,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         }
       },
       {
@@ -4259,7 +4233,8 @@
           "id": "lib_022_t4",
           "label": "烘烤",
           "seconds": 2100,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         }
       },
       {
@@ -4403,14 +4378,7 @@
           "cue": "提起打蛋器头面糊呈倒三角不塌陷",
           "illustrationKey": "fold_good"
         },
-        "warn": "蛋白不能与蛋黄油水混合",
-        "ovenTempBase": 180,
-        "timerPreset": {
-          "id": "lib_023_t1",
-          "label": "烘烤",
-          "seconds": 2100,
-          "theme": "oven"
-        }
+        "warn": "蛋白不能与蛋黄油水混合"
       },
       {
         "index": 2,
@@ -4451,7 +4419,8 @@
           "id": "lib_023_t3",
           "label": "烘烤",
           "seconds": 2100,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         }
       },
       {
@@ -5053,10 +5022,18 @@
         "warn": "平底锅需烧热后放油防粘",
         "timerPreset": {
           "id": "lib_026_t3",
-          "label": "饼皮煎制",
-          "seconds": 120,
+          "label": "煎第一面",
+          "seconds": 60,
           "theme": "rest"
-        }
+        },
+        "additionalTimers": [
+          {
+            "id": "lib_026_t3_part2",
+            "label": "翻面后煎制",
+            "seconds": 60,
+            "theme": "rest"
+          }
+        ]
       },
       {
         "index": 4,
@@ -5220,7 +5197,7 @@
           "id": "lib_027_t2",
           "label": "打发",
           "seconds": 300,
-          "theme": "oven"
+          "theme": "rest"
         }
       },
       {
@@ -5402,14 +5379,7 @@
           "cue": "颜色变浅，体积膨胀，提起打蛋器有纹路不消失",
           "illustrationKey": "butter_soft"
         },
-        "warn": "黄油不能融化过度",
-        "ovenTempBase": 180,
-        "timerPreset": {
-          "id": "lib_028_t1",
-          "label": "烘烤",
-          "seconds": 2100,
-          "theme": "oven"
-        }
+        "warn": "黄油不能融化过度"
       },
       {
         "index": 2,
@@ -5434,7 +5404,8 @@
           "id": "lib_028_t2",
           "label": "烘烤",
           "seconds": 2100,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         }
       },
       {
@@ -5626,7 +5597,7 @@
           "id": "lib_029_t2",
           "label": "打发蛋白",
           "seconds": 600,
-          "theme": "oven"
+          "theme": "rest"
         }
       },
       {
@@ -5676,7 +5647,8 @@
           "id": "lib_029_t4",
           "label": "烘烤蛋糕胚",
           "seconds": 2100,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         }
       },
       {
@@ -5885,7 +5857,8 @@
           "id": "lib_030_t4",
           "label": "烘烤",
           "seconds": 1500,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         }
       },
       {
@@ -6061,13 +6034,7 @@
           "cue": "色泽均匀、质地达标即可进入下一步",
           "illustrationKey": "basque_bake"
         },
-        "warn": "蛋糕体需均匀倒入模具",
-        "timerPreset": {
-          "id": "lib_031_t3",
-          "label": "烘烤/冷藏/炖煮",
-          "seconds": 600,
-          "theme": "oven"
-        }
+        "warn": "蛋糕体需均匀倒入模具"
       },
       {
         "index": 4,
@@ -6085,9 +6052,10 @@
         "warn": "表面需均匀涂抹果酱",
         "timerPreset": {
           "id": "lib_031_t4",
-          "label": "烘烤/冷藏/炖煮",
+          "label": "烘烤",
           "seconds": 900,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         },
         "ovenTempBase": 180
       }
@@ -6266,7 +6234,8 @@
           "id": "lib_032_t4",
           "label": "烘烤",
           "seconds": 1800,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         }
       },
       {
@@ -6470,7 +6439,8 @@
           "id": "lib_033_t5",
           "label": "烘烤",
           "seconds": 2700,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         }
       }
     ],
@@ -6649,7 +6619,8 @@
           "id": "lib_034_t4",
           "label": "烘烤",
           "seconds": 1800,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         }
       },
       {
@@ -6845,7 +6816,8 @@
           "id": "lib_035_t4",
           "label": "烘烤",
           "seconds": 1500,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         }
       },
       {
@@ -6987,14 +6959,7 @@
           "cue": "体积膨胀3倍，颜色变浅",
           "illustrationKey": "butter_soft"
         },
-        "warn": "黄油不能打发过度",
-        "ovenTempBase": 180,
-        "timerPreset": {
-          "id": "lib_036_t1",
-          "label": "烘烤",
-          "seconds": 2100,
-          "theme": "oven"
-        }
+        "warn": "黄油不能打发过度"
       },
       {
         "index": 2,
@@ -7030,13 +6995,7 @@
           "cue": "果仁均匀铺满模具底部",
           "illustrationKey": "savory_done"
         },
-        "warn": "模具需无油无水",
-        "timerPreset": {
-          "id": "lib_036_t3",
-          "label": "烘烤",
-          "seconds": 600,
-          "theme": "oven"
-        }
+        "warn": "模具需无油无水"
       },
       {
         "index": 4,
@@ -7063,8 +7022,10 @@
           "id": "lib_036_t4",
           "label": "烘烤",
           "seconds": 2100,
-          "theme": "oven"
-        }
+          "theme": "oven",
+          "role": "main"
+        },
+        "ovenTempBase": 180
       }
     ],
     "baseTemp": 180,
@@ -7216,7 +7177,7 @@
           "id": "lib_037_t2",
           "label": "搅拌混合",
           "seconds": 600,
-          "theme": "oven"
+          "theme": "rest"
         }
       },
       {
@@ -7243,7 +7204,7 @@
           "id": "lib_037_t3",
           "label": "焖蒸定型",
           "seconds": 600,
-          "theme": "oven"
+          "theme": "rest"
         }
       },
       {
@@ -7860,7 +7821,8 @@
           "id": "lib_040_t4",
           "label": "烘烤",
           "seconds": 1800,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         }
       },
       {
@@ -8078,7 +8040,8 @@
           "id": "lib_041_t5",
           "label": "烘烤",
           "seconds": 1500,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         }
       }
     ],
@@ -8252,7 +8215,8 @@
           "id": "lib_042_t3",
           "label": "烘烤",
           "seconds": 2700,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         }
       },
       {
@@ -8396,14 +8360,7 @@
           "cue": "呈细腻颗粒状",
           "illustrationKey": "butter_soft"
         },
-        "warn": "黄油不能过热融化",
-        "ovenTempBase": 180,
-        "timerPreset": {
-          "id": "lib_043_t1",
-          "label": "烘烤",
-          "seconds": 1500,
-          "theme": "oven"
-        }
+        "warn": "黄油不能过热融化"
       },
       {
         "index": 2,
@@ -8468,7 +8425,7 @@
         "timerPreset": {
           "id": "lib_043_t4",
           "label": "冷藏",
-          "seconds": 2400,
+          "seconds": 14400,
           "theme": "rest"
         }
       }
@@ -9007,8 +8964,8 @@
         "warn": "茶包泡水不可过久",
         "timerPreset": {
           "id": "lib_046_t1",
-          "label": "冷藏定型",
-          "seconds": 7200,
+          "label": "浸泡茶包",
+          "seconds": 600,
           "theme": "rest"
         }
       },
@@ -9048,7 +9005,7 @@
           "id": "lib_046_t3",
           "label": "搅拌定型",
           "seconds": 300,
-          "theme": "oven"
+          "theme": "rest"
         }
       },
       {
@@ -10380,7 +10337,7 @@
           "id": "lib_053_t4",
           "label": "镜面熬制",
           "seconds": 600,
-          "theme": "oven"
+          "theme": "rest"
         }
       },
       {
@@ -10696,7 +10653,7 @@
           "id": "lib_055_t1",
           "label": "蒸煮",
           "seconds": 1800,
-          "theme": "oven"
+          "theme": "rest"
         }
       },
       {
@@ -10739,9 +10696,9 @@
         "warn": "吉利丁片一定要泡透，否则易结块",
         "timerPreset": {
           "id": "lib_055_t3",
-          "label": "熬煮",
-          "seconds": 900,
-          "theme": "oven"
+          "label": "小火煮波波粒",
+          "seconds": 180,
+          "theme": "rest"
         }
       },
       {
@@ -11283,8 +11240,8 @@
         "warn": "茶水不可过烫，避免吉利丁融化",
         "timerPreset": {
           "id": "lib_058_t1",
-          "label": "冷藏定型",
-          "seconds": 7200,
+          "label": "静置取茶汁",
+          "seconds": 300,
           "theme": "rest"
         }
       },
@@ -11643,7 +11600,7 @@
           "id": "lib_060_t1",
           "label": "炖煮",
           "seconds": 600,
-          "theme": "oven"
+          "theme": "rest"
         }
       },
       {
@@ -11664,7 +11621,7 @@
           "id": "lib_060_t2",
           "label": "炖煮",
           "seconds": 300,
-          "theme": "oven"
+          "theme": "rest"
         }
       },
       {
@@ -11819,7 +11776,7 @@
           "id": "lib_061_t1",
           "label": "搅打",
           "seconds": 300,
-          "theme": "oven"
+          "theme": "rest"
         }
       },
       {
@@ -11870,14 +11827,24 @@
         "ovenTempBase": 180,
         "timerPreset": {
           "id": "lib_061_t4",
-          "label": "烘烤",
+          "label": "第一段烘烤",
           "seconds": 600,
-          "theme": "oven"
-        }
+          "theme": "oven",
+          "role": "stage"
+        },
+        "additionalTimers": [
+          {
+            "id": "lib_061_t4_part2",
+            "label": "翻面后烤",
+            "seconds": 480,
+            "theme": "oven",
+            "role": "stage"
+          }
+        ]
       }
     ],
     "baseTemp": 180,
-    "baseBakeMinutes": 10
+    "baseBakeMinutes": 18
   },
   {
     "id": "lib_062",
@@ -11996,7 +11963,7 @@
           "id": "lib_062_t2",
           "label": "融化",
           "seconds": 300,
-          "theme": "oven"
+          "theme": "rest"
         }
       },
       {
@@ -12051,14 +12018,24 @@
         "ovenTempBase": 180,
         "timerPreset": {
           "id": "lib_062_t5",
-          "label": "烘烤",
-          "seconds": 10800,
-          "theme": "oven"
-        }
+          "label": "第一段烘烤",
+          "seconds": 600,
+          "theme": "oven",
+          "role": "stage"
+        },
+        "additionalTimers": [
+          {
+            "id": "lib_062_t5_part2",
+            "label": "翻面后烤",
+            "seconds": 480,
+            "theme": "oven",
+            "role": "stage"
+          }
+        ]
       }
     ],
     "baseTemp": 180,
-    "baseBakeMinutes": 10
+    "baseBakeMinutes": 18
   },
   {
     "id": "lib_063",
@@ -12224,7 +12201,8 @@
           "id": "lib_063_t3",
           "label": "烘烤",
           "seconds": 720,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         }
       },
       {
@@ -12242,8 +12220,8 @@
         "warn": "糖霜未干时不可移动",
         "timerPreset": {
           "id": "lib_063_t4",
-          "label": "冷藏定型",
-          "seconds": 180,
+          "label": "静置凝固",
+          "seconds": 1800,
           "theme": "rest"
         }
       }
@@ -12441,14 +12419,24 @@
         "ovenTempBase": 180,
         "timerPreset": {
           "id": "lib_064_t5",
-          "label": "烘烤",
+          "label": "第一段烘烤",
           "seconds": 720,
-          "theme": "oven"
-        }
+          "theme": "oven",
+          "role": "stage"
+        },
+        "additionalTimers": [
+          {
+            "id": "lib_064_t5_part2",
+            "label": "翻面后烤",
+            "seconds": 600,
+            "theme": "oven",
+            "role": "stage"
+          }
+        ]
       }
     ],
     "baseTemp": 180,
-    "baseBakeMinutes": 12
+    "baseBakeMinutes": 22
   },
   {
     "id": "lib_065",
@@ -12624,9 +12612,10 @@
         "ovenTempBase": 180,
         "timerPreset": {
           "id": "lib_065_t4",
-          "label": "烘烤定型",
-          "seconds": 7200,
-          "theme": "oven"
+          "label": "烘烤",
+          "seconds": 720,
+          "theme": "oven",
+          "role": "main"
         }
       }
     ],
@@ -12789,7 +12778,8 @@
           "id": "lib_066_t4",
           "label": "烘烤",
           "seconds": 600,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         },
         "ovenTempBase": 180
       }
@@ -12961,14 +12951,24 @@
         "ovenTempBase": 180,
         "timerPreset": {
           "id": "lib_067_t5",
-          "label": "烘烤",
+          "label": "第一段烘烤",
           "seconds": 600,
-          "theme": "oven"
-        }
+          "theme": "oven",
+          "role": "stage"
+        },
+        "additionalTimers": [
+          {
+            "id": "lib_067_t5_part2",
+            "label": "翻面后烤",
+            "seconds": 480,
+            "theme": "oven",
+            "role": "stage"
+          }
+        ]
       }
     ],
     "baseTemp": 180,
-    "baseBakeMinutes": 10
+    "baseBakeMinutes": 18
   },
   {
     "id": "lib_068",
@@ -13136,7 +13136,8 @@
           "id": "lib_068_t4",
           "label": "烘烤",
           "seconds": 720,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         }
       }
     ],
@@ -13310,8 +13311,9 @@
         "timerPreset": {
           "id": "lib_069_t4",
           "label": "烘烤",
-          "seconds": 7200,
-          "theme": "oven"
+          "seconds": 720,
+          "theme": "oven",
+          "role": "main"
         }
       }
     ],
@@ -13487,7 +13489,8 @@
           "id": "lib_070_t4",
           "label": "烘烤",
           "seconds": 720,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         }
       }
     ],
@@ -13606,7 +13609,7 @@
           "id": "lib_071_t1",
           "label": "打发",
           "seconds": 300,
-          "theme": "oven"
+          "theme": "rest"
         }
       },
       {
@@ -13673,12 +13676,13 @@
           "id": "lib_071_t5",
           "label": "烘烤",
           "seconds": 720,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         }
       }
     ],
     "baseTemp": 175,
-    "baseBakeMinutes": 25
+    "baseBakeMinutes": 12
   },
   {
     "id": "lib_072",
@@ -14035,14 +14039,7 @@
           "cue": "菱格清晰不重叠",
           "illustrationKey": "cookie_dough"
         },
-        "warn": "擀面杖用力不均导致厚薄不一",
-        "ovenTempBase": 180,
-        "timerPreset": {
-          "id": "lib_073_bake",
-          "label": "烘烤计时",
-          "seconds": 900,
-          "theme": "oven"
-        }
+        "warn": "擀面杖用力不均导致厚薄不一"
       }
     ],
     "baseTemp": 180,
@@ -14226,14 +14223,24 @@
         "ovenTempBase": 180,
         "timerPreset": {
           "id": "lib_074_t5",
-          "label": "烘烤定型",
+          "label": "第一段烘烤",
           "seconds": 720,
-          "theme": "oven"
-        }
+          "theme": "oven",
+          "role": "stage"
+        },
+        "additionalTimers": [
+          {
+            "id": "lib_074_t5_part2",
+            "label": "翻面后烤",
+            "seconds": 600,
+            "theme": "oven",
+            "role": "stage"
+          }
+        ]
       }
     ],
     "baseTemp": 180,
-    "baseBakeMinutes": 12
+    "baseBakeMinutes": 22
   },
   {
     "id": "lib_075",
@@ -14416,10 +14423,12 @@
         "warn": "注意烤箱温度",
         "timerPreset": {
           "id": "lib_075_t4",
-          "label": "烘烤/冷藏/炖煮",
+          "label": "烘烤",
           "seconds": 720,
-          "theme": "oven"
-        }
+          "theme": "oven",
+          "role": "main"
+        },
+        "ovenTempBase": 160
       },
       {
         "index": 5,
@@ -14597,7 +14606,8 @@
           "id": "lib_076_t3",
           "label": "烘烤",
           "seconds": 600,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         }
       },
       {
@@ -14784,7 +14794,7 @@
         "timerPreset": {
           "id": "lib_077_t4",
           "label": "冷藏定型",
-          "seconds": 600,
+          "seconds": 1800,
           "theme": "rest"
         }
       },
@@ -14804,7 +14814,8 @@
           "id": "lib_077_t5",
           "label": "烘烤",
           "seconds": 720,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         }
       }
     ],
@@ -14973,14 +14984,24 @@
         "ovenTempBase": 180,
         "timerPreset": {
           "id": "lib_078_t4",
-          "label": "烘烤",
+          "label": "第一段烘烤",
           "seconds": 900,
-          "theme": "oven"
-        }
+          "theme": "oven",
+          "role": "stage"
+        },
+        "additionalTimers": [
+          {
+            "id": "lib_078_t4_part2",
+            "label": "翻面后烤",
+            "seconds": 600,
+            "theme": "oven",
+            "role": "stage"
+          }
+        ]
       }
     ],
     "baseTemp": 180,
-    "baseBakeMinutes": 15
+    "baseBakeMinutes": 25
   },
   {
     "id": "lib_079",
@@ -15135,14 +15156,24 @@
         "ovenTempBase": 180,
         "timerPreset": {
           "id": "lib_079_t4",
-          "label": "烘烤",
+          "label": "第一段烘烤",
           "seconds": 600,
-          "theme": "oven"
-        }
+          "theme": "oven",
+          "role": "stage"
+        },
+        "additionalTimers": [
+          {
+            "id": "lib_079_t4_part2",
+            "label": "翻面后烤",
+            "seconds": 480,
+            "theme": "oven",
+            "role": "stage"
+          }
+        ]
       }
     ],
     "baseTemp": 180,
-    "baseBakeMinutes": 10
+    "baseBakeMinutes": 18
   },
   {
     "id": "lib_080",
@@ -15314,14 +15345,24 @@
         "ovenTempBase": 180,
         "timerPreset": {
           "id": "lib_080_t4",
-          "label": "烘烤",
+          "label": "第一段烘烤",
           "seconds": 720,
-          "theme": "oven"
-        }
+          "theme": "oven",
+          "role": "stage"
+        },
+        "additionalTimers": [
+          {
+            "id": "lib_080_t4_part2",
+            "label": "翻面后烤",
+            "seconds": 600,
+            "theme": "oven",
+            "role": "stage"
+          }
+        ]
       }
     ],
     "baseTemp": 180,
-    "baseBakeMinutes": 12
+    "baseBakeMinutes": 22
   },
   {
     "id": "lib_081",
@@ -15496,7 +15537,8 @@
           "id": "lib_081_t4",
           "label": "烘烤",
           "seconds": 900,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         }
       }
     ],
@@ -15675,7 +15717,8 @@
           "id": "lib_082_t5",
           "label": "烘烤",
           "seconds": 900,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         }
       }
     ],
@@ -15867,14 +15910,24 @@
         "ovenTempBase": 180,
         "timerPreset": {
           "id": "lib_083_t5",
-          "label": "烘烤",
-          "seconds": 7200,
-          "theme": "oven"
-        }
+          "label": "第一段烘烤",
+          "seconds": 720,
+          "theme": "oven",
+          "role": "stage"
+        },
+        "additionalTimers": [
+          {
+            "id": "lib_083_t5_part2",
+            "label": "翻面后烤",
+            "seconds": 600,
+            "theme": "oven",
+            "role": "stage"
+          }
+        ]
       }
     ],
     "baseTemp": 180,
-    "baseBakeMinutes": 12
+    "baseBakeMinutes": 22
   },
   {
     "id": "lib_084",
@@ -16061,7 +16114,8 @@
           "id": "lib_084_t5",
           "label": "烘烤",
           "seconds": 720,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         }
       }
     ],
@@ -16179,8 +16233,8 @@
         "warn": "红茶水凉透再混入",
         "timerPreset": {
           "id": "lib_085_t1",
-          "label": "冷藏定型",
-          "seconds": 300,
+          "label": "泡红茶",
+          "seconds": 600,
           "theme": "rest"
         }
       },
@@ -16231,14 +16285,24 @@
         "ovenTempBase": 180,
         "timerPreset": {
           "id": "lib_085_t4",
-          "label": "烘烤",
-          "seconds": 600,
-          "theme": "oven"
-        }
+          "label": "第一段烘烤",
+          "seconds": 720,
+          "theme": "oven",
+          "role": "stage"
+        },
+        "additionalTimers": [
+          {
+            "id": "lib_085_t4_part2",
+            "label": "翻面后烤",
+            "seconds": 480,
+            "theme": "oven",
+            "role": "stage"
+          }
+        ]
       }
     ],
     "baseTemp": 180,
-    "baseBakeMinutes": 12
+    "baseBakeMinutes": 20
   },
   {
     "id": "lib_086",
@@ -16420,7 +16484,8 @@
           "id": "lib_086_t5",
           "label": "烘烤",
           "seconds": 720,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         }
       }
     ],
@@ -16553,7 +16618,7 @@
           "id": "lib_087_t2",
           "label": "打发",
           "seconds": 300,
-          "theme": "oven"
+          "theme": "rest"
         }
       },
       {
@@ -16602,7 +16667,7 @@
           "id": "lib_087_t5",
           "label": "煎制",
           "seconds": 180,
-          "theme": "oven"
+          "theme": "rest"
         }
       }
     ],
@@ -16723,12 +16788,11 @@
           "illustrationKey": "butter_soft"
         },
         "warn": "黄油别软化过度融化",
-        "ovenTempBase": 180,
         "timerPreset": {
           "id": "lib_088_t1",
           "label": "搅拌",
           "seconds": 300,
-          "theme": "oven"
+          "theme": "rest"
         }
       },
       {
@@ -16803,8 +16867,9 @@
         "timerPreset": {
           "id": "lib_088_t4",
           "label": "烘烤",
-          "seconds": 7200,
-          "theme": "oven"
+          "seconds": 720,
+          "theme": "oven",
+          "role": "main"
         }
       }
     ],
@@ -16967,7 +17032,8 @@
           "id": "lib_089_bake",
           "label": "烘烤计时",
           "seconds": 900,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         }
       }
     ],
@@ -17085,7 +17151,7 @@
           "id": "lib_090_t1",
           "label": "打发",
           "seconds": 300,
-          "theme": "oven"
+          "theme": "rest"
         }
       },
       {
@@ -17152,14 +17218,24 @@
         "ovenTempBase": 180,
         "timerPreset": {
           "id": "lib_090_t5",
-          "label": "烘烤",
+          "label": "第一段烘烤",
           "seconds": 720,
-          "theme": "oven"
-        }
+          "theme": "oven",
+          "role": "stage"
+        },
+        "additionalTimers": [
+          {
+            "id": "lib_090_t5_part2",
+            "label": "翻面后烤",
+            "seconds": 600,
+            "theme": "oven",
+            "role": "stage"
+          }
+        ]
       }
     ],
     "baseTemp": 180,
-    "baseBakeMinutes": 12
+    "baseBakeMinutes": 22
   },
   {
     "id": "lib_091",
@@ -17313,7 +17389,7 @@
           "id": "lib_091_t3",
           "label": "熬酱",
           "seconds": 300,
-          "theme": "oven"
+          "theme": "rest"
         }
       },
       {
@@ -17348,8 +17424,17 @@
           "id": "lib_091_t5",
           "label": "烘烤",
           "seconds": 1500,
-          "theme": "oven"
-        }
+          "theme": "oven",
+          "role": "main"
+        },
+        "additionalTimers": [
+          {
+            "id": "lib_091_t5_part2",
+            "label": "放凉后冷藏",
+            "seconds": 14400,
+            "theme": "rest"
+          }
+        ]
       }
     ],
     "baseTemp": 180,
@@ -17525,7 +17610,8 @@
           "id": "lib_092_t4",
           "label": "烘烤",
           "seconds": 1500,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         }
       }
     ],
@@ -17703,7 +17789,8 @@
           "id": "lib_093_t4",
           "label": "烘烤定型",
           "seconds": 1800,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         }
       }
     ],
@@ -17918,7 +18005,8 @@
           "id": "lib_094_t5",
           "label": "烘烤成熟",
           "seconds": 2700,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         }
       }
     ],
@@ -18122,7 +18210,8 @@
           "id": "lib_095_t4",
           "label": "烘烤成熟",
           "seconds": 2700,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         }
       }
     ],
@@ -18244,14 +18333,7 @@
           "cue": "混合物成团且表面光滑",
           "illustrationKey": "savory_done"
         },
-        "warn": "黄油不能融化",
-        "ovenTempBase": 180,
-        "timerPreset": {
-          "id": "lib_096_t1",
-          "label": "烘烤",
-          "seconds": 1200,
-          "theme": "oven"
-        }
+        "warn": "黄油不能融化"
       },
       {
         "index": 2,
@@ -18326,7 +18408,8 @@
           "id": "lib_096_t4",
           "label": "烘烤",
           "seconds": 1200,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         }
       }
     ],
@@ -18448,14 +18531,7 @@
           "cue": "混合物呈粗玉米粉状无大块",
           "illustrationKey": "butter_soft"
         },
-        "warn": "黄油不能太软",
-        "ovenTempBase": 180,
-        "timerPreset": {
-          "id": "lib_097_t1",
-          "label": "烘烤",
-          "seconds": 1200,
-          "theme": "oven"
-        }
+        "warn": "黄油不能太软"
       },
       {
         "index": 2,
@@ -18517,7 +18593,8 @@
           "id": "lib_097_t4",
           "label": "烘烤",
           "seconds": 1200,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         }
       }
     ],
@@ -18679,7 +18756,8 @@
           "id": "lib_098_t3",
           "label": "烘烤定型",
           "seconds": 2100,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         }
       },
       {
@@ -19239,13 +19317,7 @@
           "cue": "表面焦黄挞皮起酥",
           "illustrationKey": "cheese_smooth"
         },
-        "warn": "挞面边缘要压实",
-        "timerPreset": {
-          "id": "lib_101_t4",
-          "label": "烘烤",
-          "seconds": 1500,
-          "theme": "oven"
-        }
+        "warn": "挞面边缘要压实"
       }
     ],
     "baseTemp": 180,
@@ -19395,7 +19467,7 @@
           "id": "lib_102_t2",
           "label": "酱体熬制",
           "seconds": 600,
-          "theme": "oven"
+          "theme": "rest"
         }
       },
       {
@@ -19431,14 +19503,24 @@
         "ovenTempBase": 180,
         "timerPreset": {
           "id": "lib_102_t4",
-          "label": "烘烤上色",
-          "seconds": 1850,
-          "theme": "oven"
-        }
+          "label": "第一段烘烤",
+          "seconds": 1500,
+          "theme": "oven",
+          "role": "stage"
+        },
+        "additionalTimers": [
+          {
+            "id": "lib_102_t4_part2",
+            "label": "刷液后续烤",
+            "seconds": 600,
+            "theme": "oven",
+            "role": "stage"
+          }
+        ]
       }
     ],
     "baseTemp": 180,
-    "baseBakeMinutes": 25
+    "baseBakeMinutes": 35
   },
   {
     "id": "lib_103",
@@ -19626,8 +19708,17 @@
           "id": "lib_103_t4",
           "label": "烘烤定型",
           "seconds": 1500,
-          "theme": "oven"
-        }
+          "theme": "oven",
+          "role": "main"
+        },
+        "additionalTimers": [
+          {
+            "id": "lib_103_t4_part2",
+            "label": "放凉后冷藏",
+            "seconds": 14400,
+            "theme": "rest"
+          }
+        ]
       }
     ],
     "baseTemp": 180,
@@ -19830,14 +19921,24 @@
         "ovenTempBase": 180,
         "timerPreset": {
           "id": "lib_104_t5",
-          "label": "烘烤",
-          "seconds": 2250,
-          "theme": "oven"
-        }
+          "label": "第一段烘烤",
+          "seconds": 1800,
+          "theme": "oven",
+          "role": "stage"
+        },
+        "additionalTimers": [
+          {
+            "id": "lib_104_t5_part2",
+            "label": "操作后续烤",
+            "seconds": 900,
+            "theme": "oven",
+            "role": "stage"
+          }
+        ]
       }
     ],
     "baseTemp": 180,
-    "baseBakeMinutes": 30
+    "baseBakeMinutes": 45
   },
   {
     "id": "lib_105",
@@ -19983,7 +20084,7 @@
           "id": "lib_105_t2",
           "label": "熬制馅料",
           "seconds": 900,
-          "theme": "oven"
+          "theme": "rest"
         }
       },
       {
@@ -20007,7 +20108,7 @@
         "timerPreset": {
           "id": "lib_105_t3",
           "label": "冷藏定型",
-          "seconds": 10800,
+          "seconds": 1800,
           "theme": "rest"
         }
       },
@@ -20403,10 +20504,20 @@
         "ovenTempBase": 180,
         "timerPreset": {
           "id": "lib_107_t4",
-          "label": "烘烤定型",
+          "label": "第一段烘烤",
           "seconds": 900,
-          "theme": "oven"
-        }
+          "theme": "oven",
+          "role": "stage"
+        },
+        "additionalTimers": [
+          {
+            "id": "lib_107_t4_part2",
+            "label": "刷液后续烤",
+            "seconds": 600,
+            "theme": "oven",
+            "role": "stage"
+          }
+        ]
       },
       {
         "index": 5,
@@ -20428,7 +20539,7 @@
       }
     ],
     "baseTemp": 180,
-    "baseBakeMinutes": 15
+    "baseBakeMinutes": 25
   },
   {
     "id": "lib_108",
@@ -20581,8 +20692,8 @@
         "warn": "擀折方向要固定",
         "timerPreset": {
           "id": "lib_108_t3",
-          "label": "冷藏定型",
-          "seconds": 180,
+          "label": "每次冷藏，重复 3 次",
+          "seconds": 1800,
           "theme": "rest"
         }
       },
@@ -20617,7 +20728,8 @@
           "id": "lib_108_t5",
           "label": "烘烤",
           "seconds": 1500,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         }
       }
     ],
@@ -20828,7 +20940,8 @@
           "id": "lib_109_t5",
           "label": "烘烤",
           "seconds": 1500,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         }
       }
     ],
@@ -20980,7 +21093,7 @@
           "id": "lib_110_t2",
           "label": "熬糖阶段",
           "seconds": 600,
-          "theme": "oven"
+          "theme": "rest"
         }
       },
       {
@@ -21027,12 +21140,13 @@
           "id": "lib_110_t4",
           "label": "烘烤阶段",
           "seconds": 2100,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         }
       }
     ],
     "baseTemp": 175,
-    "baseBakeMinutes": 25
+    "baseBakeMinutes": 35
   },
   {
     "id": "lib_111",
@@ -21260,12 +21374,13 @@
           "id": "lib_111_t5",
           "label": "二次烘烤",
           "seconds": 900,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         }
       }
     ],
     "baseTemp": 180,
-    "baseBakeMinutes": 25
+    "baseBakeMinutes": 15
   },
   {
     "id": "lib_112",
@@ -21384,12 +21499,11 @@
           "illustrationKey": "butter_soft"
         },
         "warn": "黄油软化不足易结块",
-        "ovenTempBase": 180,
         "timerPreset": {
           "id": "lib_112_t1",
           "label": "打发",
           "seconds": 300,
-          "theme": "oven"
+          "theme": "rest"
         }
       },
       {
@@ -21451,7 +21565,8 @@
           "id": "lib_112_t4",
           "label": "烘烤",
           "seconds": 900,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         }
       },
       {
@@ -21615,7 +21730,7 @@
           "id": "lib_113_t2",
           "label": "熬制杏仁馅",
           "seconds": 300,
-          "theme": "oven"
+          "theme": "rest"
         }
       },
       {
@@ -21663,7 +21778,8 @@
           "id": "lib_113_t4",
           "label": "烘烤酥皮",
           "seconds": 1500,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         }
       }
     ],
@@ -21824,7 +21940,7 @@
           "id": "lib_114_t3",
           "label": "煎制",
           "seconds": 300,
-          "theme": "oven"
+          "theme": "rest"
         }
       },
       {
@@ -21843,7 +21959,8 @@
           "id": "lib_114_t4",
           "label": "烘烤",
           "seconds": 900,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         }
       }
     ],
@@ -21996,7 +22113,7 @@
           "id": "lib_115_t2",
           "label": "奶油浓稠",
           "seconds": 600,
-          "theme": "oven"
+          "theme": "rest"
         }
       },
       {
@@ -22043,7 +22160,8 @@
           "id": "lib_115_t4",
           "label": "烘烤成熟",
           "seconds": 1500,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         }
       }
     ],
@@ -22218,7 +22336,8 @@
           "id": "lib_116_t4",
           "label": "烘烤定型",
           "seconds": 1500,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         }
       }
     ],
@@ -22406,7 +22525,8 @@
           "id": "lib_117_t4",
           "label": "烘烤",
           "seconds": 1500,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         }
       }
     ],
@@ -22569,7 +22689,8 @@
           "id": "lib_118_t4",
           "label": "烘烤",
           "seconds": 900,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         }
       }
     ],
@@ -22718,7 +22839,7 @@
           "id": "lib_119_t2",
           "label": "熬酱",
           "seconds": 600,
-          "theme": "oven"
+          "theme": "rest"
         }
       },
       {
@@ -22753,7 +22874,8 @@
           "id": "lib_119_t4",
           "label": "烘烤",
           "seconds": 1500,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         }
       }
     ],
@@ -22943,10 +23065,20 @@
         "ovenTempBase": 180,
         "timerPreset": {
           "id": "lib_120_t4",
-          "label": "烘烤挞皮",
+          "label": "第一段烘烤",
           "seconds": 900,
-          "theme": "oven"
-        }
+          "theme": "oven",
+          "role": "stage"
+        },
+        "additionalTimers": [
+          {
+            "id": "lib_120_t4_part2",
+            "label": "操作后续烤",
+            "seconds": 600,
+            "theme": "oven",
+            "role": "stage"
+          }
+        ]
       }
     ],
     "baseTemp": 180,
@@ -23068,14 +23200,7 @@
           "cue": "呈粗玉米粉状无干粉",
           "illustrationKey": "fold_good"
         },
-        "warn": "黄油不能过软融化",
-        "ovenTempBase": 180,
-        "timerPreset": {
-          "id": "lib_121_t1",
-          "label": "烘烤",
-          "seconds": 1500,
-          "theme": "oven"
-        }
+        "warn": "黄油不能过软融化"
       },
       {
         "index": 2,
@@ -23116,14 +23241,7 @@
           "cue": "挤出呈细长条状",
           "illustrationKey": "savory_done"
         },
-        "warn": "加入液体时需快速搅拌",
-        "ovenTempBase": 180,
-        "timerPreset": {
-          "id": "lib_121_t3",
-          "label": "烘烤",
-          "seconds": 1800,
-          "theme": "oven"
-        }
+        "warn": "加入液体时需快速搅拌"
       },
       {
         "index": 4,
@@ -23141,7 +23259,8 @@
           "id": "lib_121_t4",
           "label": "烘烤",
           "seconds": 1500,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         }
       },
       {
@@ -23328,9 +23447,10 @@
         "ovenTempBase": 180,
         "timerPreset": {
           "id": "lib_122_t3",
-          "label": "烘烤定型",
+          "label": "烤箱预热",
           "seconds": 600,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "preheat"
         }
       },
       {
@@ -23362,9 +23482,10 @@
         "ovenTempBase": 180,
         "timerPreset": {
           "id": "lib_122_t5",
-          "label": "二次烘烤",
-          "seconds": 600,
-          "theme": "oven"
+          "label": "首次烘烤后刷黄油",
+          "seconds": 900,
+          "theme": "oven",
+          "role": "main"
         }
       }
     ],
@@ -23539,9 +23660,10 @@
         "ovenTempBase": 180,
         "timerPreset": {
           "id": "lib_123_t3",
-          "label": "烘烤定型",
+          "label": "烤箱预热",
           "seconds": 600,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "preheat"
         }
       },
       {
@@ -23684,14 +23806,7 @@
           "cue": "搅拌无干粉，质地顺滑粘稠",
           "illustrationKey": "savory_done"
         },
-        "warn": "黄油融化后离火",
-        "ovenTempBase": 180,
-        "timerPreset": {
-          "id": "lib_124_t1",
-          "label": "烘烤",
-          "seconds": 900,
-          "theme": "oven"
-        }
+        "warn": "黄油融化后离火"
       },
       {
         "index": 2,
@@ -23714,7 +23829,8 @@
           "id": "lib_124_t2",
           "label": "烘烤",
           "seconds": 900,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         }
       },
       {
@@ -23881,14 +23997,7 @@
           "cue": "搅拌后呈光滑柔软团状即可",
           "illustrationKey": "butter_soft"
         },
-        "warn": "面粉未过筛易结块",
-        "ovenTempBase": 180,
-        "timerPreset": {
-          "id": "lib_125_t1",
-          "label": "烘烤",
-          "seconds": 1500,
-          "theme": "oven"
-        }
+        "warn": "面粉未过筛易结块"
       },
       {
         "index": 2,
@@ -23937,7 +24046,8 @@
           "id": "lib_125_t3",
           "label": "烘烤",
           "seconds": 1500,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         }
       },
       {
@@ -24152,7 +24262,8 @@
           "id": "lib_126_t5",
           "label": "烘烤",
           "seconds": 1500,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         }
       }
     ],
@@ -24344,14 +24455,7 @@
           "cue": "面糊平顶无明显干痕",
           "illustrationKey": "savory_done"
         },
-        "warn": "面糊过满易溢出",
-        "ovenTempBase": 180,
-        "timerPreset": {
-          "id": "lib_127_bake",
-          "label": "烘烤计时",
-          "seconds": 720,
-          "theme": "oven"
-        }
+        "warn": "面糊过满易溢出"
       }
     ],
     "baseTemp": 180,
@@ -24531,7 +24635,8 @@
           "id": "lib_128_t4",
           "label": "烘烤",
           "seconds": 720,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         }
       },
       {
@@ -24722,7 +24827,8 @@
           "id": "lib_129_t5",
           "label": "烘烤",
           "seconds": 900,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         }
       }
     ],
@@ -24904,9 +25010,10 @@
         "ovenTempBase": 180,
         "timerPreset": {
           "id": "lib_130_t4",
-          "label": "烘烤",
+          "label": "烤箱预热",
           "seconds": 600,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "preheat"
         }
       },
       {
@@ -25095,7 +25202,8 @@
           "id": "lib_131_t4",
           "label": "烘烤",
           "seconds": 1500,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         }
       }
     ],
@@ -25238,7 +25346,7 @@
           "id": "lib_132_t2",
           "label": "打发蛋白",
           "seconds": 300,
-          "theme": "oven"
+          "theme": "rest"
         }
       },
       {
@@ -25294,7 +25402,8 @@
           "id": "lib_132_t5",
           "label": "烘烤马卡龙",
           "seconds": 900,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         }
       }
     ],
@@ -25439,7 +25548,7 @@
           "id": "lib_133_t2",
           "label": "打发蛋白",
           "seconds": 300,
-          "theme": "oven"
+          "theme": "rest"
         }
       },
       {
@@ -25508,13 +25617,23 @@
         "ovenTempBase": 150,
         "timerPreset": {
           "id": "lib_133_t5",
-          "label": "烘烤马卡龙",
+          "label": "第一段烘烤",
           "seconds": 900,
-          "theme": "oven"
-        }
+          "theme": "oven",
+          "role": "stage"
+        },
+        "additionalTimers": [
+          {
+            "id": "lib_133_t5_part2",
+            "label": "翻面后烤",
+            "seconds": 600,
+            "theme": "oven",
+            "role": "stage"
+          }
+        ]
       }
     ],
-    "baseTemp": 175,
+    "baseTemp": 150,
     "baseBakeMinutes": 25
   },
   {
@@ -25701,7 +25820,8 @@
           "id": "lib_134_t5",
           "label": "烘烤",
           "seconds": 1500,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         }
       }
     ],
@@ -25881,13 +26001,23 @@
         "ovenTempBase": 200,
         "timerPreset": {
           "id": "lib_135_t4",
-          "label": "烘烤",
+          "label": "第一段烘烤",
           "seconds": 900,
-          "theme": "oven"
-        }
+          "theme": "oven",
+          "role": "stage"
+        },
+        "additionalTimers": [
+          {
+            "id": "lib_135_t4_part2",
+            "label": "改上火后续烤",
+            "seconds": 600,
+            "theme": "oven",
+            "role": "stage"
+          }
+        ]
       }
     ],
-    "baseTemp": 175,
+    "baseTemp": 200,
     "baseBakeMinutes": 25
   },
   {
@@ -26080,7 +26210,8 @@
           "id": "lib_136_t6",
           "label": "烘烤",
           "seconds": 1500,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         }
       }
     ],
@@ -26260,7 +26391,8 @@
           "id": "lib_137_t4",
           "label": "烘烤",
           "seconds": 1080,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         }
       },
       {
@@ -26279,7 +26411,7 @@
       }
     ],
     "baseTemp": 175,
-    "baseBakeMinutes": 25
+    "baseBakeMinutes": 18
   },
   {
     "id": "lib_138",
@@ -26450,7 +26582,8 @@
           "id": "lib_138_t4",
           "label": "烘烤",
           "seconds": 1500,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         }
       },
       {
@@ -26809,7 +26942,7 @@
           "id": "lib_140_t2",
           "label": "熬焦糖酱",
           "seconds": 300,
-          "theme": "oven"
+          "theme": "rest"
         }
       },
       {
@@ -26834,7 +26967,7 @@
           "id": "lib_140_t3",
           "label": "蒸可丽饼",
           "seconds": 180,
-          "theme": "oven"
+          "theme": "rest"
         }
       },
       {
@@ -26989,7 +27122,7 @@
           "id": "lib_141_t2",
           "label": "加热/煮沸",
           "seconds": 300,
-          "theme": "oven"
+          "theme": "rest"
         }
       },
       {
@@ -27019,9 +27152,10 @@
         "warn": "烘烤温度和时间需控制",
         "timerPreset": {
           "id": "lib_141_t4",
-          "label": "烘烤/冷藏/炖煮",
+          "label": "烘烤",
           "seconds": 1500,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         },
         "ovenTempBase": 180
       }
@@ -27043,15 +27177,15 @@
       "锅铲",
       "烤架"
     ],
-    "baseMoldId": "pan_28",
+    "baseMoldId": "serving_2",
     "supportedMoldIds": [
-      "pan_28",
-      "round_6",
-      "cup_6"
+      "serving_1",
+      "serving_2",
+      "serving_4"
     ],
     "coverImage": "/recipes/library_singles/dessert_142.webp",
     "coverKey": "cookie",
-    "sourceNote": "甜帮帮 500 款精选实拍教程库",
+    "sourceNote": "甜帮帮编辑配方 · 吐司按 2 人份备料，可按厚度调整",
     "ingredients": [
       {
         "id": "i1",
@@ -27092,7 +27226,7 @@
         "name": "黄油",
         "amount": 50,
         "unit": "g",
-        "stepIndex": 1,
+        "stepIndex": 3,
         "note": "融化备用"
       },
       {
@@ -27108,7 +27242,7 @@
         "name": "柠檬片",
         "amount": 1.0,
         "unit": "片",
-        "stepIndex": 1,
+        "stepIndex": 4,
         "discrete": true,
         "note": "挤汁备用"
       },
@@ -27119,6 +27253,15 @@
         "unit": "g",
         "stepIndex": 1,
         "note": "约1小撮，提味"
+      },
+      {
+        "id": "toast",
+        "name": "吐司",
+        "unit": "片",
+        "amount": 4,
+        "stepIndex": 2,
+        "discrete": true,
+        "note": "建议厚片，可按大小分批煎"
       }
     ],
     "steps": [
@@ -27152,12 +27295,7 @@
         "phase": "浸泡吐司",
         "instruction": "将厚片吐司浸入面糊中，每面约10秒至完全湿润，取出时轻拍掉多余面糊",
         "ingredientIds": [
-          "i1",
-          "i2",
-          "i3",
-          "i4",
-          "i6",
-          "i8"
+          "toast"
         ],
         "visual": {
           "label": "吐司状态",
@@ -27167,17 +27305,26 @@
         "warn": "面糊不可过多",
         "timerPreset": {
           "id": "lib_142_t2",
-          "label": "浸泡",
-          "seconds": 600,
+          "label": "浸泡第一面",
+          "seconds": 10,
           "theme": "rest"
-        }
+        },
+        "additionalTimers": [
+          {
+            "id": "lib_142_t2_part2",
+            "label": "翻面浸泡",
+            "seconds": 10,
+            "theme": "rest"
+          }
+        ]
       },
       {
         "index": 3,
         "phase": "煎制定型",
         "instruction": "平底锅烧热，融化黄油铺满锅底，放入浸泡好的吐司，中小火煎至两面金黄",
         "ingredientIds": [
-          "i5"
+          "i5",
+          "toast"
         ],
         "visual": {
           "label": "颜色状态",
@@ -27195,7 +27342,7 @@
       {
         "index": 4,
         "phase": "调味完成",
-        "instruction": "出锅后挤上柠檬汁，搭配融化黄油或冰淇淋享用",
+        "instruction": "出锅后挤上柠檬汁，趁热享用。",
         "ingredientIds": [
           "i7"
         ],
@@ -27204,16 +27351,11 @@
           "cue": "表面有光泽且伴有柠檬清香",
           "illustrationKey": "savory_done"
         },
-        "warn": "挤汁需在出锅后",
-        "timerPreset": {
-          "id": "lib_142_t4",
-          "label": "挤汁",
-          "seconds": 300,
-          "theme": "rest"
-        }
+        "warn": "挤汁需在出锅后"
       }
     ],
-    "noOven": true
+    "noOven": true,
+    "portionBased": true
   },
   {
     "id": "lib_143",
@@ -27331,14 +27473,7 @@
           "cue": "提起打蛋器头有短小尖角",
           "illustrationKey": "fold_good"
         },
-        "warn": "蛋白不能有水油",
-        "ovenTempBase": 180,
-        "timerPreset": {
-          "id": "lib_143_t1",
-          "label": "烘烤",
-          "seconds": 1500,
-          "theme": "oven"
-        }
+        "warn": "蛋白不能有水油"
       },
       {
         "index": 2,
@@ -27358,7 +27493,8 @@
           "id": "lib_143_t2",
           "label": "烘烤",
           "seconds": 1500,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         }
       },
       {
@@ -27549,7 +27685,7 @@
           "id": "lib_144_t2",
           "label": "打发蛋白",
           "seconds": 300,
-          "theme": "oven"
+          "theme": "rest"
         }
       },
       {
@@ -27587,7 +27723,8 @@
           "id": "lib_144_t4",
           "label": "烘烤定型",
           "seconds": 900,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         }
       },
       {
@@ -27745,19 +27882,27 @@
         "index": 3,
         "phase": "控温油炸",
         "warn": "油温过高会外焦里生，稳定在 160–170℃ 慢炸才能炸出漂亮的白边腰线。",
-        "instruction": "锅中倒入足量食用油加热至 165℃（插木筷冒细密小泡），提油纸将甜甜圈滑入锅中，中中小火每面各炸约 1.5 分钟至金黄捞出沥油。",
+        "instruction": "锅中倒入足量食用油加热至 165℃（插木筷冒细密小泡），提油纸将甜甜圈滑入锅中，中小火每面各炸约 1.5 分钟至金黄捞出沥油。",
         "ingredientIds": [],
         "timerPreset": {
           "id": "lib_145_t3",
-          "label": "单面慢炸",
-          "seconds": 180,
+          "label": "慢炸第一面",
+          "seconds": 90,
           "theme": "rest"
         },
         "visual": {
           "label": "金黄白边状态",
           "cue": "双面呈温暖焦糖金黄色，腰间出现一圈浅白线",
           "illustrationKey": "savory_done"
-        }
+        },
+        "additionalTimers": [
+          {
+            "id": "lib_145_t3_part2",
+            "label": "翻面慢炸",
+            "seconds": 90,
+            "theme": "rest"
+          }
+        ]
       },
       {
         "index": 4,
@@ -27930,7 +28075,7 @@
           "id": "lib_146_t2",
           "label": "打发",
           "seconds": 300,
-          "theme": "oven"
+          "theme": "rest"
         }
       },
       {
@@ -28119,7 +28264,7 @@
           "id": "lib_147_t2",
           "label": "煮沸",
           "seconds": 600,
-          "theme": "oven"
+          "theme": "rest"
         }
       },
       {
@@ -28540,7 +28685,7 @@
           "id": "lib_149_t4",
           "label": "蒸华夫饼",
           "seconds": 720,
-          "theme": "oven"
+          "theme": "rest"
         }
       },
       {
@@ -29089,7 +29234,7 @@
           "id": "lib_152_t3",
           "label": "熬制定型",
           "seconds": 600,
-          "theme": "oven"
+          "theme": "rest"
         }
       },
       {
@@ -29442,7 +29587,8 @@
           "id": "lib_154_t3",
           "label": "烘烤",
           "seconds": 2400,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         }
       },
       {
@@ -29621,7 +29767,8 @@
           "id": "lib_155_t4",
           "label": "烘烤定型",
           "seconds": 1800,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         }
       },
       {
@@ -30005,7 +30152,8 @@
           "id": "lib_157_t3",
           "label": "烘烤",
           "seconds": 900,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         }
       },
       {
@@ -30181,7 +30329,7 @@
           "id": "lib_158_t3",
           "label": "蒸制定型",
           "seconds": 600,
-          "theme": "oven"
+          "theme": "rest"
         }
       },
       {
@@ -30670,8 +30818,8 @@
         "warn": "茶水过浓影响口感",
         "timerPreset": {
           "id": "lib_161_t1",
-          "label": "冷藏定型",
-          "seconds": 7200,
+          "label": "静置取茶汁",
+          "seconds": 300,
           "theme": "rest"
         }
       },
@@ -32264,7 +32412,7 @@
           "id": "lib_170_t2",
           "label": "蒸制团子",
           "seconds": 900,
-          "theme": "oven"
+          "theme": "rest"
         }
       },
       {
@@ -33568,7 +33716,7 @@
           "id": "lib_177_t3",
           "label": "煎制",
           "seconds": 1200,
-          "theme": "oven"
+          "theme": "rest"
         }
       },
       {
@@ -33901,7 +34049,7 @@
           "id": "lib_179_t1",
           "label": "蒸制定型",
           "seconds": 600,
-          "theme": "oven"
+          "theme": "rest"
         }
       },
       {
@@ -34379,7 +34527,8 @@
           "id": "lib_181_t5",
           "label": "烘烤",
           "seconds": 1800,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         }
       }
     ],
@@ -34567,7 +34716,8 @@
           "id": "lib_182_t4",
           "label": "烘烤",
           "seconds": 1800,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         }
       }
     ],
@@ -34785,12 +34935,13 @@
           "id": "lib_183_t5",
           "label": "烘烤定型",
           "seconds": 2100,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         }
       }
     ],
     "baseTemp": 175,
-    "baseBakeMinutes": 25
+    "baseBakeMinutes": 35
   },
   {
     "id": "lib_184",
@@ -34975,7 +35126,8 @@
           "id": "lib_184_t4",
           "label": "烘烤",
           "seconds": 1800,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         }
       }
     ],
@@ -35144,7 +35296,8 @@
           "id": "lib_185_t4",
           "label": "烘烤",
           "seconds": 1800,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         }
       }
     ],
@@ -35292,7 +35445,7 @@
           "id": "lib_186_t2",
           "label": "熬酱",
           "seconds": 300,
-          "theme": "oven"
+          "theme": "rest"
         }
       },
       {
@@ -35334,14 +35487,7 @@
           "cue": "发酵至8分满",
           "illustrationKey": "bake_rise"
         },
-        "warn": "卡仕达酱易溢出",
-        "ovenTempBase": 180,
-        "timerPreset": {
-          "id": "lib_186_t4",
-          "label": "烘烤",
-          "seconds": 1800,
-          "theme": "oven"
-        }
+        "warn": "卡仕达酱易溢出"
       }
     ],
     "baseTemp": 180,
@@ -35533,7 +35679,8 @@
           "id": "lib_187_t4",
           "label": "烘烤",
           "seconds": 1500,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         }
       }
     ],
@@ -35725,7 +35872,8 @@
           "id": "lib_188_t4",
           "label": "烘烤",
           "seconds": 1800,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         }
       }
     ],
@@ -35853,8 +36001,8 @@
         "warn": "牛奶温度过高会烫死酵母",
         "timerPreset": {
           "id": "lib_189_t1",
-          "label": "冷藏",
-          "seconds": 7200,
+          "label": "酵母混合液静置",
+          "seconds": 300,
           "theme": "rest"
         }
       },
@@ -35939,7 +36087,8 @@
           "id": "lib_189_t4",
           "label": "烘烤",
           "seconds": 1800,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         }
       }
     ],
@@ -36134,7 +36283,8 @@
           "id": "lib_190_t5",
           "label": "烘烤",
           "seconds": 1800,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         }
       }
     ],
@@ -36322,7 +36472,8 @@
           "id": "lib_191_t4",
           "label": "烘烤",
           "seconds": 1800,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         }
       }
     ],
@@ -36681,8 +36832,8 @@
         "warn": "模具内壁需涂抹黄油防粘",
         "timerPreset": {
           "id": "lib_193_t3",
-          "label": "最后发酵",
-          "seconds": 1800,
+          "label": "面团松弛",
+          "seconds": 600,
           "theme": "rest"
         }
       },
@@ -36702,7 +36853,8 @@
           "id": "lib_193_t4",
           "label": "烘烤吐司",
           "seconds": 1800,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         }
       }
     ],
@@ -36871,7 +37023,8 @@
           "id": "lib_194_t3",
           "label": "烘烤",
           "seconds": 2100,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         }
       },
       {
@@ -37082,7 +37235,8 @@
           "id": "lib_195_t4",
           "label": "烘烤定型",
           "seconds": 1500,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         }
       }
     ],
@@ -37264,7 +37418,8 @@
           "id": "lib_196_t4",
           "label": "烘烤",
           "seconds": 1500,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         }
       }
     ],
@@ -37419,8 +37574,8 @@
         "warn": "面团发酵过度会酸",
         "timerPreset": {
           "id": "lib_197_t2",
-          "label": "发酵",
-          "seconds": 1800,
+          "label": "面团松弛",
+          "seconds": 900,
           "theme": "rest"
         }
       },
@@ -37455,7 +37610,8 @@
           "id": "lib_197_t4",
           "label": "烘烤",
           "seconds": 1500,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         }
       }
     ],
@@ -37651,7 +37807,8 @@
           "id": "lib_198_t4",
           "label": "烘烤",
           "seconds": 1800,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         },
         "ovenTempBase": 180
       }
@@ -37869,7 +38026,8 @@
           "id": "lib_199_t5",
           "label": "烘烤",
           "seconds": 1200,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         },
         "ovenTempBase": 180
       }
@@ -37980,7 +38138,7 @@
       {
         "index": 1,
         "phase": "面团准备",
-        "instruction": "将酵母粉溶于温水中静置10分钟，面粉过筛后加入糖、盐、黑芝麻粉、黑芝麻粉，混合均匀后加入酵母水搅拌成团",
+        "instruction": "将酵母粉溶于温水中静置10分钟，面粉过筛后加入糖、盐、黑芝麻粉，混合均匀后加入酵母水搅拌成团",
         "ingredientIds": [
           "i1",
           "i2",
@@ -37998,8 +38156,8 @@
         "warn": "酵母水温不可过高",
         "timerPreset": {
           "id": "lib_200_t1",
-          "label": "发酵",
-          "seconds": 1200,
+          "label": "酵母静置",
+          "seconds": 600,
           "theme": "rest"
         }
       },
@@ -38052,12 +38210,13 @@
           "id": "lib_200_t4",
           "label": "烘烤",
           "seconds": 900,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         }
       }
     ],
     "baseTemp": 175,
-    "baseBakeMinutes": 25
+    "baseBakeMinutes": 15
   },
   {
     "id": "lib_201",
@@ -38200,7 +38359,8 @@
           "id": "lib_201_t2",
           "label": "烘烤吐司",
           "seconds": 1500,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         }
       },
       {
@@ -38242,7 +38402,7 @@
         "timerPreset": {
           "id": "lib_201_t4",
           "label": "冷冻定型",
-          "seconds": 2400,
+          "seconds": 14400,
           "theme": "rest"
         }
       }
@@ -38396,7 +38556,7 @@
           "id": "lib_202_t2",
           "label": "熬制黄油",
           "seconds": 300,
-          "theme": "oven"
+          "theme": "rest"
         }
       },
       {
@@ -38418,7 +38578,7 @@
         "timerPreset": {
           "id": "lib_202_t3",
           "label": "冷藏定型",
-          "seconds": 600,
+          "seconds": 1800,
           "theme": "rest"
         }
       },
@@ -38438,7 +38598,8 @@
           "id": "lib_202_t4",
           "label": "烘烤",
           "seconds": 900,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         }
       }
     ],
@@ -38638,7 +38799,8 @@
           "id": "lib_203_t5",
           "label": "烘烤",
           "seconds": 1800,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         }
       }
     ],
@@ -38855,7 +39017,8 @@
           "id": "lib_204_t4",
           "label": "烘烤",
           "seconds": 1800,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         }
       }
     ],
@@ -39039,7 +39202,8 @@
           "id": "lib_205_t3",
           "label": "烘烤",
           "seconds": 2100,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         }
       },
       {
@@ -39249,7 +39413,8 @@
           "id": "lib_206_t4",
           "label": "烘烤上色",
           "seconds": 900,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         }
       },
       {
@@ -39463,7 +39628,8 @@
           "id": "lib_207_t5",
           "label": "烘烤",
           "seconds": 900,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         }
       }
     ],
@@ -39648,7 +39814,8 @@
           "id": "lib_208_t5",
           "label": "烘烤",
           "seconds": 1200,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         }
       }
     ],
@@ -39814,7 +39981,8 @@
           "id": "lib_209_t3",
           "label": "烘烤定型",
           "seconds": 1800,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         }
       },
       {
@@ -40031,7 +40199,8 @@
           "id": "lib_210_t4",
           "label": "烘烤",
           "seconds": 1500,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         },
         "ovenTempBase": 180
       }
@@ -40211,7 +40380,8 @@
           "id": "lib_211_t4",
           "label": "烘烤",
           "seconds": 600,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         }
       }
     ],
@@ -40574,14 +40744,24 @@
         "ovenTempBase": 180,
         "timerPreset": {
           "id": "lib_213_t4",
-          "label": "烘烤",
+          "label": "第一段烘烤",
           "seconds": 900,
-          "theme": "oven"
-        }
+          "theme": "oven",
+          "role": "stage"
+        },
+        "additionalTimers": [
+          {
+            "id": "lib_213_t4_part2",
+            "label": "翻面后烤",
+            "seconds": 600,
+            "theme": "oven",
+            "role": "stage"
+          }
+        ]
       }
     ],
     "baseTemp": 180,
-    "baseBakeMinutes": 15
+    "baseBakeMinutes": 25
   },
   {
     "id": "lib_214",
@@ -40748,14 +40928,24 @@
         "ovenTempBase": 180,
         "timerPreset": {
           "id": "lib_214_t4",
-          "label": "烘烤定型",
+          "label": "第一段烘烤",
           "seconds": 900,
-          "theme": "oven"
-        }
+          "theme": "oven",
+          "role": "stage"
+        },
+        "additionalTimers": [
+          {
+            "id": "lib_214_t4_part2",
+            "label": "翻面后烤",
+            "seconds": 600,
+            "theme": "oven",
+            "role": "stage"
+          }
+        ]
       }
     ],
     "baseTemp": 180,
-    "baseBakeMinutes": 15
+    "baseBakeMinutes": 25
   },
   {
     "id": "lib_215",
@@ -41104,14 +41294,24 @@
         "ovenTempBase": 180,
         "timerPreset": {
           "id": "lib_216_t4",
-          "label": "烘烤",
+          "label": "第一段烘烤",
           "seconds": 900,
-          "theme": "oven"
-        }
+          "theme": "oven",
+          "role": "stage"
+        },
+        "additionalTimers": [
+          {
+            "id": "lib_216_t4_part2",
+            "label": "翻面后烤",
+            "seconds": 720,
+            "theme": "oven",
+            "role": "stage"
+          }
+        ]
       }
     ],
     "baseTemp": 180,
-    "baseBakeMinutes": 15
+    "baseBakeMinutes": 27
   },
   {
     "id": "lib_217",
@@ -41313,14 +41513,24 @@
         "ovenTempBase": 180,
         "timerPreset": {
           "id": "lib_217_t5",
-          "label": "烘烤定型",
+          "label": "第一段烘烤",
           "seconds": 900,
-          "theme": "oven"
-        }
+          "theme": "oven",
+          "role": "stage"
+        },
+        "additionalTimers": [
+          {
+            "id": "lib_217_t5_part2",
+            "label": "翻面后烤",
+            "seconds": 600,
+            "theme": "oven",
+            "role": "stage"
+          }
+        ]
       }
     ],
     "baseTemp": 180,
-    "baseBakeMinutes": 15
+    "baseBakeMinutes": 25
   },
   {
     "id": "lib_218",
@@ -41501,7 +41711,8 @@
           "id": "lib_218_t4",
           "label": "烘烤酥皮",
           "seconds": 900,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         }
       }
     ],
@@ -41705,7 +41916,8 @@
           "id": "lib_219_t5",
           "label": "烘烤成熟",
           "seconds": 1500,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         }
       }
     ],
@@ -41906,7 +42118,7 @@
           "id": "lib_220_t5",
           "label": "蒸制成熟",
           "seconds": 2400,
-          "theme": "oven"
+          "theme": "rest"
         }
       }
     ],
@@ -42092,10 +42304,18 @@
         "warn": "冷水上锅避免骤热",
         "timerPreset": {
           "id": "lib_221_t5",
-          "label": "蒸制定型",
-          "seconds": 2500,
-          "theme": "oven"
-        }
+          "label": "蒸制",
+          "seconds": 2100,
+          "theme": "rest"
+        },
+        "additionalTimers": [
+          {
+            "id": "lib_221_t5_part2",
+            "label": "关火焖制",
+            "seconds": 300,
+            "theme": "rest"
+          }
+        ]
       }
     ],
     "noOven": true
@@ -42598,7 +42818,7 @@
           "id": "lib_224_t2",
           "label": "蒸制",
           "seconds": 1200,
-          "theme": "oven"
+          "theme": "rest"
         }
       },
       {
@@ -42818,7 +43038,7 @@
           "id": "lib_225_t5",
           "label": "蒸制成熟",
           "seconds": 900,
-          "theme": "oven"
+          "theme": "rest"
         }
       }
     ],
@@ -43017,7 +43237,7 @@
           "id": "lib_226_t5",
           "label": "蒸制成熟",
           "seconds": 900,
-          "theme": "oven"
+          "theme": "rest"
         }
       }
     ],
@@ -43133,7 +43353,7 @@
           "id": "lib_227_t1",
           "label": "蒸煮",
           "seconds": 2400,
-          "theme": "oven"
+          "theme": "rest"
         }
       },
       {
@@ -43483,7 +43703,7 @@
           "id": "lib_229_t1",
           "label": "蒸南瓜",
           "seconds": 600,
-          "theme": "oven"
+          "theme": "rest"
         }
       },
       {
@@ -43554,7 +43774,7 @@
           "id": "lib_229_t5",
           "label": "蒸饼成熟",
           "seconds": 1200,
-          "theme": "oven"
+          "theme": "rest"
         }
       }
     ],
@@ -43922,7 +44142,7 @@
           "id": "lib_231_t4",
           "label": "蒸制定型",
           "seconds": 1800,
-          "theme": "oven"
+          "theme": "rest"
         }
       },
       {
@@ -44115,7 +44335,7 @@
           "id": "lib_232_t4",
           "label": "蒸制成熟",
           "seconds": 1800,
-          "theme": "oven"
+          "theme": "rest"
         }
       }
     ],
@@ -44293,14 +44513,24 @@
         "ovenTempBase": 180,
         "timerPreset": {
           "id": "lib_233_t4",
-          "label": "烘烤定型",
+          "label": "第一段烘烤",
           "seconds": 900,
-          "theme": "oven"
-        }
+          "theme": "oven",
+          "role": "stage"
+        },
+        "additionalTimers": [
+          {
+            "id": "lib_233_t4_part2",
+            "label": "翻面后烤",
+            "seconds": 600,
+            "theme": "oven",
+            "role": "stage"
+          }
+        ]
       }
     ],
     "baseTemp": 180,
-    "baseBakeMinutes": 15
+    "baseBakeMinutes": 25
   },
   {
     "id": "lib_234",
@@ -44448,7 +44678,8 @@
           "id": "lib_234_t4",
           "label": "烘烤",
           "seconds": 1200,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         },
         "ovenTempBase": 180
       }
@@ -44621,9 +44852,10 @@
         "warn": "表面金黄即可",
         "timerPreset": {
           "id": "lib_235_t4",
-          "label": "烘烤/冷藏/炖煮",
+          "label": "烘烤",
           "seconds": 900,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         },
         "ovenTempBase": 180
       }
@@ -44836,14 +45068,24 @@
         "ovenTempBase": 180,
         "timerPreset": {
           "id": "lib_236_t5",
-          "label": "烘烤",
+          "label": "第一段烘烤",
           "seconds": 900,
-          "theme": "oven"
-        }
+          "theme": "oven",
+          "role": "stage"
+        },
+        "additionalTimers": [
+          {
+            "id": "lib_236_t5_part2",
+            "label": "翻面后烤",
+            "seconds": 900,
+            "theme": "oven",
+            "role": "stage"
+          }
+        ]
       }
     ],
     "baseTemp": 180,
-    "baseBakeMinutes": 15
+    "baseBakeMinutes": 30
   },
   {
     "id": "lib_237",
@@ -45155,7 +45397,7 @@
           "id": "lib_238_t2",
           "label": "蒸糍粑",
           "seconds": 900,
-          "theme": "oven"
+          "theme": "rest"
         }
       },
       {
@@ -45707,8 +45949,8 @@
         "warn": "西米未泡透易粘锅",
         "timerPreset": {
           "id": "lib_241_t1",
-          "label": "炖煮",
-          "seconds": 600,
+          "label": "西米浸泡",
+          "seconds": 7200,
           "theme": "rest"
         }
       },
@@ -45800,7 +46042,7 @@
     "category": "中式糖水",
     "recipeKind": "baking",
     "difficulty": 1,
-    "totalMinutes": 180,
+    "totalMinutes": 330,
     "tools": [
       "锅",
       "搅拌勺",
@@ -45838,7 +46080,7 @@
         "name": "冰糖",
         "amount": 200,
         "unit": "g",
-        "stepIndex": 1,
+        "stepIndex": 4,
         "isSugar": true,
         "note": "根据甜度调整"
       },
@@ -45847,7 +46089,7 @@
         "name": "陈皮",
         "amount": 5.0,
         "unit": "片",
-        "stepIndex": 1,
+        "stepIndex": 2,
         "discrete": true,
         "note": "去油角后撕小块"
       },
@@ -45856,7 +46098,7 @@
         "name": "桂花酱",
         "amount": 10,
         "unit": "ml",
-        "stepIndex": 1,
+        "stepIndex": 5,
         "isSugar": true,
         "note": "最后点缀增香"
       },
@@ -45867,14 +46109,6 @@
         "unit": "ml",
         "stepIndex": 1,
         "note": "红豆莲子用量比1:1"
-      },
-      {
-        "id": "i7",
-        "name": "植物油",
-        "amount": 10,
-        "unit": "ml",
-        "stepIndex": 4,
-        "note": "空气炸锅用油"
       }
     ],
     "steps": [
@@ -45895,8 +46129,8 @@
         "warn": "红豆浸泡不足易煮不烂",
         "timerPreset": {
           "id": "lib_242_t1",
-          "label": "炖煮",
-          "seconds": 1200,
+          "label": "红豆、莲子浸泡",
+          "seconds": 14400,
           "theme": "rest"
         }
       },
@@ -45911,7 +46145,7 @@
         ],
         "visual": {
           "label": "熬煮红豆状态判断",
-          "cue": "色泽均匀、质地达标即可进入下一步",
+          "cue": "用勺背轻压红豆，豆粒容易压碎，汤汁开始变稠。",
           "illustrationKey": "mascarpone_soft"
         },
         "warn": "水量要足，避免中途加水",
@@ -45960,23 +46194,15 @@
       },
       {
         "index": 5,
-        "phase": "空气炸锅定型",
-        "instruction": "空气炸锅预热80℃，放入红豆沙层，喷油后烤20分钟至表面微焦",
+        "phase": "盛碗调味",
+        "instruction": "红豆沙盛入碗中，按口味淋桂花酱，拌匀。",
         "ingredientIds": [
-          "i1",
-          "i7"
+          "i5"
         ],
         "visual": {
-          "label": "空气炸锅定型状态判断",
-          "cue": "色泽均匀、质地达标即可进入下一步",
-          "illustrationKey": "mascarpone_soft"
-        },
-        "warn": "需低温慢炸避免焦糊",
-        "timerPreset": {
-          "id": "lib_242_t5",
-          "label": "空气炸锅",
-          "seconds": 1200,
-          "theme": "oven"
+          "label": "盛碗调味",
+          "cue": "红豆起沙，莲子软糯，桂花香气均匀。",
+          "illustrationKey": "text"
         }
       }
     ],
@@ -46676,7 +46902,7 @@
           "id": "lib_246_t4",
           "label": "蒸制",
           "seconds": 900,
-          "theme": "oven"
+          "theme": "rest"
         }
       },
       {
@@ -47003,7 +47229,7 @@
           "id": "lib_248_t2",
           "label": "炖煮",
           "seconds": 1800,
-          "theme": "oven"
+          "theme": "rest"
         }
       },
       {
@@ -47039,7 +47265,7 @@
           "id": "lib_248_t4",
           "label": "蒸制",
           "seconds": 600,
-          "theme": "oven"
+          "theme": "rest"
         }
       },
       {
@@ -47188,7 +47414,7 @@
           "id": "lib_249_t2",
           "label": "蒸制",
           "seconds": 1800,
-          "theme": "oven"
+          "theme": "rest"
         }
       },
       {
@@ -47547,7 +47773,7 @@
           "id": "lib_251_t2",
           "label": "蒸制芋头",
           "seconds": 1200,
-          "theme": "oven"
+          "theme": "rest"
         }
       },
       {
@@ -47567,7 +47793,7 @@
           "id": "lib_251_t3",
           "label": "煮西米",
           "seconds": 600,
-          "theme": "oven"
+          "theme": "rest"
         }
       },
       {
@@ -47592,7 +47818,7 @@
           "id": "lib_251_t4",
           "label": "熬芋泥",
           "seconds": 900,
-          "theme": "oven"
+          "theme": "rest"
         }
       },
       {
@@ -47745,7 +47971,7 @@
           "id": "lib_252_t1",
           "label": "蒸芋头",
           "seconds": 1200,
-          "theme": "oven"
+          "theme": "rest"
         }
       },
       {
@@ -47951,7 +48177,7 @@
           "id": "lib_253_t3",
           "label": "蒸制",
           "seconds": 900,
-          "theme": "oven"
+          "theme": "rest"
         }
       },
       {
@@ -48091,7 +48317,7 @@
           "id": "lib_254_t1",
           "label": "蒸煮",
           "seconds": 1500,
-          "theme": "oven"
+          "theme": "rest"
         }
       },
       {
@@ -48113,7 +48339,7 @@
           "id": "lib_254_t2",
           "label": "炖煮",
           "seconds": 300,
-          "theme": "oven"
+          "theme": "rest"
         }
       },
       {
@@ -48298,7 +48524,7 @@
           "id": "lib_255_t2",
           "label": "炖煮定型",
           "seconds": 2400,
-          "theme": "oven"
+          "theme": "rest"
         }
       },
       {
@@ -49298,7 +49524,7 @@
           "id": "lib_261_t1",
           "label": "蒸制",
           "seconds": 600,
-          "theme": "oven"
+          "theme": "rest"
         }
       },
       {
@@ -49851,7 +50077,7 @@
           "id": "lib_264_t2",
           "label": "煮沸定型",
           "seconds": 300,
-          "theme": "oven"
+          "theme": "rest"
         }
       },
       {
@@ -50051,7 +50277,7 @@
           "id": "lib_265_t4",
           "label": "蒸制成熟",
           "seconds": 2400,
-          "theme": "oven"
+          "theme": "rest"
         }
       },
       {
@@ -50235,7 +50461,7 @@
           "id": "lib_266_t4",
           "label": "蒸制成熟",
           "seconds": 900,
-          "theme": "oven"
+          "theme": "rest"
         }
       }
     ],
@@ -50563,7 +50789,7 @@
           "id": "lib_268_t3",
           "label": "蒸糯米团",
           "seconds": 900,
-          "theme": "oven"
+          "theme": "rest"
         }
       },
       {
@@ -50717,7 +50943,7 @@
           "id": "lib_269_t1",
           "label": "蒸制",
           "seconds": 600,
-          "theme": "oven"
+          "theme": "rest"
         }
       },
       {
@@ -51249,8 +51475,8 @@
         "warn": "切小块防爆浆",
         "timerPreset": {
           "id": "lib_272_t1",
-          "label": "冷藏定型",
-          "seconds": 1800,
+          "label": "微波融化",
+          "seconds": 30,
           "theme": "rest"
         }
       },
@@ -52128,7 +52354,7 @@
           "id": "lib_277_t1",
           "label": "熬制",
           "seconds": 600,
-          "theme": "oven"
+          "theme": "rest"
         }
       },
       {
@@ -52497,8 +52723,8 @@
         "warn": "牛奶温度不能太高",
         "timerPreset": {
           "id": "lib_279_t2",
-          "label": "发酵",
-          "seconds": 1800,
+          "label": "酵母静置",
+          "seconds": 300,
           "theme": "rest"
         }
       },
@@ -52553,8 +52779,16 @@
           "id": "lib_279_t4",
           "label": "蒸制",
           "seconds": 1500,
-          "theme": "oven"
-        }
+          "theme": "rest"
+        },
+        "additionalTimers": [
+          {
+            "id": "lib_279_t4_part2",
+            "label": "关火焖制",
+            "seconds": 300,
+            "theme": "rest"
+          }
+        ]
       }
     ],
     "noOven": true
@@ -52699,7 +52933,7 @@
           "id": "lib_280_t2",
           "label": "熬制定型",
           "seconds": 600,
-          "theme": "oven"
+          "theme": "rest"
         }
       },
       {
@@ -52884,7 +53118,7 @@
           "id": "lib_281_t2",
           "label": "熬制定型",
           "seconds": 600,
-          "theme": "oven"
+          "theme": "rest"
         }
       },
       {
@@ -53247,7 +53481,7 @@
           "id": "lib_283_t2",
           "label": "熬制定型",
           "seconds": 300,
-          "theme": "oven"
+          "theme": "rest"
         }
       },
       {
@@ -53453,8 +53687,8 @@
         "warn": "棉花糖融化后需立即混合",
         "timerPreset": {
           "id": "lib_284_t3",
-          "label": "冷藏定型",
-          "seconds": 1800,
+          "label": "微波化软",
+          "seconds": 30,
           "theme": "rest"
         }
       },
@@ -53485,8 +53719,8 @@
         "warn": "白巧克力不可过热",
         "timerPreset": {
           "id": "lib_284_t5",
-          "label": "冷藏凝固",
-          "seconds": 600,
+          "label": "微波融化",
+          "seconds": 20,
           "theme": "rest"
         }
       }
@@ -54013,7 +54247,8 @@
           "id": "lib_287_t4",
           "label": "烘烤",
           "seconds": 900,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         }
       }
     ],
@@ -54165,7 +54400,8 @@
           "id": "lib_288_t4",
           "label": "烘烤",
           "seconds": 900,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         }
       }
     ],
@@ -54340,7 +54576,8 @@
           "id": "lib_289_t4",
           "label": "烘烤",
           "seconds": 900,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         }
       },
       {
@@ -54827,7 +55064,7 @@
           "id": "lib_292_t2",
           "label": "融化巧克力",
           "seconds": 300,
-          "theme": "oven"
+          "theme": "rest"
         }
       },
       {
@@ -54853,7 +55090,7 @@
           "id": "lib_292_t3",
           "label": "搅拌混合",
           "seconds": 180,
-          "theme": "oven"
+          "theme": "rest"
         }
       },
       {
@@ -54904,7 +55141,7 @@
         "timerPreset": {
           "id": "lib_292_t5",
           "label": "冷藏定型",
-          "seconds": 720,
+          "seconds": 14400,
           "theme": "rest"
         }
       }
@@ -55076,7 +55313,8 @@
           "id": "lib_293_t4",
           "label": "烘烤",
           "seconds": 900,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         }
       },
       {
@@ -55265,7 +55503,7 @@
         "timerPreset": {
           "id": "lib_294_t4",
           "label": "冷藏定型",
-          "seconds": 7200,
+          "seconds": 14400,
           "theme": "rest"
         }
       }
@@ -55770,7 +56008,7 @@
           "id": "lib_297_t3",
           "label": "煎制过程",
           "seconds": 1200,
-          "theme": "oven"
+          "theme": "rest"
         }
       },
       {
@@ -56165,7 +56403,8 @@
           "id": "lib_299_t5",
           "label": "烘烤",
           "seconds": 900,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         }
       }
     ],
@@ -56187,15 +56426,15 @@
       "擀面杖",
       "保鲜膜"
     ],
-    "baseMoldId": "pan_28",
+    "baseMoldId": "serving_2",
     "supportedMoldIds": [
-      "pan_28",
-      "round_6",
-      "cup_6"
+      "serving_1",
+      "serving_2",
+      "serving_4"
     ],
     "coverImage": "/recipes/library_singles/dessert_300.webp",
     "coverKey": "tiramisu",
-    "sourceNote": "甜帮帮 500 款精选实拍教程库",
+    "sourceNote": "甜帮帮编辑配方 · 吐司按 2 人份备料，可按厚度调整",
     "ingredients": [
       {
         "id": "i1",
@@ -56235,7 +56474,7 @@
         "name": "花生酱",
         "amount": 80,
         "unit": "g",
-        "stepIndex": 1,
+        "stepIndex": 2,
         "note": "无糖"
       },
       {
@@ -56243,7 +56482,7 @@
         "name": "香蕉",
         "amount": 1.0,
         "unit": "个",
-        "stepIndex": 1,
+        "stepIndex": 2,
         "discrete": true,
         "note": "熟透"
       },
@@ -56252,7 +56491,7 @@
         "name": "黄油",
         "amount": 20,
         "unit": "g",
-        "stepIndex": 2,
+        "stepIndex": 1,
         "note": "融化"
       },
       {
@@ -56262,6 +56501,15 @@
         "unit": "g",
         "stepIndex": 1,
         "note": "少许"
+      },
+      {
+        "id": "toast",
+        "name": "吐司",
+        "unit": "片",
+        "amount": 4,
+        "stepIndex": 2,
+        "discrete": true,
+        "note": "选软吐司，每片卷一卷"
       }
     ],
     "steps": [
@@ -56274,7 +56522,6 @@
           "i2",
           "i3",
           "i4",
-          "i5",
           "i7",
           "i8"
         ],
@@ -56293,24 +56540,26 @@
       },
       {
         "index": 2,
-        "phase": "铺展吐司",
-        "instruction": "吐司片去边，平铺烤盘，均匀抹1/3花生酱，香蕉切薄片铺上，倒入剩余面糊覆盖",
+        "phase": "卷好吐司",
+        "instruction": "吐司去边压薄，均匀抹花生酱，香蕉切条铺在一端，卷紧。薄薄裹上静置好的面糊，收口朝下。",
         "ingredientIds": [
+          "toast",
           "i5",
           "i6"
         ],
         "visual": {
-          "label": "吐司状态",
-          "cue": "花生酱与香蕉清晰可见",
-          "illustrationKey": "savory_done"
-        },
-        "warn": "面糊不宜过满防止溢出"
+          "label": "卷好吐司",
+          "cue": "卷起后收口贴合，面糊只需薄薄一层。",
+          "illustrationKey": "text"
+        }
       },
       {
         "index": 3,
         "phase": "煎烤定型",
         "instruction": "平底锅中小火预热，放入吐司卷煎2-3分钟至底部金黄，翻面再煎2分钟",
-        "ingredientIds": [],
+        "ingredientIds": [
+          "toast"
+        ],
         "visual": {
           "label": "吐司颜色",
           "cue": "底部呈金黄色且边缘略微上翘",
@@ -56319,31 +56568,35 @@
         "warn": "中小火避免焦糊",
         "timerPreset": {
           "id": "lib_300_t3",
-          "label": "煎烤定型",
+          "label": "煎第一面后检查上色",
           "seconds": 120,
-          "theme": "oven"
-        }
+          "theme": "rest"
+        },
+        "additionalTimers": [
+          {
+            "id": "lib_300_t3_part2",
+            "label": "翻面煎制",
+            "seconds": 120,
+            "theme": "rest"
+          }
+        ]
       },
       {
         "index": 4,
-        "phase": "冷却切片",
-        "instruction": "放网架冷却至温热，用锯齿刀横切成长条，卷起冷藏30分钟定型",
-        "ingredientIds": [],
+        "phase": "稍凉切片",
+        "instruction": "将煎好的吐司卷放在网架上，稍凉后切段。",
+        "ingredientIds": [
+          "toast"
+        ],
         "visual": {
-          "label": "卷体状态",
-          "cue": "切面整齐，卷体紧实不松散",
-          "illustrationKey": "savory_done"
-        },
-        "warn": "趁热易切片",
-        "timerPreset": {
-          "id": "lib_300_t4",
-          "label": "冷藏定型",
-          "seconds": 1800,
-          "theme": "rest"
+          "label": "稍凉切片",
+          "cue": "表面金黄，切面能看见完整的香蕉。",
+          "illustrationKey": "text"
         }
       }
     ],
-    "noOven": true
+    "noOven": true,
+    "portionBased": true
   },
   {
     "id": "lib_301",
@@ -56517,7 +56770,8 @@
           "id": "lib_301_t4",
           "label": "烘烤",
           "seconds": 1500,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         }
       },
       {
@@ -56723,13 +56977,7 @@
           "cue": "表面平整无气泡",
           "illustrationKey": "fold_good"
         },
-        "warn": "翻拌手法避免消泡",
-        "timerPreset": {
-          "id": "lib_302_t4",
-          "label": "烘烤",
-          "seconds": 2100,
-          "theme": "oven"
-        }
+        "warn": "翻拌手法避免消泡"
       },
       {
         "index": 5,
@@ -56880,14 +57128,7 @@
           "cue": "干性发泡，短小尖角挺立",
           "illustrationKey": "peak_dry"
         },
-        "warn": "蛋白不可接触油水",
-        "ovenTempBase": 160,
-        "timerPreset": {
-          "id": "lib_303_t1",
-          "label": "烘烤",
-          "seconds": 1500,
-          "theme": "oven"
-        }
+        "warn": "蛋白不可接触油水"
       },
       {
         "index": 2,
@@ -56933,8 +57174,10 @@
           "id": "lib_303_t4",
           "label": "烘烤",
           "seconds": 1500,
-          "theme": "oven"
-        }
+          "theme": "oven",
+          "role": "main"
+        },
+        "ovenTempBase": 160
       },
       {
         "index": 5,
@@ -57124,7 +57367,8 @@
           "id": "lib_304_t4",
           "label": "烘烤",
           "seconds": 2100,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         }
       },
       {
@@ -57329,7 +57573,8 @@
           "id": "lib_305_t4",
           "label": "烘烤",
           "seconds": 1500,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         }
       },
       {
@@ -57529,7 +57774,8 @@
           "id": "lib_306_t4",
           "label": "烘烤",
           "seconds": 900,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         }
       },
       {
@@ -57679,14 +57925,7 @@
           "cue": "提起打蛋器头有短小尖角",
           "illustrationKey": "savory_done"
         },
-        "warn": "蛋白不可加油或水",
-        "ovenTempBase": 170,
-        "timerPreset": {
-          "id": "lib_307_t1",
-          "label": "烘烤",
-          "seconds": 1500,
-          "theme": "oven"
-        }
+        "warn": "蛋白不可加油或水"
       },
       {
         "index": 2,
@@ -57759,7 +57998,8 @@
           "id": "lib_307_t4",
           "label": "烘烤",
           "seconds": 1500,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         }
       },
       {
@@ -57902,14 +58142,7 @@
           "cue": "液体顺滑无结晶",
           "illustrationKey": "butter_soft"
         },
-        "warn": "黄油未软化易结块",
-        "ovenTempBase": 180,
-        "timerPreset": {
-          "id": "lib_308_t1",
-          "label": "烘烤",
-          "seconds": 900,
-          "theme": "oven"
-        }
+        "warn": "黄油未软化易结块"
       },
       {
         "index": 2,
@@ -58001,7 +58234,8 @@
           "id": "lib_308_t5",
           "label": "烘烤",
           "seconds": 900,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         }
       }
     ],
@@ -58125,14 +58359,7 @@
           "cue": "提起打蛋器头，面糊呈倒三角不塌陷",
           "illustrationKey": "peak_dry"
         },
-        "warn": "蛋白不能沾油",
-        "ovenTempBase": 175,
-        "timerPreset": {
-          "id": "lib_309_t1",
-          "label": "烘烤",
-          "seconds": 2100,
-          "theme": "oven"
-        }
+        "warn": "蛋白不能沾油"
       },
       {
         "index": 2,
@@ -58195,12 +58422,13 @@
           "id": "lib_309_t4",
           "label": "烘烤",
           "seconds": 1800,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         }
       }
     ],
     "baseTemp": 175,
-    "baseBakeMinutes": 35
+    "baseBakeMinutes": 30
   },
   {
     "id": "lib_310",
@@ -58334,14 +58562,7 @@
           "cue": "色泽均匀、质地达标即可进入下一步",
           "illustrationKey": "savory_done"
         },
-        "warn": "蛋白不可沾油，否则打发失败",
-        "ovenTempBase": 175,
-        "timerPreset": {
-          "id": "lib_310_t2",
-          "label": "烘烤",
-          "seconds": 1800,
-          "theme": "oven"
-        }
+        "warn": "蛋白不可沾油，否则打发失败"
       },
       {
         "index": 3,
@@ -58356,14 +58577,7 @@
           "cue": "色泽均匀、质地达标即可进入下一步",
           "illustrationKey": "peak_dry"
         },
-        "warn": "电动打蛋器不可低速，避免消泡",
-        "ovenTempBase": 175,
-        "timerPreset": {
-          "id": "lib_310_t3",
-          "label": "烘烤",
-          "seconds": 1800,
-          "theme": "oven"
-        }
+        "warn": "电动打蛋器不可低速，避免消泡"
       },
       {
         "index": 4,
@@ -58389,7 +58603,8 @@
           "id": "lib_310_t4",
           "label": "烘烤",
           "seconds": 1800,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         }
       },
       {
@@ -58554,7 +58769,7 @@
           "id": "lib_311_t2",
           "label": "打发蛋白",
           "seconds": 300,
-          "theme": "oven"
+          "theme": "rest"
         }
       },
       {
@@ -58596,7 +58811,8 @@
           "id": "lib_311_t4",
           "label": "烘烤蛋糕片",
           "seconds": 2100,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         }
       },
       {
@@ -58767,7 +58983,8 @@
           "id": "lib_312_t3",
           "label": "烘烤",
           "seconds": 1800,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         }
       },
       {
@@ -58930,14 +59147,7 @@
           "cue": "搅拌后呈细腻顺滑糊状",
           "illustrationKey": "savory_done"
         },
-        "warn": "蛋白蛋黄分离避免混入空气",
-        "ovenTempBase": 180,
-        "timerPreset": {
-          "id": "lib_313_t1",
-          "label": "烘烤",
-          "seconds": 2100,
-          "theme": "oven"
-        }
+        "warn": "蛋白蛋黄分离避免混入空气"
       },
       {
         "index": 2,
@@ -58984,7 +59194,8 @@
           "id": "lib_313_t3",
           "label": "烘烤",
           "seconds": 2100,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         }
       },
       {
@@ -59143,14 +59354,7 @@
           "cue": "提起打蛋器头，面糊呈倒三角不塌陷",
           "illustrationKey": "savory_done"
         },
-        "warn": "面粉过筛避免结块",
-        "ovenTempBase": 170,
-        "timerPreset": {
-          "id": "lib_314_t1",
-          "label": "烘烤",
-          "seconds": 1800,
-          "theme": "oven"
-        }
+        "warn": "面粉过筛避免结块"
       },
       {
         "index": 2,
@@ -59191,8 +59395,10 @@
           "id": "lib_314_t3",
           "label": "烘烤",
           "seconds": 1800,
-          "theme": "oven"
-        }
+          "theme": "oven",
+          "role": "main"
+        },
+        "ovenTempBase": 170
       },
       {
         "index": 4,
@@ -59336,14 +59542,7 @@
           "cue": "色泽均匀、质地达标即可进入下一步",
           "illustrationKey": "fold_good"
         },
-        "warn": "面粉过筛避免结块",
-        "ovenTempBase": 180,
-        "timerPreset": {
-          "id": "lib_315_t1",
-          "label": "烘烤",
-          "seconds": 1080,
-          "theme": "oven"
-        }
+        "warn": "面粉过筛避免结块"
       },
       {
         "index": 2,
@@ -59419,8 +59618,10 @@
           "id": "lib_315_t4",
           "label": "烘烤",
           "seconds": 1080,
-          "theme": "oven"
-        }
+          "theme": "oven",
+          "role": "main"
+        },
+        "ovenTempBase": 180
       }
     ],
     "baseTemp": 180,
@@ -59599,7 +59800,8 @@
           "id": "lib_316_t4",
           "label": "烘烤",
           "seconds": 1500,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         }
       },
       {
@@ -59740,8 +59942,8 @@
         "warn": "香蕉泥过粗易结块",
         "timerPreset": {
           "id": "lib_317_t1",
-          "label": "融化",
-          "seconds": 180,
+          "label": "微波融化",
+          "seconds": 30,
           "theme": "rest"
         }
       },
@@ -59808,7 +60010,8 @@
           "id": "lib_317_t4",
           "label": "烘烤",
           "seconds": 1500,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         }
       }
     ],
@@ -59990,9 +60193,10 @@
         "ovenTempBase": 170,
         "timerPreset": {
           "id": "lib_318_t4",
-          "label": "烘烤/冷藏/炖煮",
+          "label": "烘烤",
           "seconds": 1800,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         }
       }
     ],
@@ -60158,12 +60362,11 @@
           "illustrationKey": "butter_soft"
         },
         "warn": "黄油糖打发至发白膨胀",
-        "ovenTempBase": 180,
         "timerPreset": {
           "id": "lib_319_t3",
           "label": "打发黄油糖",
           "seconds": 600,
-          "theme": "oven"
+          "theme": "rest"
         }
       },
       {
@@ -60183,7 +60386,7 @@
           "id": "lib_319_t4",
           "label": "搅打蛋液",
           "seconds": 300,
-          "theme": "oven"
+          "theme": "rest"
         }
       },
       {
@@ -60326,14 +60529,7 @@
           "cue": "搅拌后呈细腻顺滑糊状",
           "illustrationKey": "fold_good"
         },
-        "warn": "黄油红糖融化不均易结块",
-        "ovenTempBase": 180,
-        "timerPreset": {
-          "id": "lib_320_t1",
-          "label": "烘烤",
-          "seconds": 1500,
-          "theme": "oven"
-        }
+        "warn": "黄油红糖融化不均易结块"
       },
       {
         "index": 2,
@@ -60365,7 +60561,8 @@
           "id": "lib_320_t3",
           "label": "烘烤",
           "seconds": 1500,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         }
       },
       {
@@ -60509,12 +60706,11 @@
           "illustrationKey": "butter_soft"
         },
         "warn": "黄油不能打发过度",
-        "ovenTempBase": 180,
         "timerPreset": {
           "id": "lib_321_t1",
           "label": "打发",
           "seconds": 300,
-          "theme": "oven"
+          "theme": "rest"
         }
       },
       {
@@ -60583,8 +60779,10 @@
           "id": "lib_321_t4",
           "label": "烘烤定型",
           "seconds": 600,
-          "theme": "oven"
-        }
+          "theme": "oven",
+          "role": "main"
+        },
+        "ovenTempBase": 180
       },
       {
         "index": 5,
@@ -60606,7 +60804,7 @@
       }
     ],
     "baseTemp": 180,
-    "baseBakeMinutes": 30
+    "baseBakeMinutes": 10
   },
   {
     "id": "lib_322",
@@ -60723,14 +60921,7 @@
           "cue": "无干粉，光滑柔软",
           "illustrationKey": "butter_soft"
         },
-        "warn": "黄油不能融化过度",
-        "ovenTempBase": 180,
-        "timerPreset": {
-          "id": "lib_322_t1",
-          "label": "烘烤",
-          "seconds": 1800,
-          "theme": "oven"
-        }
+        "warn": "黄油不能融化过度"
       },
       {
         "index": 2,
@@ -60795,7 +60986,8 @@
           "id": "lib_322_t4",
           "label": "烘烤",
           "seconds": 1800,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         }
       }
     ],
@@ -60922,7 +61114,7 @@
           "id": "lib_323_t1",
           "label": "蒸煮",
           "seconds": 30,
-          "theme": "oven"
+          "theme": "rest"
         }
       },
       {
@@ -61008,7 +61200,8 @@
           "id": "lib_323_t5",
           "label": "烘烤",
           "seconds": 1800,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         }
       }
     ],
@@ -61556,7 +61749,7 @@
           "id": "lib_326_t3",
           "label": "隔水蒸制",
           "seconds": 600,
-          "theme": "oven"
+          "theme": "rest"
         }
       },
       {
@@ -61697,14 +61890,7 @@
           "cue": "质地顺滑无水油分离",
           "illustrationKey": "butter_soft"
         },
-        "warn": "黄油不能融化过度",
-        "ovenTempBase": 175,
-        "timerPreset": {
-          "id": "lib_327_t1",
-          "label": "烘烤",
-          "seconds": 2700,
-          "theme": "oven"
-        }
+        "warn": "黄油不能融化过度"
       },
       {
         "index": 2,
@@ -61766,7 +61952,8 @@
           "id": "lib_327_t4",
           "label": "烘烤",
           "seconds": 2700,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         }
       },
       {
@@ -61945,7 +62132,7 @@
           "id": "lib_328_t3",
           "label": "熬制",
           "seconds": 600,
-          "theme": "oven"
+          "theme": "rest"
         }
       },
       {
@@ -62103,14 +62290,7 @@
           "cue": "呈粗玉米粉状即可",
           "illustrationKey": "butter_soft"
         },
-        "warn": "面粉未过筛易结块",
-        "ovenTempBase": 180,
-        "timerPreset": {
-          "id": "lib_329_t1",
-          "label": "烘烤",
-          "seconds": 900,
-          "theme": "oven"
-        }
+        "warn": "面粉未过筛易结块"
       },
       {
         "index": 2,
@@ -62885,7 +63065,7 @@
           "id": "lib_333_t2",
           "label": "融化黄油",
           "seconds": 300,
-          "theme": "oven"
+          "theme": "rest"
         }
       },
       {
@@ -63261,7 +63441,7 @@
           "id": "lib_335_t2",
           "label": "熬制",
           "seconds": 300,
-          "theme": "oven"
+          "theme": "rest"
         }
       },
       {
@@ -63674,8 +63854,8 @@
         "warn": "吉利丁片不可干泡",
         "timerPreset": {
           "id": "lib_337_t2",
-          "label": "熬制",
-          "seconds": 600,
+          "label": "泡红茶",
+          "seconds": 180,
           "theme": "rest"
         }
       },
@@ -63853,7 +64033,7 @@
           "id": "lib_338_t2",
           "label": "打发",
           "seconds": 300,
-          "theme": "oven"
+          "theme": "rest"
         }
       },
       {
@@ -64471,7 +64651,8 @@
           "id": "lib_341_t5",
           "label": "烘烤",
           "seconds": 720,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         }
       }
     ],
@@ -64659,7 +64840,8 @@
           "id": "lib_342_t5",
           "label": "烘烤",
           "seconds": 720,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         }
       }
     ],
@@ -64846,7 +65028,8 @@
           "id": "lib_343_t4",
           "label": "烘烤定型",
           "seconds": 720,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         }
       }
     ],
@@ -65016,14 +65199,24 @@
         "ovenTempBase": 180,
         "timerPreset": {
           "id": "lib_344_t4",
-          "label": "烘烤成熟",
-          "seconds": 7200,
-          "theme": "oven"
-        }
+          "label": "第一段烘烤",
+          "seconds": 720,
+          "theme": "oven",
+          "role": "stage"
+        },
+        "additionalTimers": [
+          {
+            "id": "lib_344_t4_part2",
+            "label": "翻面后烤",
+            "seconds": 600,
+            "theme": "oven",
+            "role": "stage"
+          }
+        ]
       }
     ],
     "baseTemp": 180,
-    "baseBakeMinutes": 12
+    "baseBakeMinutes": 22
   },
   {
     "id": "lib_345",
@@ -65202,14 +65395,24 @@
         "ovenTempBase": 180,
         "timerPreset": {
           "id": "lib_345_t5",
-          "label": "烘烤定型",
-          "seconds": 600,
-          "theme": "oven"
-        }
+          "label": "第一段烘烤",
+          "seconds": 720,
+          "theme": "oven",
+          "role": "stage"
+        },
+        "additionalTimers": [
+          {
+            "id": "lib_345_t5_part2",
+            "label": "翻面后烤",
+            "seconds": 480,
+            "theme": "oven",
+            "role": "stage"
+          }
+        ]
       }
     ],
     "baseTemp": 180,
-    "baseBakeMinutes": 12
+    "baseBakeMinutes": 20
   },
   {
     "id": "lib_346",
@@ -65380,14 +65583,24 @@
         "ovenTempBase": 180,
         "timerPreset": {
           "id": "lib_346_t4",
-          "label": "烘烤",
+          "label": "第一段烘烤",
           "seconds": 600,
-          "theme": "oven"
-        }
+          "theme": "oven",
+          "role": "stage"
+        },
+        "additionalTimers": [
+          {
+            "id": "lib_346_t4_part2",
+            "label": "翻面后烤",
+            "seconds": 480,
+            "theme": "oven",
+            "role": "stage"
+          }
+        ]
       }
     ],
     "baseTemp": 180,
-    "baseBakeMinutes": 10
+    "baseBakeMinutes": 18
   },
   {
     "id": "lib_347",
@@ -65513,7 +65726,7 @@
           "id": "lib_347_t2",
           "label": "打发",
           "seconds": 300,
-          "theme": "oven"
+          "theme": "rest"
         }
       },
       {
@@ -65564,7 +65777,8 @@
           "id": "lib_347_t4",
           "label": "烘烤",
           "seconds": 720,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         }
       }
     ],
@@ -65731,14 +65945,24 @@
         "ovenTempBase": 180,
         "timerPreset": {
           "id": "lib_348_t4",
-          "label": "烘烤",
+          "label": "第一段烘烤",
           "seconds": 600,
-          "theme": "oven"
-        }
+          "theme": "oven",
+          "role": "stage"
+        },
+        "additionalTimers": [
+          {
+            "id": "lib_348_t4_part2",
+            "label": "翻面后烤",
+            "seconds": 480,
+            "theme": "oven",
+            "role": "stage"
+          }
+        ]
       }
     ],
     "baseTemp": 180,
-    "baseBakeMinutes": 10
+    "baseBakeMinutes": 18
   },
   {
     "id": "lib_349",
@@ -65901,14 +66125,24 @@
         "ovenTempBase": 180,
         "timerPreset": {
           "id": "lib_349_t4",
-          "label": "烘烤",
-          "seconds": 1800,
-          "theme": "oven"
-        }
+          "label": "第一段烘烤",
+          "seconds": 600,
+          "theme": "oven",
+          "role": "stage"
+        },
+        "additionalTimers": [
+          {
+            "id": "lib_349_t4_part2",
+            "label": "翻面后烤",
+            "seconds": 480,
+            "theme": "oven",
+            "role": "stage"
+          }
+        ]
       }
     ],
     "baseTemp": 180,
-    "baseBakeMinutes": 10
+    "baseBakeMinutes": 18
   },
   {
     "id": "lib_350",
@@ -66083,14 +66317,24 @@
         "ovenTempBase": 180,
         "timerPreset": {
           "id": "lib_350_t5",
-          "label": "烘烤",
+          "label": "第一段烘烤",
           "seconds": 900,
-          "theme": "oven"
-        }
+          "theme": "oven",
+          "role": "stage"
+        },
+        "additionalTimers": [
+          {
+            "id": "lib_350_t5_part2",
+            "label": "翻面后烤",
+            "seconds": 600,
+            "theme": "oven",
+            "role": "stage"
+          }
+        ]
       }
     ],
     "baseTemp": 180,
-    "baseBakeMinutes": 15
+    "baseBakeMinutes": 25
   },
   {
     "id": "lib_351",
@@ -66267,14 +66511,24 @@
         "ovenTempBase": 180,
         "timerPreset": {
           "id": "lib_351_t5",
-          "label": "烘烤",
-          "seconds": 7200,
-          "theme": "oven"
-        }
+          "label": "第一段烘烤",
+          "seconds": 720,
+          "theme": "oven",
+          "role": "stage"
+        },
+        "additionalTimers": [
+          {
+            "id": "lib_351_t5_part2",
+            "label": "翻面后烤",
+            "seconds": 600,
+            "theme": "oven",
+            "role": "stage"
+          }
+        ]
       }
     ],
     "baseTemp": 180,
-    "baseBakeMinutes": 12
+    "baseBakeMinutes": 22
   },
   {
     "id": "lib_352",
@@ -66464,14 +66718,24 @@
         "ovenTempBase": 180,
         "timerPreset": {
           "id": "lib_352_t5",
-          "label": "烘烤定型",
-          "seconds": 4800,
-          "theme": "oven"
-        }
+          "label": "第一段烘烤",
+          "seconds": 600,
+          "theme": "oven",
+          "role": "stage"
+        },
+        "additionalTimers": [
+          {
+            "id": "lib_352_t5_part2",
+            "label": "翻面后烤",
+            "seconds": 480,
+            "theme": "oven",
+            "role": "stage"
+          }
+        ]
       }
     ],
     "baseTemp": 180,
-    "baseBakeMinutes": 10
+    "baseBakeMinutes": 18
   },
   {
     "id": "lib_353",
@@ -66666,7 +66930,8 @@
           "id": "lib_353_t5",
           "label": "烘烤",
           "seconds": 720,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         }
       }
     ],
@@ -66849,14 +67114,24 @@
         "ovenTempBase": 180,
         "timerPreset": {
           "id": "lib_354_t5",
-          "label": "烘烤",
-          "seconds": 600,
-          "theme": "oven"
-        }
+          "label": "第一段烘烤",
+          "seconds": 720,
+          "theme": "oven",
+          "role": "stage"
+        },
+        "additionalTimers": [
+          {
+            "id": "lib_354_t5_part2",
+            "label": "翻面后烤",
+            "seconds": 480,
+            "theme": "oven",
+            "role": "stage"
+          }
+        ]
       }
     ],
     "baseTemp": 180,
-    "baseBakeMinutes": 12
+    "baseBakeMinutes": 20
   },
   {
     "id": "lib_355",
@@ -67053,10 +67328,20 @@
         "ovenTempBase": 180,
         "timerPreset": {
           "id": "lib_355_t4",
-          "label": "烘烤",
+          "label": "第一段烘烤",
           "seconds": 900,
-          "theme": "oven"
-        }
+          "theme": "oven",
+          "role": "stage"
+        },
+        "additionalTimers": [
+          {
+            "id": "lib_355_t4_part2",
+            "label": "翻面后烤",
+            "seconds": 600,
+            "theme": "oven",
+            "role": "stage"
+          }
+        ]
       },
       {
         "index": 5,
@@ -67074,7 +67359,7 @@
       }
     ],
     "baseTemp": 180,
-    "baseBakeMinutes": 15
+    "baseBakeMinutes": 25
   },
   {
     "id": "lib_356",
@@ -67224,7 +67509,8 @@
           "id": "lib_356_t4",
           "label": "烘烤",
           "seconds": 600,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         },
         "ovenTempBase": 180
       }
@@ -67388,7 +67674,7 @@
         "timerPreset": {
           "id": "lib_357_t3",
           "label": "冷藏定型",
-          "seconds": 600,
+          "seconds": 1800,
           "theme": "rest"
         }
       },
@@ -67408,7 +67694,8 @@
           "id": "lib_357_t4",
           "label": "烘烤",
           "seconds": 720,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         }
       }
     ],
@@ -67526,7 +67813,7 @@
           "id": "lib_358_t1",
           "label": "打发",
           "seconds": 300,
-          "theme": "oven"
+          "theme": "rest"
         }
       },
       {
@@ -67608,14 +67895,24 @@
         "ovenTempBase": 180,
         "timerPreset": {
           "id": "lib_358_t5",
-          "label": "烘烤",
+          "label": "第一段烘烤",
           "seconds": 720,
-          "theme": "oven"
-        }
+          "theme": "oven",
+          "role": "stage"
+        },
+        "additionalTimers": [
+          {
+            "id": "lib_358_t5_part2",
+            "label": "翻面后烤",
+            "seconds": 600,
+            "theme": "oven",
+            "role": "stage"
+          }
+        ]
       }
     ],
     "baseTemp": 180,
-    "baseBakeMinutes": 12
+    "baseBakeMinutes": 22
   },
   {
     "id": "lib_359",
@@ -67789,14 +68086,24 @@
         "ovenTempBase": 180,
         "timerPreset": {
           "id": "lib_359_t4",
-          "label": "烘烤",
-          "seconds": 7200,
-          "theme": "oven"
-        }
+          "label": "第一段烘烤",
+          "seconds": 720,
+          "theme": "oven",
+          "role": "stage"
+        },
+        "additionalTimers": [
+          {
+            "id": "lib_359_t4_part2",
+            "label": "翻面后烤",
+            "seconds": 600,
+            "theme": "oven",
+            "role": "stage"
+          }
+        ]
       }
     ],
     "baseTemp": 180,
-    "baseBakeMinutes": 12
+    "baseBakeMinutes": 22
   },
   {
     "id": "lib_360",
@@ -67981,7 +68288,8 @@
           "id": "lib_360_t5",
           "label": "烘烤酥脆",
           "seconds": 720,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         },
         "ovenTempBase": 180
       }
@@ -68177,7 +68485,8 @@
           "id": "lib_361_t4",
           "label": "烘烤",
           "seconds": 1500,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         }
       }
     ],
@@ -68330,7 +68639,7 @@
           "id": "lib_362_t2",
           "label": "熬制馅料",
           "seconds": 600,
-          "theme": "oven"
+          "theme": "rest"
         }
       },
       {
@@ -68372,8 +68681,10 @@
           "id": "lib_362_t4",
           "label": "烘烤派皮",
           "seconds": 2100,
-          "theme": "oven"
-        }
+          "theme": "oven",
+          "role": "main"
+        },
+        "ovenTempBase": 180
       }
     ],
     "baseTemp": 180,
@@ -68550,12 +68861,13 @@
           "id": "lib_363_t4",
           "label": "烘烤",
           "seconds": 1500,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         }
       }
     ],
     "baseTemp": 180,
-    "baseBakeMinutes": 35
+    "baseBakeMinutes": 25
   },
   {
     "id": "lib_364",
@@ -68714,7 +69026,8 @@
           "id": "lib_364_t4",
           "label": "烘烤",
           "seconds": 900,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         },
         "ovenTempBase": 180
       }
@@ -68885,8 +69198,8 @@
         "warn": "挞皮边缘要捏紧",
         "timerPreset": {
           "id": "lib_365_t3",
-          "label": "冷藏定型",
-          "seconds": 120,
+          "label": "冷冻定型",
+          "seconds": 1200,
           "theme": "rest"
         }
       },
@@ -68915,7 +69228,8 @@
           "id": "lib_365_t4",
           "label": "烘烤",
           "seconds": 1200,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         }
       }
     ],
@@ -69036,14 +69350,7 @@
           "cue": "面团光滑有弹性，按压不回弹即可",
           "illustrationKey": "fold_good"
         },
-        "warn": "黄油和面粉比例不准易导致挞皮开裂",
-        "ovenTempBase": 180,
-        "timerPreset": {
-          "id": "lib_366_t1",
-          "label": "烘烤",
-          "seconds": 1200,
-          "theme": "oven"
-        }
+        "warn": "黄油和面粉比例不准易导致挞皮开裂"
       },
       {
         "index": 2,
@@ -69087,13 +69394,7 @@
           "cue": "边缘紧实，馅料高度约三分之二",
           "illustrationKey": "savory_done"
         },
-        "warn": "挞皮边缘过厚会导致烘烤不均",
-        "timerPreset": {
-          "id": "lib_366_t3",
-          "label": "烘烤预热",
-          "seconds": 600,
-          "theme": "oven"
-        }
+        "warn": "挞皮边缘过厚会导致烘烤不均"
       },
       {
         "index": 4,
@@ -69117,14 +69418,24 @@
         "ovenTempBase": 180,
         "timerPreset": {
           "id": "lib_366_t4",
-          "label": "烘烤",
-          "seconds": 1800,
-          "theme": "oven"
-        }
+          "label": "第一段烘烤",
+          "seconds": 1200,
+          "theme": "oven",
+          "role": "stage"
+        },
+        "additionalTimers": [
+          {
+            "id": "lib_366_t4_part2",
+            "label": "刷液后续烤",
+            "seconds": 600,
+            "theme": "oven",
+            "role": "stage"
+          }
+        ]
       }
     ],
     "baseTemp": 180,
-    "baseBakeMinutes": 20
+    "baseBakeMinutes": 30
   },
   {
     "id": "lib_367",
@@ -69297,7 +69608,7 @@
           "id": "lib_367_t3",
           "label": "打发奶油",
           "seconds": 300,
-          "theme": "oven"
+          "theme": "rest"
         }
       },
       {
@@ -69320,13 +69631,7 @@
           "cue": "边缘整齐无溢出",
           "illustrationKey": "savory_done"
         },
-        "warn": "奶油不能溢出边缘",
-        "timerPreset": {
-          "id": "lib_367_t4",
-          "label": "烘烤定型",
-          "seconds": 600,
-          "theme": "oven"
-        }
+        "warn": "奶油不能溢出边缘"
       },
       {
         "index": 5,
@@ -69482,7 +69787,7 @@
           "id": "lib_368_t2",
           "label": "煮苹果",
           "seconds": 300,
-          "theme": "oven"
+          "theme": "rest"
         }
       },
       {
@@ -69528,9 +69833,10 @@
         "warn": "注意烤箱温度",
         "timerPreset": {
           "id": "lib_368_t4",
-          "label": "烘烤/冷藏/炖煮",
+          "label": "烘烤",
           "seconds": 1200,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         },
         "ovenTempBase": 180
       }
@@ -69722,7 +70028,8 @@
           "id": "lib_369_t4",
           "label": "烘烤派皮",
           "seconds": 2100,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         }
       }
     ],
@@ -69909,7 +70216,8 @@
           "id": "lib_370_t4",
           "label": "烘烤",
           "seconds": 1500,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         }
       }
     ],
@@ -70116,14 +70424,24 @@
         "ovenTempBase": 180,
         "timerPreset": {
           "id": "lib_371_t5",
-          "label": "烘烤",
+          "label": "第一段烘烤",
           "seconds": 2700,
-          "theme": "oven"
-        }
+          "theme": "oven",
+          "role": "stage"
+        },
+        "additionalTimers": [
+          {
+            "id": "lib_371_t5_part2",
+            "label": "调至 160℃ 后续烤",
+            "seconds": 1800,
+            "theme": "oven",
+            "role": "stage"
+          }
+        ]
       }
     ],
-    "baseTemp": 175,
-    "baseBakeMinutes": 25
+    "baseTemp": 180,
+    "baseBakeMinutes": 75
   },
   {
     "id": "lib_372",
@@ -70325,14 +70643,24 @@
         "ovenTempBase": 180,
         "timerPreset": {
           "id": "lib_372_t5",
-          "label": "烘烤派壳",
+          "label": "第一段烘烤",
           "seconds": 900,
-          "theme": "oven"
-        }
+          "theme": "oven",
+          "role": "stage"
+        },
+        "additionalTimers": [
+          {
+            "id": "lib_372_t5_part2",
+            "label": "操作后续烤",
+            "seconds": 600,
+            "theme": "oven",
+            "role": "stage"
+          }
+        ]
       }
     ],
     "baseTemp": 180,
-    "baseBakeMinutes": 15
+    "baseBakeMinutes": 25
   },
   {
     "id": "lib_373",
@@ -70541,7 +70869,8 @@
           "id": "lib_373_t5",
           "label": "烘烤酥化",
           "seconds": 1500,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         }
       }
     ],
@@ -70710,9 +71039,10 @@
         "warn": "注意温度和时间",
         "timerPreset": {
           "id": "lib_374_t4",
-          "label": "烘烤/冷藏/炖煮",
+          "label": "烘烤",
           "seconds": 1200,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         },
         "ovenTempBase": 180
       }
@@ -70903,7 +71233,8 @@
           "id": "lib_375_t5",
           "label": "烘烤",
           "seconds": 900,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         }
       }
     ],
@@ -71094,14 +71425,24 @@
         "ovenTempBase": 180,
         "timerPreset": {
           "id": "lib_376_t4",
-          "label": "烘烤酥化",
+          "label": "第一段烘烤",
           "seconds": 900,
-          "theme": "oven"
-        }
+          "theme": "oven",
+          "role": "stage"
+        },
+        "additionalTimers": [
+          {
+            "id": "lib_376_t4_part2",
+            "label": "翻面后烤",
+            "seconds": 600,
+            "theme": "oven",
+            "role": "stage"
+          }
+        ]
       }
     ],
     "baseTemp": 180,
-    "baseBakeMinutes": 15
+    "baseBakeMinutes": 25
   },
   {
     "id": "lib_377",
@@ -71289,7 +71630,8 @@
           "id": "lib_377_t4",
           "label": "烘烤挞皮",
           "seconds": 1500,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         }
       }
     ],
@@ -71436,12 +71778,11 @@
           "illustrationKey": "savory_done"
         },
         "warn": "模具内壁要刷油",
-        "ovenTempBase": 180,
         "timerPreset": {
           "id": "lib_378_t2",
-          "label": "烘烤挞壳",
-          "seconds": 1500,
-          "theme": "oven"
+          "label": "冷藏挞壳",
+          "seconds": 3600,
+          "theme": "rest"
         }
       },
       {
@@ -71485,12 +71826,13 @@
           "id": "lib_378_t4",
           "label": "最终烘烤",
           "seconds": 600,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         }
       }
     ],
     "baseTemp": 180,
-    "baseBakeMinutes": 25
+    "baseBakeMinutes": 10
   },
   {
     "id": "lib_379",
@@ -71651,8 +71993,9 @@
         "timerPreset": {
           "id": "lib_379_t4",
           "label": "烘烤",
-          "seconds": 600,
-          "theme": "oven"
+          "seconds": 1500,
+          "theme": "oven",
+          "role": "main"
         },
         "ovenTempBase": 180
       }
@@ -71805,7 +72148,7 @@
           "id": "lib_380_t2",
           "label": "焯水",
           "seconds": 120,
-          "theme": "oven"
+          "theme": "rest"
         }
       },
       {
@@ -71818,13 +72161,7 @@
           "cue": "色泽均匀、质地达标即可进入下一步",
           "illustrationKey": "savory_done"
         },
-        "warn": "擀皮需均匀厚度",
-        "timerPreset": {
-          "id": "lib_380_t3",
-          "label": "烘烤",
-          "seconds": 1500,
-          "theme": "oven"
-        }
+        "warn": "擀皮需均匀厚度"
       },
       {
         "index": 4,
@@ -71839,14 +72176,25 @@
         "warn": "上色后需调低温度",
         "timerPreset": {
           "id": "lib_380_t4",
-          "label": "烘烤",
-          "seconds": 2250,
-          "theme": "oven"
-        }
+          "label": "第一段烘烤",
+          "seconds": 1500,
+          "theme": "oven",
+          "role": "stage"
+        },
+        "additionalTimers": [
+          {
+            "id": "lib_380_t4_part2",
+            "label": "调至 160℃ 后续烤",
+            "seconds": 600,
+            "theme": "oven",
+            "role": "stage"
+          }
+        ],
+        "ovenTempBase": 180
       }
     ],
     "baseTemp": 180,
-    "baseBakeMinutes": 25
+    "baseBakeMinutes": 35
   },
   {
     "id": "lib_381",
@@ -72016,10 +72364,20 @@
         "ovenTempBase": 180,
         "timerPreset": {
           "id": "lib_381_t3",
-          "label": "烘烤定型",
+          "label": "第一段烘烤",
           "seconds": 900,
-          "theme": "oven"
-        }
+          "theme": "oven",
+          "role": "stage"
+        },
+        "additionalTimers": [
+          {
+            "id": "lib_381_t3_part2",
+            "label": "翻面后烤",
+            "seconds": 600,
+            "theme": "oven",
+            "role": "stage"
+          }
+        ]
       },
       {
         "index": 4,
@@ -72042,12 +72400,13 @@
           "id": "lib_381_t4",
           "label": "二次烘烤",
           "seconds": 600,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "stage"
         }
       }
     ],
     "baseTemp": 180,
-    "baseBakeMinutes": 25
+    "baseBakeMinutes": 35
   },
   {
     "id": "lib_382",
@@ -72168,14 +72527,7 @@
           "cue": "搅拌后呈光滑有光泽的团状",
           "illustrationKey": "savory_done"
         },
-        "warn": "黄油融化后需离火降温",
-        "ovenTempBase": 180,
-        "timerPreset": {
-          "id": "lib_382_t1",
-          "label": "烘烤",
-          "seconds": 1200,
-          "theme": "oven"
-        }
+        "warn": "黄油融化后需离火降温"
       },
       {
         "index": 2,
@@ -72203,10 +72555,20 @@
         "ovenTempBase": 180,
         "timerPreset": {
           "id": "lib_382_t3",
-          "label": "烘烤",
-          "seconds": 1800,
-          "theme": "oven"
-        }
+          "label": "第一段烘烤",
+          "seconds": 1200,
+          "theme": "oven",
+          "role": "stage"
+        },
+        "additionalTimers": [
+          {
+            "id": "lib_382_t3_part2",
+            "label": "调至 160℃ 后续烤",
+            "seconds": 900,
+            "theme": "oven",
+            "role": "stage"
+          }
+        ]
       },
       {
         "index": 4,
@@ -72227,7 +72589,7 @@
       }
     ],
     "baseTemp": 180,
-    "baseBakeMinutes": 20
+    "baseBakeMinutes": 35
   },
   {
     "id": "lib_383",
@@ -72348,14 +72710,7 @@
           "cue": "面团膨胀至两倍大，表面光滑发亮",
           "illustrationKey": "butter_soft"
         },
-        "warn": "面粉过筛避免结块",
-        "ovenTempBase": 180,
-        "timerPreset": {
-          "id": "lib_383_t1",
-          "label": "烘烤",
-          "seconds": 900,
-          "theme": "oven"
-        }
+        "warn": "面粉过筛避免结块"
       },
       {
         "index": 2,
@@ -72423,7 +72778,8 @@
           "id": "lib_383_t4",
           "label": "烘烤",
           "seconds": 900,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         }
       }
     ],
@@ -72555,7 +72911,7 @@
           "id": "lib_384_t2",
           "label": "煮沸",
           "seconds": 600,
-          "theme": "oven"
+          "theme": "rest"
         }
       },
       {
@@ -72592,8 +72948,10 @@
           "id": "lib_384_t4",
           "label": "烘烤",
           "seconds": 1200,
-          "theme": "oven"
-        }
+          "theme": "oven",
+          "role": "main"
+        },
+        "ovenTempBase": 180
       },
       {
         "index": 5,
@@ -72609,14 +72967,7 @@
           "cue": "色泽均匀、质地达标即可进入下一步",
           "illustrationKey": "caramel_amber"
         },
-        "warn": "糖粉需煮至焦糖色",
-        "ovenTempBase": 180,
-        "timerPreset": {
-          "id": "lib_384_bake",
-          "label": "烘烤计时",
-          "seconds": 1200,
-          "theme": "oven"
-        }
+        "warn": "糖粉需煮至焦糖色"
       }
     ],
     "baseTemp": 180,
@@ -72813,7 +73164,8 @@
           "id": "lib_385_t4",
           "label": "烘烤",
           "seconds": 900,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         }
       },
       {
@@ -73016,7 +73368,8 @@
           "id": "lib_386_t4",
           "label": "烘烤",
           "seconds": 900,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         }
       },
       {
@@ -73217,12 +73570,13 @@
           "id": "lib_387_t4",
           "label": "烘烤定型",
           "seconds": 900,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         }
       }
     ],
     "baseTemp": 180,
-    "baseBakeMinutes": 25
+    "baseBakeMinutes": 15
   },
   {
     "id": "lib_388",
@@ -73344,14 +73698,7 @@
           "cue": "搅拌无干粉，细腻顺滑",
           "illustrationKey": "savory_done"
         },
-        "warn": "面粉过筛避免结块",
-        "ovenTempBase": 180,
-        "timerPreset": {
-          "id": "lib_388_t1",
-          "label": "烘烤",
-          "seconds": 900,
-          "theme": "oven"
-        }
+        "warn": "面粉过筛避免结块"
       },
       {
         "index": 2,
@@ -73379,7 +73726,8 @@
           "id": "lib_388_t2",
           "label": "烘烤",
           "seconds": 900,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         }
       },
       {
@@ -73594,14 +73942,7 @@
           "cue": "蛋糕表面金黄，小肚子隆起，敲击底部有弹性回声",
           "illustrationKey": "savory_done"
         },
-        "warn": "装八分满避免溢出",
-        "timerPreset": {
-          "id": "lib_389_t5",
-          "label": "烘烤",
-          "seconds": 900,
-          "theme": "oven"
-        },
-        "ovenTempBase": 180
+        "warn": "装八分满避免溢出"
       }
     ],
     "baseTemp": 180,
@@ -73776,7 +74117,8 @@
           "id": "lib_390_t5",
           "label": "烘烤",
           "seconds": 720,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         }
       }
     ],
@@ -73947,10 +74289,12 @@
         "warn": "注意烤箱温度",
         "timerPreset": {
           "id": "lib_391_t4",
-          "label": "烘烤/冷藏/炖煮",
+          "label": "烘烤",
           "seconds": 600,
-          "theme": "oven"
-        }
+          "theme": "oven",
+          "role": "main"
+        },
+        "ovenTempBase": 180
       },
       {
         "index": 5,
@@ -73965,14 +74309,7 @@
           "cue": "色泽均匀、质地达标即可进入下一步",
           "illustrationKey": "savory_done"
         },
-        "warn": "巧酱冷却后使用",
-        "ovenTempBase": 180,
-        "timerPreset": {
-          "id": "lib_391_bake",
-          "label": "烘烤计时",
-          "seconds": 600,
-          "theme": "oven"
-        }
+        "warn": "巧酱冷却后使用"
       }
     ],
     "baseTemp": 180,
@@ -74178,7 +74515,8 @@
           "id": "lib_392_t5",
           "label": "烘烤",
           "seconds": 900,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         }
       }
     ],
@@ -74346,7 +74684,8 @@
           "id": "lib_393_t4",
           "label": "烘烤",
           "seconds": 1500,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         }
       }
     ],
@@ -74494,9 +74833,9 @@
         "warn": "注意火候，防止烧焦",
         "timerPreset": {
           "id": "lib_394_t2",
-          "label": "烘烤/冷藏/炖煮",
+          "label": "牛奶加热提醒",
           "seconds": 600,
-          "theme": "oven"
+          "theme": "rest"
         }
       },
       {
@@ -74657,14 +74996,7 @@
           "cue": "提起打蛋器头，面糊呈倒三角不塌陷",
           "illustrationKey": "fold_good"
         },
-        "warn": "黄油不能过热融化",
-        "ovenTempBase": 180,
-        "timerPreset": {
-          "id": "lib_395_t1",
-          "label": "烘烤",
-          "seconds": 1500,
-          "theme": "oven"
-        }
+        "warn": "黄油不能过热融化"
       },
       {
         "index": 2,
@@ -74717,7 +75049,8 @@
           "id": "lib_395_t4",
           "label": "烘烤",
           "seconds": 1500,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         }
       },
       {
@@ -74907,10 +75240,20 @@
         "ovenTempBase": 180,
         "timerPreset": {
           "id": "lib_396_t4",
-          "label": "烘烤",
+          "label": "第一段烘烤",
           "seconds": 900,
-          "theme": "oven"
-        }
+          "theme": "oven",
+          "role": "stage"
+        },
+        "additionalTimers": [
+          {
+            "id": "lib_396_t4_part2",
+            "label": "操作后续烤",
+            "seconds": 600,
+            "theme": "oven",
+            "role": "stage"
+          }
+        ]
       },
       {
         "index": 5,
@@ -74930,7 +75273,7 @@
       }
     ],
     "baseTemp": 180,
-    "baseBakeMinutes": 15
+    "baseBakeMinutes": 25
   },
   {
     "id": "lib_397",
@@ -75123,12 +75466,13 @@
           "id": "lib_397_t5",
           "label": "烘烤定型",
           "seconds": 900,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         }
       }
     ],
     "baseTemp": 175,
-    "baseBakeMinutes": 25
+    "baseBakeMinutes": 15
   },
   {
     "id": "lib_398",
@@ -75486,7 +75830,7 @@
           "id": "lib_399_t3",
           "label": "熬焦糖",
           "seconds": 600,
-          "theme": "oven"
+          "theme": "rest"
         }
       },
       {
@@ -75992,7 +76336,7 @@
           "id": "lib_402_t2",
           "label": "熬制",
           "seconds": 300,
-          "theme": "oven"
+          "theme": "rest"
         }
       },
       {
@@ -76506,7 +76850,7 @@
           "id": "lib_405_t1",
           "label": "煮沸",
           "seconds": 300,
-          "theme": "oven"
+          "theme": "rest"
         }
       },
       {
@@ -77221,7 +77565,7 @@
           "id": "lib_409_t1",
           "label": "蒸制",
           "seconds": 1800,
-          "theme": "oven"
+          "theme": "rest"
         }
       },
       {
@@ -78191,7 +78535,7 @@
           "id": "lib_414_t3",
           "label": "蒸布丁",
           "seconds": 900,
-          "theme": "oven"
+          "theme": "rest"
         }
       },
       {
@@ -78356,7 +78700,7 @@
           "id": "lib_415_t2",
           "label": "蒸吉利丁",
           "seconds": 300,
-          "theme": "oven"
+          "theme": "rest"
         }
       },
       {
@@ -78912,7 +79256,7 @@
           "id": "lib_418_t2",
           "label": "融化巧克力",
           "seconds": 300,
-          "theme": "oven"
+          "theme": "rest"
         }
       },
       {
@@ -79057,7 +79401,7 @@
           "id": "lib_419_t1",
           "label": "蒸制",
           "seconds": 900,
-          "theme": "oven"
+          "theme": "rest"
         }
       },
       {
@@ -79509,7 +79853,8 @@
           "id": "lib_421_t4",
           "label": "烘烤",
           "seconds": 1800,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         }
       }
     ],
@@ -79666,7 +80011,7 @@
           "id": "lib_422_t2",
           "label": "搅拌",
           "seconds": 600,
-          "theme": "oven"
+          "theme": "rest"
         }
       },
       {
@@ -79722,7 +80067,8 @@
           "id": "lib_422_t4",
           "label": "烘烤",
           "seconds": 1800,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         }
       }
     ],
@@ -79844,7 +80190,7 @@
           "id": "lib_423_t1",
           "label": "打发",
           "seconds": 300,
-          "theme": "oven"
+          "theme": "rest"
         }
       },
       {
@@ -79916,8 +80262,8 @@
         "warn": "面团分割过大会影响松软度",
         "timerPreset": {
           "id": "lib_423_t4",
-          "label": "整形",
-          "seconds": 300,
+          "label": "面团松弛",
+          "seconds": 900,
           "theme": "rest"
         }
       },
@@ -79943,7 +80289,8 @@
           "id": "lib_423_t5",
           "label": "烘烤",
           "seconds": 1800,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         }
       }
     ],
@@ -80134,7 +80481,8 @@
           "id": "lib_424_t4",
           "label": "烘烤",
           "seconds": 2100,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         }
       }
     ],
@@ -80347,7 +80695,8 @@
           "id": "lib_425_t5",
           "label": "烘烤",
           "seconds": 900,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         }
       }
     ],
@@ -80538,14 +80887,24 @@
         "ovenTempBase": 180,
         "timerPreset": {
           "id": "lib_426_t4",
-          "label": "烘烤",
+          "label": "第一段烘烤",
           "seconds": 1800,
-          "theme": "oven"
-        }
+          "theme": "oven",
+          "role": "stage"
+        },
+        "additionalTimers": [
+          {
+            "id": "lib_426_t4_part2",
+            "label": "刷液后续烤",
+            "seconds": 900,
+            "theme": "oven",
+            "role": "stage"
+          }
+        ]
       }
     ],
     "baseTemp": 180,
-    "baseBakeMinutes": 30
+    "baseBakeMinutes": 45
   },
   {
     "id": "lib_427",
@@ -80738,7 +81097,8 @@
           "id": "lib_427_t4",
           "label": "烘烤",
           "seconds": 1800,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         }
       }
     ],
@@ -80918,7 +81278,8 @@
           "id": "lib_428_t4",
           "label": "烘烤",
           "seconds": 1800,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         }
       }
     ],
@@ -81121,7 +81482,8 @@
           "id": "lib_429_t5",
           "label": "烘烤",
           "seconds": 1800,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         }
       }
     ],
@@ -81310,7 +81672,8 @@
           "id": "lib_430_t4",
           "label": "烘烤",
           "seconds": 1800,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         }
       }
     ],
@@ -81484,7 +81847,8 @@
           "id": "lib_431_t4",
           "label": "烘烤",
           "seconds": 1800,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         }
       }
     ],
@@ -81671,14 +82035,24 @@
         "ovenTempBase": 180,
         "timerPreset": {
           "id": "lib_432_t4",
-          "label": "烘烤",
+          "label": "第一段烘烤",
           "seconds": 900,
-          "theme": "oven"
-        }
+          "theme": "oven",
+          "role": "stage"
+        },
+        "additionalTimers": [
+          {
+            "id": "lib_432_t4_part2",
+            "label": "调至 160℃ 后续烤",
+            "seconds": 900,
+            "theme": "oven",
+            "role": "stage"
+          }
+        ]
       }
     ],
     "baseTemp": 180,
-    "baseBakeMinutes": 15
+    "baseBakeMinutes": 30
   },
   {
     "id": "lib_433",
@@ -81803,8 +82177,8 @@
         "warn": "水温过高会杀死酵母",
         "timerPreset": {
           "id": "lib_433_t1",
-          "label": "发酵",
-          "seconds": 3600,
+          "label": "酵母静置",
+          "seconds": 600,
           "theme": "rest"
         }
       },
@@ -81907,12 +82281,13 @@
           "id": "lib_433_t5",
           "label": "烘烤",
           "seconds": 480,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         }
       }
     ],
     "baseTemp": 175,
-    "baseBakeMinutes": 25
+    "baseBakeMinutes": 8
   },
   {
     "id": "lib_434",
@@ -82111,13 +82486,23 @@
         "ovenTempBase": 180,
         "timerPreset": {
           "id": "lib_434_t4",
-          "label": "烘烤",
+          "label": "第一段烘烤",
           "seconds": 900,
-          "theme": "oven"
-        }
+          "theme": "oven",
+          "role": "stage"
+        },
+        "additionalTimers": [
+          {
+            "id": "lib_434_t4_part2",
+            "label": "翻面后烤",
+            "seconds": 600,
+            "theme": "oven",
+            "role": "stage"
+          }
+        ]
       }
     ],
-    "baseTemp": 175,
+    "baseTemp": 180,
     "baseBakeMinutes": 25
   },
   {
@@ -82288,14 +82673,24 @@
         "ovenTempBase": 180,
         "timerPreset": {
           "id": "lib_435_t4",
-          "label": "烘烤",
+          "label": "第一段烘烤",
           "seconds": 720,
-          "theme": "oven"
-        }
+          "theme": "oven",
+          "role": "stage"
+        },
+        "additionalTimers": [
+          {
+            "id": "lib_435_t4_part2",
+            "label": "翻面后烤",
+            "seconds": 600,
+            "theme": "oven",
+            "role": "stage"
+          }
+        ]
       }
     ],
     "baseTemp": 180,
-    "baseBakeMinutes": 25
+    "baseBakeMinutes": 22
   },
   {
     "id": "lib_436",
@@ -82482,7 +82877,8 @@
           "id": "lib_436_t4",
           "label": "烘烤",
           "seconds": 1800,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         }
       }
     ],
@@ -82699,7 +83095,8 @@
           "id": "lib_437_t4",
           "label": "烘烤",
           "seconds": 1800,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         }
       }
     ],
@@ -82908,7 +83305,8 @@
           "id": "lib_438_t5",
           "label": "烘烤",
           "seconds": 1200,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         }
       }
     ],
@@ -83089,7 +83487,8 @@
           "id": "lib_439_t4",
           "label": "烘烤",
           "seconds": 1800,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         }
       }
     ],
@@ -83262,14 +83661,7 @@
           "cue": "表面略微膨胀上色金黄",
           "illustrationKey": "fold_good"
         },
-        "warn": "面团不可过度揉搓",
-        "timerPreset": {
-          "id": "lib_440_t5",
-          "label": "烘烤",
-          "seconds": 1200,
-          "theme": "oven"
-        },
-        "ovenTempBase": 180
+        "warn": "面团不可过度揉搓"
       }
     ],
     "baseTemp": 180,
@@ -83468,14 +83860,24 @@
         "ovenTempBase": 180,
         "timerPreset": {
           "id": "lib_441_t5",
-          "label": "烘烤",
+          "label": "第一段烘烤",
           "seconds": 900,
-          "theme": "oven"
-        }
+          "theme": "oven",
+          "role": "stage"
+        },
+        "additionalTimers": [
+          {
+            "id": "lib_441_t5_part2",
+            "label": "转 200℃ 后续烤",
+            "seconds": 900,
+            "theme": "oven",
+            "role": "stage"
+          }
+        ]
       }
     ],
-    "baseTemp": 175,
-    "baseBakeMinutes": 25
+    "baseTemp": 180,
+    "baseBakeMinutes": 30
   },
   {
     "id": "lib_442",
@@ -83655,14 +84057,24 @@
         "ovenTempBase": 180,
         "timerPreset": {
           "id": "lib_442_t4",
-          "label": "烘烤成熟",
-          "seconds": 2700,
-          "theme": "oven"
-        }
+          "label": "第一段烘烤",
+          "seconds": 900,
+          "theme": "oven",
+          "role": "stage"
+        },
+        "additionalTimers": [
+          {
+            "id": "lib_442_t4_part2",
+            "label": "翻面后烤",
+            "seconds": 720,
+            "theme": "oven",
+            "role": "stage"
+          }
+        ]
       }
     ],
     "baseTemp": 180,
-    "baseBakeMinutes": 15
+    "baseBakeMinutes": 27
   },
   {
     "id": "lib_443",
@@ -83838,14 +84250,24 @@
         "ovenTempBase": 180,
         "timerPreset": {
           "id": "lib_443_t4",
-          "label": "烘烤",
+          "label": "第一段烘烤",
           "seconds": 900,
-          "theme": "oven"
-        }
+          "theme": "oven",
+          "role": "stage"
+        },
+        "additionalTimers": [
+          {
+            "id": "lib_443_t4_part2",
+            "label": "刷液后续烤",
+            "seconds": 720,
+            "theme": "oven",
+            "role": "stage"
+          }
+        ]
       }
     ],
     "baseTemp": 180,
-    "baseBakeMinutes": 15
+    "baseBakeMinutes": 27
   },
   {
     "id": "lib_444",
@@ -84039,7 +84461,8 @@
           "id": "lib_444_t4",
           "label": "烘烤定型",
           "seconds": 1500,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         }
       }
     ],
@@ -84228,14 +84651,24 @@
         "ovenTempBase": 180,
         "timerPreset": {
           "id": "lib_445_t4",
-          "label": "烘烤定型",
+          "label": "第一段烘烤",
           "seconds": 900,
-          "theme": "oven"
-        }
+          "theme": "oven",
+          "role": "stage"
+        },
+        "additionalTimers": [
+          {
+            "id": "lib_445_t4_part2",
+            "label": "翻面后烤",
+            "seconds": 900,
+            "theme": "oven",
+            "role": "stage"
+          }
+        ]
       }
     ],
     "baseTemp": 180,
-    "baseBakeMinutes": 15
+    "baseBakeMinutes": 30
   },
   {
     "id": "lib_446",
@@ -84525,12 +84958,11 @@
           "illustrationKey": "butter_soft"
         },
         "warn": "黄油不能打发过度",
-        "ovenTempBase": 180,
         "timerPreset": {
           "id": "lib_447_t1",
           "label": "打发",
           "seconds": 300,
-          "theme": "oven"
+          "theme": "rest"
         }
       },
       {
@@ -84611,14 +85043,24 @@
         "ovenTempBase": 180,
         "timerPreset": {
           "id": "lib_447_t5",
-          "label": "烘烤",
+          "label": "第一段烘烤",
           "seconds": 900,
-          "theme": "oven"
-        }
+          "theme": "oven",
+          "role": "stage"
+        },
+        "additionalTimers": [
+          {
+            "id": "lib_447_t5_part2",
+            "label": "翻面后烤",
+            "seconds": 600,
+            "theme": "oven",
+            "role": "stage"
+          }
+        ]
       }
     ],
     "baseTemp": 180,
-    "baseBakeMinutes": 15
+    "baseBakeMinutes": 25
   },
   {
     "id": "lib_448",
@@ -84737,12 +85179,11 @@
           "illustrationKey": "butter_soft"
         },
         "warn": "黄油不能打发过度",
-        "ovenTempBase": 180,
         "timerPreset": {
           "id": "lib_448_t1",
           "label": "打发",
           "seconds": 300,
-          "theme": "oven"
+          "theme": "rest"
         }
       },
       {
@@ -84799,7 +85240,7 @@
         "timerPreset": {
           "id": "lib_448_t4",
           "label": "冷藏定型",
-          "seconds": 600,
+          "seconds": 1800,
           "theme": "rest"
         }
       },
@@ -84822,7 +85263,8 @@
           "id": "lib_448_t5",
           "label": "烘烤",
           "seconds": 900,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         }
       }
     ],
@@ -84941,7 +85383,8 @@
           "id": "lib_449_t1",
           "label": "烘烤",
           "seconds": 600,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "stage"
         }
       },
       {
@@ -85006,14 +85449,24 @@
         "ovenTempBase": 180,
         "timerPreset": {
           "id": "lib_449_t4",
-          "label": "烘烤",
+          "label": "第一段烘烤",
           "seconds": 900,
-          "theme": "oven"
-        }
+          "theme": "oven",
+          "role": "stage"
+        },
+        "additionalTimers": [
+          {
+            "id": "lib_449_t4_part2",
+            "label": "翻面后烤",
+            "seconds": 600,
+            "theme": "oven",
+            "role": "stage"
+          }
+        ]
       }
     ],
     "baseTemp": 180,
-    "baseBakeMinutes": 15
+    "baseBakeMinutes": 35
   },
   {
     "id": "lib_450",
@@ -85426,7 +85879,7 @@
           "id": "lib_452_t1",
           "label": "蒸制",
           "seconds": 1200,
-          "theme": "oven"
+          "theme": "rest"
         }
       },
       {
@@ -85651,7 +86104,7 @@
           "id": "lib_453_t4",
           "label": "蒸制成熟",
           "seconds": 2700,
-          "theme": "oven"
+          "theme": "rest"
         }
       }
     ],
@@ -85820,7 +86273,7 @@
           "id": "lib_454_t3",
           "label": "蒸制",
           "seconds": 1800,
-          "theme": "oven"
+          "theme": "rest"
         }
       },
       {
@@ -86015,7 +86468,7 @@
           "id": "lib_455_t3",
           "label": "蒸制",
           "seconds": 1500,
-          "theme": "oven"
+          "theme": "rest"
         }
       },
       {
@@ -86036,7 +86489,7 @@
           "id": "lib_455_t4",
           "label": "熬糖",
           "seconds": 300,
-          "theme": "oven"
+          "theme": "rest"
         }
       }
     ],
@@ -86190,7 +86643,7 @@
           "id": "lib_456_t3",
           "label": "蒸制",
           "seconds": 2400,
-          "theme": "oven"
+          "theme": "rest"
         }
       },
       {
@@ -86216,7 +86669,7 @@
           "id": "lib_456_t4",
           "label": "蒸制",
           "seconds": 1500,
-          "theme": "oven"
+          "theme": "rest"
         }
       },
       {
@@ -86420,7 +86873,8 @@
           "id": "lib_457_t4",
           "label": "烘烤定型",
           "seconds": 900,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         }
       }
     ],
@@ -86972,13 +87426,7 @@
           "cue": "边缘起皱，表面金黄酥脆",
           "illustrationKey": "bake_rise"
         },
-        "warn": "切片过厚不易酥脆",
-        "timerPreset": {
-          "id": "lib_460_t3",
-          "label": "烘烤定型",
-          "seconds": 600,
-          "theme": "oven"
-        }
+        "warn": "切片过厚不易酥脆"
       },
       {
         "index": 4,
@@ -87317,7 +87765,7 @@
           "id": "lib_462_t1",
           "label": "蒸制",
           "seconds": 1800,
-          "theme": "oven"
+          "theme": "rest"
         }
       },
       {
@@ -87361,7 +87809,7 @@
           "id": "lib_462_t3",
           "label": "熬煮",
           "seconds": 600,
-          "theme": "oven"
+          "theme": "rest"
         }
       },
       {
@@ -88200,7 +88648,7 @@
           "id": "lib_467_t1",
           "label": "蒸制",
           "seconds": 900,
-          "theme": "oven"
+          "theme": "rest"
         }
       },
       {
@@ -88768,7 +89216,7 @@
           "id": "lib_470_t3",
           "label": "蒸制凝固",
           "seconds": 1500,
-          "theme": "oven"
+          "theme": "rest"
         }
       },
       {
@@ -88906,7 +89354,7 @@
           "id": "lib_471_t1",
           "label": "蒸制",
           "seconds": 1800,
-          "theme": "oven"
+          "theme": "rest"
         }
       },
       {
@@ -88975,7 +89423,7 @@
           "id": "lib_471_t4",
           "label": "二次蒸制",
           "seconds": 900,
-          "theme": "oven"
+          "theme": "rest"
         }
       },
       {
@@ -89362,7 +89810,7 @@
           "id": "lib_473_t4",
           "label": "蒸制成熟",
           "seconds": 900,
-          "theme": "oven"
+          "theme": "rest"
         }
       }
     ],
@@ -90013,7 +90461,7 @@
           "id": "lib_477_t2",
           "label": "蒸煮",
           "seconds": 3600,
-          "theme": "oven"
+          "theme": "rest"
         }
       },
       {
@@ -90035,7 +90483,7 @@
           "id": "lib_477_t3",
           "label": "熬制",
           "seconds": 1200,
-          "theme": "oven"
+          "theme": "rest"
         }
       },
       {
@@ -90207,7 +90655,7 @@
           "id": "lib_478_t2",
           "label": "煮沸搅拌",
           "seconds": 600,
-          "theme": "oven"
+          "theme": "rest"
         }
       },
       {
@@ -90230,7 +90678,7 @@
           "id": "lib_478_t3",
           "label": "蒸制分层",
           "seconds": 300,
-          "theme": "oven"
+          "theme": "rest"
         }
       },
       {
@@ -90253,7 +90701,7 @@
           "id": "lib_478_t4",
           "label": "蒸制夹层",
           "seconds": 300,
-          "theme": "oven"
+          "theme": "rest"
         }
       },
       {
@@ -90381,7 +90829,7 @@
           "id": "lib_479_t1",
           "label": "蒸煮",
           "seconds": 300,
-          "theme": "oven"
+          "theme": "rest"
         }
       },
       {
@@ -90755,7 +91203,7 @@
           "id": "lib_481_t2",
           "label": "融化",
           "seconds": 300,
-          "theme": "oven"
+          "theme": "rest"
         }
       },
       {
@@ -91249,7 +91697,7 @@
           "id": "lib_484_t1",
           "label": "加热融化",
           "seconds": 600,
-          "theme": "oven"
+          "theme": "rest"
         }
       },
       {
@@ -91662,7 +92110,7 @@
         "timerPreset": {
           "id": "lib_486_t4",
           "label": "冷藏定型",
-          "seconds": 7200,
+          "seconds": 14400,
           "theme": "rest"
         }
       },
@@ -91811,8 +92259,8 @@
         "warn": "黑巧不能直接加热",
         "timerPreset": {
           "id": "lib_487_t2",
-          "label": "冷却",
-          "seconds": 300,
+          "label": "微波软化",
+          "seconds": 30,
           "theme": "rest"
         }
       },
@@ -92224,8 +92672,8 @@
         "warn": "需全程冷藏避免融化",
         "timerPreset": {
           "id": "lib_489_t4",
-          "label": "冷藏保存",
-          "seconds": 7200,
+          "label": "冷藏",
+          "seconds": 14400,
           "theme": "rest"
         }
       }
@@ -92568,8 +93016,16 @@
           "id": "lib_491_t4",
           "label": "蒸制定型",
           "seconds": 600,
-          "theme": "oven"
-        }
+          "theme": "rest"
+        },
+        "additionalTimers": [
+          {
+            "id": "lib_491_t4_part2",
+            "label": "关火焖制",
+            "seconds": 180,
+            "theme": "rest"
+          }
+        ]
       }
     ],
     "noOven": true
@@ -92860,7 +93316,7 @@
           "id": "lib_493_t1",
           "label": "蒸煮",
           "seconds": 1200,
-          "theme": "oven"
+          "theme": "rest"
         }
       },
       {
@@ -92910,14 +93366,24 @@
         "ovenTempBase": 200,
         "timerPreset": {
           "id": "lib_493_t4",
-          "label": "烘烤",
-          "seconds": 1300,
-          "theme": "oven"
-        }
+          "label": "第一段烘烤",
+          "seconds": 1200,
+          "theme": "oven",
+          "role": "stage"
+        },
+        "additionalTimers": [
+          {
+            "id": "lib_493_t4_part2",
+            "label": "刷液后续烤",
+            "seconds": 600,
+            "theme": "oven",
+            "role": "stage"
+          }
+        ]
       }
     ],
-    "baseTemp": 175,
-    "baseBakeMinutes": 25
+    "baseTemp": 200,
+    "baseBakeMinutes": 30
   },
   {
     "id": "lib_494",
@@ -93082,12 +93548,13 @@
           "id": "lib_494_t4",
           "label": "烘烤",
           "seconds": 900,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         }
       }
     ],
     "baseTemp": 175,
-    "baseBakeMinutes": 25
+    "baseBakeMinutes": 15
   },
   {
     "id": "lib_495",
@@ -93250,7 +93717,8 @@
           "id": "lib_495_bake",
           "label": "烘烤计时",
           "seconds": 1200,
-          "theme": "oven"
+          "theme": "oven",
+          "role": "main"
         }
       }
     ],
@@ -93440,9 +93908,10 @@
         "ovenTempBase": 180,
         "timerPreset": {
           "id": "lib_496_t4",
-          "label": "烘烤/冷藏/炖煮",
-          "seconds": 1800,
-          "theme": "oven"
+          "label": "烘烤",
+          "seconds": 1500,
+          "theme": "oven",
+          "role": "main"
         }
       }
     ],
@@ -93808,7 +94277,7 @@
           "id": "lib_498_t4",
           "label": "蒸制成熟",
           "seconds": 720,
-          "theme": "oven"
+          "theme": "rest"
         }
       }
     ],
@@ -93980,7 +94449,7 @@
           "id": "lib_499_t4",
           "label": "煎制定型",
           "seconds": 1200,
-          "theme": "oven"
+          "theme": "rest"
         }
       },
       {
@@ -94009,65 +94478,24 @@
     "category": "糖果小吃",
     "recipeKind": "baking",
     "difficulty": 1,
-    "totalMinutes": 45,
+    "totalMinutes": 75,
     "tools": [
+      "打蛋器",
       "搅拌碗",
       "刮刀",
-      "烤盘",
       "保鲜膜",
       "水果刀"
     ],
-    "baseMoldId": "pan_28",
+    "baseMoldId": "serving_2",
     "supportedMoldIds": [
-      "pan_28",
-      "round_6",
-      "cup_6"
+      "serving_1",
+      "serving_2",
+      "serving_4"
     ],
     "coverImage": "/recipes/library_singles/dessert_500.webp",
     "coverKey": "tiramisu",
-    "sourceNote": "甜帮帮 500 款精选实拍教程库",
+    "sourceNote": "甜帮帮编辑配方 · 吐司按 2 人份备料，可按厚度调整",
     "ingredients": [
-      {
-        "id": "i1",
-        "name": "低筋面粉",
-        "amount": 100,
-        "unit": "g",
-        "stepIndex": 1,
-        "note": "提前过筛"
-      },
-      {
-        "id": "i2",
-        "name": "细砂糖",
-        "amount": 50,
-        "unit": "g",
-        "stepIndex": 1,
-        "isSugar": true,
-        "note": "分次加入"
-      },
-      {
-        "id": "i3",
-        "name": "鸡蛋",
-        "amount": 50,
-        "unit": "g",
-        "stepIndex": 1,
-        "note": "约1个中号常温蛋，打散"
-      },
-      {
-        "id": "i4",
-        "name": "牛奶",
-        "amount": 60,
-        "unit": "ml",
-        "stepIndex": 1,
-        "note": "常温"
-      },
-      {
-        "id": "i5",
-        "name": "黄油",
-        "amount": 30,
-        "unit": "g",
-        "stepIndex": 1,
-        "note": "软化"
-      },
       {
         "id": "i6",
         "name": "淡奶油",
@@ -94081,7 +94509,7 @@
         "name": "芒果",
         "amount": 1.0,
         "unit": "个",
-        "stepIndex": 3,
+        "stepIndex": 1,
         "discrete": true,
         "note": "熟透"
       },
@@ -94090,7 +94518,7 @@
         "name": "草莓",
         "amount": 3.0,
         "unit": "颗",
-        "stepIndex": 3,
+        "stepIndex": 1,
         "discrete": true,
         "note": "对半切"
       },
@@ -94099,95 +94527,86 @@
         "name": "薄荷叶",
         "amount": 2.0,
         "unit": "片",
-        "stepIndex": 4,
+        "stepIndex": 1,
         "discrete": true,
         "note": "装饰用"
+      },
+      {
+        "id": "toast",
+        "name": "吐司",
+        "unit": "片",
+        "amount": 2,
+        "stepIndex": 3,
+        "discrete": true,
+        "note": "选柔软方形吐司"
       }
     ],
     "steps": [
       {
         "index": 1,
-        "phase": "准备材料",
-        "instruction": "低筋面粉、细砂糖、鸡蛋打入搅拌碗，牛奶和软化的黄油交替加入，用刮刀低速搅拌至无干粉",
+        "phase": "切水果",
+        "instruction": "洗净草莓和薄荷，沥干表面水分。芒果去皮去核，切成适合吐司宽度的厚片。",
         "ingredientIds": [
-          "i1",
-          "i2",
-          "i3",
-          "i4",
-          "i5"
+          "i7",
+          "i8",
+          "i9"
         ],
         "visual": {
-          "label": "面糊状态",
-          "cue": "提起刮刀面糊呈倒三角状不下落",
-          "illustrationKey": "butter_soft"
-        },
-        "warn": "面粉未过筛易结块",
-        "timerPreset": {
-          "id": "lib_500_t1",
-          "label": "搅拌",
-          "seconds": 300,
-          "theme": "rest"
+          "label": "切水果",
+          "cue": "果肉表面没有水珠，以免浸湿吐司。",
+          "illustrationKey": "text"
         }
       },
       {
         "index": 2,
         "phase": "打发淡奶油",
-        "instruction": "淡奶油倒入无油无水容器，电动打蛋器中高速搅打至6-7分发（有清晰纹路）",
+        "instruction": "把冷藏淡奶油倒入干净的碗中，用打蛋器打发至纹路清晰、有支撑力。",
         "ingredientIds": [
           "i6"
         ],
         "visual": {
-          "label": "奶油状态",
-          "cue": "提起打蛋头奶油尖端不弯折",
-          "illustrationKey": "savory_done"
-        },
-        "warn": "冷藏不足影响稳定性",
-        "timerPreset": {
-          "id": "lib_500_t2",
-          "label": "打发奶油",
-          "seconds": 600,
-          "theme": "rest"
+          "label": "打发淡奶油",
+          "cue": "提起打蛋头，奶油能保持弯钩。",
+          "illustrationKey": "text"
         }
       },
       {
         "index": 3,
-        "phase": "组装三明治",
-        "instruction": "取两片吐司，抹一层厚奶油，放上整块芒果和切好的草莓，再抹一层奶油，撒上薄荷叶，对折压紧",
+        "phase": "组装冷藏",
+        "instruction": "在吐司内侧抹上奶油，排好芒果和草莓，用奶油填满缝隙。盖上另一片吐司，裹紧保鲜膜，冷藏 1 小时。",
         "ingredientIds": [
-          "i1",
+          "toast",
           "i6",
           "i7",
-          "i9"
+          "i8"
         ],
         "visual": {
-          "label": "定型状态",
-          "cue": "冷藏1小时后三明治边缘凝固",
-          "illustrationKey": "savory_done"
+          "label": "组装冷藏",
+          "cue": "奶油定型后，切开时水果不会滑动。",
+          "illustrationKey": "text"
         },
-        "warn": "吐司边缘易碎，轻压成型",
         "timerPreset": {
           "id": "lib_500_t3",
+          "seconds": 3600,
           "label": "冷藏定型",
-          "seconds": 1800,
           "theme": "rest"
         }
       },
       {
         "index": 4,
-        "phase": "完成装饰",
-        "instruction": "切对半或斜角，表面挤奶油勾勒花边，放薄荷叶点缀",
+        "phase": "切开装饰",
+        "instruction": "沿对角线切开，用薄荷叶点缀。",
         "ingredientIds": [
-          "i6",
           "i9"
         ],
         "visual": {
-          "label": "装饰效果",
-          "cue": "花边清晰，薄荷叶完整",
-          "illustrationKey": "savory_done"
-        },
-        "warn": "装饰前避免挤压"
+          "label": "切开装饰",
+          "cue": "切面平整，水果居中。",
+          "illustrationKey": "text"
+        }
       }
     ],
-    "noOven": true
+    "noOven": true,
+    "portionBased": true
   }
 ]

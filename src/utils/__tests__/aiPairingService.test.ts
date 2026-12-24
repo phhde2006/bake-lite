@@ -248,7 +248,8 @@ describe('aiPairingService AI 搭配与家常教程生成', () => {
   it('错误文案映射全部输出新手大白话中文，不泄漏英文技术词', () => {
     expect(toFriendlyPairingError(new Error('Failed to fetch'))).toContain('没连上网');
     expect(toFriendlyPairingError(new Error('HTTP 429 rate limit'))).toContain('过一分钟');
-    expect(toFriendlyPairingError(new Error('401 Unauthorized'))).toContain('恢复默认服务');
+    expect(toFriendlyPairingError(new Error('401 Unauthorized'))).toContain('烤箱 → 高级');
+    expect(toFriendlyPairingError(new Error('请先填写你的 AI API Key'))).toContain('密钥');
     expect(toFriendlyPairingError(new AiAbortError())).toBe('');
   });
 });

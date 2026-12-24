@@ -1,3 +1,8 @@
+import { hasBakeStages } from '../utils/recipeModel';
+import { MealPlanner, type PlanProps } from './MealPlanner';
+import { createFormula } from '../utils/formula';
+import { ShoppingBasket } from 'lucide-react';
+import type { PantryTarget } from './PantrySheet';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, Camera, Check, Flame, ImagePlus, Loader2, RotateCcw, Sparkles, Star, Trash2 } from 'lucide-react';
 import type { AiServiceConfig, BakeWork, MoldId, OvenProfile, Recipe, RecipeTweakRecord } from '../types/baking';
@@ -6,7 +11,7 @@ import {
   calculateRecommendedBakeParams,
   getMoldOption,
   getMoldScaleFactor,
-  isCulinaryRecipe,
+  isPortionRecipe,
   scaleIngredient
 } from '../utils/bakingMath';
 import { AiAbortError, generateCoverForRecipe } from '../utils/aiRecipeService';
@@ -14,7 +19,7 @@ import { compressImageFileToDataUrl, formatTodayYMD } from '../utils/imageUtils'
 import { BottomSheet } from './BottomSheet';
 import { RecipeCover } from './RecipeCover';
 
-interface RecipeDetailViewProps {
+interface RecipeDetailViewProps extends PlanProps {
   recipe: Recipe;
   oven: OvenProfile;
   aiConfig?: AiServiceConfig;
@@ -26,6 +31,7 @@ interface RecipeDetailViewProps {
   onAddWork: (work: BakeWork) => void;
   onGoWorksTab: () => void;
   onStartCooking: (moldId: MoldId, useMyTweak: boolean, checkedIds: string[]) => void;
+  onPantry?: (target: PantryTarget) => void;
   onToast: (msg: string) => void;
 }
 
@@ -41,6 +47,7 @@ export const RecipeDetailView: React.FC<RecipeDetailViewProps> = ({
   onAddWork,
   onGoWorksTab,
   onStartCooking,
+  onPantry, plan, onPlan,
   onToast
 }) => {
   const activeTweakLog = tweakRecord
@@ -101,7 +108,7 @@ export const RecipeDetailView: React.FC<RecipeDetailViewProps> = ({
     }
   };
 
-  const isCulinary = isCulinaryRecipe(recipe);
+  const isCulinary = isPortionRecipe(recipe);
 
   // 烘焙配方合并自定义常备模具；家常料理仅提供 1人食 / 2人份 / 4人份 切换
   const availableMoldIds = useMemo(() => {
@@ -131,6 +138,8 @@ export const RecipeDetailView: React.FC<RecipeDetailViewProps> = ({
   const [selectedMoldId, setSelectedMoldId] = useState<MoldId>(initialMold);
   const [checkedIds, setCheckedIds] = useState<string[]>([]);
 
+  const formula = useMemo(() => createFormula(recipe, selectedMoldId, oven, useMyTweak ? activeTweakLog : null),
+    [recipe, selectedMoldId, oven, useMyTweak, activeTweakLog]);
   const scaleFactor = getMoldScaleFactor(recipe.baseMoldId, selectedMoldId, oven.customMolds);
   const scaledIngredients = useMemo(
     () =>
@@ -249,7 +258,7 @@ export const RecipeDetailView: React.FC<RecipeDetailViewProps> = ({
             <div className="p-1 rounded-2xl bg-[#F3EAE0] grid grid-cols-2 gap-1 text-xs font-bold">
               <button
                 type="button"
-                onClick={() => setUseMyTweak(true)}
+                onClick={() => { if (!useMyTweak) setCheckedIds([]); setUseMyTweak(true); }}
                 className={`min-h-11 rounded-xl flex items-center justify-center gap-1 cursor-pointer ${
                   useMyTweak ? 'bg-bake-primary-deep text-white' : 'text-[#6E5E52]'
                 }`}
@@ -259,7 +268,7 @@ export const RecipeDetailView: React.FC<RecipeDetailViewProps> = ({
               </button>
               <button
                 type="button"
-                onClick={() => setUseMyTweak(false)}
+                onClick={() => { if (useMyTweak) setCheckedIds([]); setUseMyTweak(false); }}
                 className={`min-h-11 rounded-xl cursor-pointer ${
                   !useMyTweak ? 'bg-white text-[#2B1F17]' : 'text-[#6E5E52]'
                 }`}
@@ -283,7 +292,7 @@ export const RecipeDetailView: React.FC<RecipeDetailViewProps> = ({
                 </span>
               </span>
               <span className="text-base font-black text-[#C45D22] tabular-nums">
-                {bakeParams.recommendedTemp}℃ · {bakeParams.recommendedMins}分
+                {bakeParams.recommendedTemp}℃ · {hasBakeStages(recipe) ? '分段共 ' : ''}{bakeParams.recommendedMins}分
               </span>
             </div>
           )}
@@ -303,7 +312,7 @@ export const RecipeDetailView: React.FC<RecipeDetailViewProps> = ({
                   <button
                     key={mid}
                     type="button"
-                    onClick={() => setSelectedMoldId(mid)}
+                    onClick={() => { if (mid !== selectedMoldId) setCheckedIds([]); setSelectedMoldId(mid); }}
                     className={`min-h-11 px-3.5 py-2 rounded-xl border text-xs font-bold cursor-pointer ${
                       selected
                         ? 'bg-[#9E4615] text-white border-[#9E4615]'
@@ -318,6 +327,15 @@ export const RecipeDetailView: React.FC<RecipeDetailViewProps> = ({
             </div>
           </div>
 
+          <div className="flex gap-2">
+            {onPantry && <button type="button" className="plan-entry flex-1" onClick={() => onPantry({
+              recipeId: recipe.id, moldId: selectedMoldId, useTweak: useMyTweak,
+              apply: mid => { if (mid !== selectedMoldId) setCheckedIds([]); setSelectedMoldId(mid); }
+            })}>
+              <ShoppingBasket size={18}/>备料试算
+            </button>}
+            <MealPlanner recipe={recipe} formula={formula} plan={plan} onPlan={onPlan}/>
+          </div>
           {/* 称重备料清单 */}
           <div className="p-3.5 rounded-2xl bg-white border border-[#E8DDD0] space-y-2">
             <div className="flex items-center justify-between">

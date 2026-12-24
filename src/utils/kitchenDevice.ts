@@ -287,17 +287,22 @@ export function speakKitchenFeedback(text: string): void {
   }
 }
 
-export type VoiceCommandAction = 'next' | 'prev' | 'timer' | 'status' | 'ingredients' | 'dismiss';
+export type VoiceCommandAction = 'next' | 'prev' | 'timer' | 'status' | 'ingredients' | 'dismiss' | 'stopTimer' | 'pauseTimer' | 'resumeTimer';
 
 export function parseVoiceTranscript(raw: string): VoiceCommandAction | null {
-  const s = raw.replace(/\s+/g, '');
-  if (!s) return null;
-  if (s.includes('下一步') || s.includes('下步') || s.includes('继续')) return 'next';
+  const s = raw.replace(/[\s。！!，,？?]/g, '');
+  if (!s || /别|不要|不想|不许|不用|不必|不能|不再|先不|不计|取消下一|没说/.test(s)) return null;
+  if (/计时|定时|倒数/.test(s)) {
+    if (/暂停|停一下/.test(s)) return 'pauseTimer';
+    if (/停|关闭|取消|结束|关掉/.test(s)) return 'stopTimer';
+    if (/继续|恢复/.test(s)) return 'resumeTimer';
+    return /^(?:请|帮我|请帮我)?(?:开始|打开|开启|启动)?(?:倒计时|计时|定时|倒数)(?:器)?$/.test(s) ? 'timer' : null;
+  }
+  if (s.includes('下一步') || s.includes('下步') || s === '继续') return 'next';
   if (s.includes('上一步') || s.includes('上步') || s.includes('回去')) return 'prev';
-  if (s.includes('计时') || s.includes('定时')) return 'timer';
-  if (s.includes('状态') || s.includes('对比') || s.includes('发泡') || s.includes('图')) return 'status';
-  if (s.includes('配料') || s.includes('总表') || s.includes('材料')) return 'ingredients';
-  if (s.includes('知道') || s.includes('关闭') || s.includes('停')) return 'dismiss';
+  if (/状态|对比|发泡|看图/.test(s)) return 'status';
+  if (/配料|总表|材料/.test(s)) return 'ingredients';
+  if (/^(知道了?(?:关闭提醒)?|关闭(?:提醒)?|停|关掉提醒|停止提醒)$/.test(s)) return 'dismiss';
   return null;
 }
 

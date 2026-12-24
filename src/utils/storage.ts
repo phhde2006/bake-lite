@@ -1,11 +1,17 @@
+import { readPlans } from './mealPlan';
+import { readPantry } from './pantry';
+import type { FormulaSnapshot, TimerPreset } from '../types/baking';
+import { prepareRecipe } from './recipeModel';
 import type { AiServiceConfig, AppPersistedState, OvenProfile, RecipeTweakRecord } from '../types/baking';
+import { readTimers } from './timers';
 import { RECIPES } from '../data/recipes';
 import { BUILTIN_MOLD_IDS, SERVING_IDS } from './bakingMath';
 import { logger } from './logger';
 import { MAX_IMAGE_DATA_URL_LENGTH } from './imageUtils';
 
 export const STORAGE_KEY = 'bakelite_app_state_v2';
-export const CURRENT_SCHEMA_VERSION = 3;
+export const CURRENT_SCHEMA_VERSION = 4;
+export const MAX_BACKUP_BYTES = 200 * 1024 * 1024;
 
 export function createDefaultOvenProfile(): OvenProfile {
   return {
@@ -104,6 +110,35 @@ const strings = (value: unknown): string[] => Array.isArray(value)
 const tags = ['完美定版', '略甜', '烤色偏深', '内部偏湿', '略干偏硬', '翻车复盘'] as const;
 const isTag = (value: unknown): value is typeof tags[number] => tags.some(tag => tag === value);
 
+function readPreset(raw: unknown, index: number, phase: string): TimerPreset | undefined {
+  const t = record(raw);
+  if (!t || !pos(t.seconds)) return undefined;
+  return {
+    id: str(t.id) || String(index + 1), label: str(t.label) || phase, seconds: Math.max(1, Math.round(num(t.seconds, 0))),
+    theme: t.theme === 'oven' ? 'oven' : 'rest',
+    role: t.role === 'preheat' || t.role === 'main' || t.role === 'stage' ? t.role : 'step'
+  };
+}
+
+function readSnapshot(value: unknown): FormulaSnapshot | undefined {
+  const s = record(value);
+  if (!s || !pos(s.scale) || !str(s.moldName) || !Array.isArray(s.quantities) || !Array.isArray(s.timers)) return;
+  const quantities = rows(s.quantities).flatMap(i => {
+    if (!str(i.id) || !str(i.name) || !str(i.unit) || num(i.amount, -1) < 0) return [];
+    return [{ id: str(i.id), name: str(i.name), unit: str(i.unit), amount: num(i.amount, 0) }];
+  });
+  const timers = rows(s.timers).flatMap((t, index) => {
+    const preset = readPreset(t, index, '');
+    return preset && pos(t.step) && Number.isInteger(t.step) && str(t.id) ? [{ ...preset, step: num(t.step, 1) }] : [];
+  });
+  if (!quantities.length || quantities.length !== s.quantities.length || timers.length !== s.timers.length ||
+    new Set(quantities.map(i => i.id)).size !== quantities.length || new Set(timers.map(t => t.id)).size !== timers.length) return;
+  return { scale: num(s.scale, 1), moldName: str(s.moldName), quantities, timers,
+    temperature: pos(s.temperature) ? num(s.temperature, 0) : undefined,
+    minutes: pos(s.minutes) ? num(s.minutes, 0) : undefined,
+    sugarDelta: num(s.sugarDelta, 0), workId: str(s.workId) || undefined };
+}
+
 function isImageDataUrl(value: string): boolean {
   if (value.length > MAX_IMAGE_DATA_URL_LENGTH ||
       !/^data:image\/(jpeg|png|webp|gif|avif|bmp|x-icon|vnd\.microsoft\.icon);base64,[a-z0-9+/]+={0,2}$/i.test(value)) return false;
@@ -141,7 +176,7 @@ function normalizeState(data: Record<string, unknown>, oven: Record<string, unkn
   }
   const recipeMoldIds = new Set<string>([...moldIds, ...SERVING_IDS]);
   const ownedMoldIds = strings(oven.ownedMoldIds).filter(id => moldIds.has(id));
-  if (!ownedMoldIds.length) ownedMoldIds.push('round_6');
+  if (!ownedMoldIds.length && !(Array.isArray(oven.ownedMoldIds) && oven.ownedMoldIds.length === 0)) ownedMoldIds.push('round_6');
   const defaultMoldId = str(oven.defaultMoldId);
   const customRecipes: AppPersistedState['customRecipes'] = [];
   const recipes = new Map(RECIPES.map(recipe => [recipe.id, recipe]));
@@ -150,9 +185,12 @@ function normalizeState(data: Record<string, unknown>, oven: Record<string, unkn
     const ingredientIds = new Set<string>();
     const ingredients = rows(r.ingredients).flatMap(i => {
       const ingredientId = str(i.id);
-      if (!ingredientId.trim() || ingredientIds.has(ingredientId) || !str(i.name).trim() || !pos(i.amount)) return [];
-      ingredientIds.add(ingredientId);
-      return [{ ...i, id: ingredientId, name: str(i.name), unit: str(i.unit, 'g'), amount: num(i.amount, 0) }];
+      if (!ingredientId.trim() || !str(i.name).trim() || !pos(i.amount)) return [];
+      let uniqueId = ingredientId;
+      let suffix = 2;
+      while (ingredientIds.has(uniqueId)) uniqueId = ingredientId + '_' + suffix++;
+      ingredientIds.add(uniqueId);
+      return [{ ...i, id: uniqueId, name: str(i.name), unit: str(i.unit, 'g'), amount: num(i.amount, 0) }];
     });
     const steps = rows(r.steps).filter(step => str(step.instruction).trim()).map((step, index) => {
       const visual = record(step.visual);
@@ -160,8 +198,8 @@ function normalizeState(data: Record<string, unknown>, oven: Record<string, unkn
       const phase = str(step.phase) || String(index + 1);
       return { ...step, index: index + 1, phase, warn: str(step.warn) || undefined,
         ingredientIds: strings(step.ingredientIds).filter(key => ingredientIds.has(key)),
-        timerPreset: timer && pos(timer.seconds) ? { id: str(timer.id) || String(index + 1), label: str(timer.label, phase),
-          seconds: num(timer.seconds, 0), theme: timer.theme === 'oven' ? 'oven' : 'rest' } : undefined,
+        timerPreset: readPreset(timer, index, phase),
+        additionalTimers: rows(step.additionalTimers).flatMap((t, n) => readPreset(t, n, phase) ?? []),
         visual: { label: str(visual?.label, phase), cue: str(visual?.cue),
           illustrationKey: str(visual?.illustrationKey, 'fold_good'), termKey: str(visual?.termKey) || undefined },
         termInline: record(step.termInline) && typeof record(step.termInline)?.text === 'string' &&
@@ -189,8 +227,9 @@ function normalizeState(data: Record<string, unknown>, oven: Record<string, unkn
         note: str(fields.note) || undefined, discrete: bool(fields.discrete), isSugar: bool(fields.isSugar),
         stepIndex: Math.min(steps.length, Math.max(1, Math.trunc(num(fields.stepIndex, 1)))) }; }), steps
     } as AppPersistedState['customRecipes'][number];
-    recipes.set(id, recipe);
-    customRecipes.push(recipe);
+    const prepared = prepareRecipe(recipe);
+    recipes.set(id, prepared);
+    customRecipes.push(prepared);
   }
   const tweaks: AppPersistedState['tweaks'] = {};
   for (const [id, value] of Object.entries(record(data.tweaks) ?? {})) {
@@ -201,8 +240,10 @@ function normalizeState(data: Record<string, unknown>, oven: Record<string, unkn
       const logId = str(log.id);
       if (!logId.trim() || logIds.has(logId) || !isTag(log.statusTag)) return [];
       logIds.add(logId);
+      const snapshot = readSnapshot(log.snapshot);
       return [{ id: logId, date: str(log.date), runNo: Math.max(1, Math.trunc(num(log.runNo, 1))),
-        statusTag: log.statusTag, isPerfect: bool(log.isPerfect), moldId: recipeMoldIds.has(str(log.moldId)) ? str(log.moldId) : 'round_6',
+        statusTag: log.statusTag, isPerfect: bool(log.isPerfect), moldId: (snapshot && str(log.moldId)) || recipeMoldIds.has(str(log.moldId)) ? str(log.moldId) : 'round_6',
+        snapshot, sugarId: str(log.sugarId) || undefined, sugarScale: pos(log.sugarScale) ? num(log.sugarScale, 1) : undefined,
         sugarDelta: num(log.sugarDelta, 0), actualTemp: pos(log.actualTemp) ? num(log.actualTemp, 0) : undefined,
         actualMins: pos(log.actualMins) ? num(log.actualMins, 0) : undefined, note: str(log.note), hasPhoto: bool(log.hasPhoto) }];
     });
@@ -224,17 +265,20 @@ function normalizeState(data: Record<string, unknown>, oven: Record<string, unkn
   const savedSession = record(data.session);
   const recipe = recipes.get(str(savedSession?.recipeId));
   const stepIdx = num(savedSession?.stepIdx, -1);
-  const session = recipe && savedSession && recipeMoldIds.has(str(savedSession.moldId)) &&
+  const snapshot = readSnapshot(savedSession?.snapshot);
+  const session = recipe && savedSession && (recipeMoldIds.has(str(savedSession.moldId)) || (snapshot && str(savedSession.moldId))) &&
     Number.isInteger(stepIdx) && stepIdx >= 0 && stepIdx < recipe.steps.length ? {
       recipeId: recipe.id, moldId: str(savedSession.moldId), stepIdx, useMyTweak: bool(savedSession.useMyTweak),
       suspended: bool(savedSession.suspended), startedAt: str(savedSession.startedAt),
+    snapshot, sourceLogId: str(savedSession.sourceLogId) || undefined, replay: bool(savedSession.replay),
+      timers: readTimers(savedSession.timers),
       checkedIngredientIds: strings(savedSession.checkedIngredientIds).filter(id => recipe.ingredients.some(i => i.id === id))
     } : null;
-  return { version: CURRENT_SCHEMA_VERSION, onboardingDone: bool(data.onboardingDone), tweaks, customRecipes, works, session,
+  return { version: CURRENT_SCHEMA_VERSION, onboardingDone: bool(data.onboardingDone), pantry: readPantry(data.pantry), plans: readPlans(data.plans, recipes), tweaks, customRecipes, works, session,
     aiConfig: mergeAiConfigWithDefaults(record(data.aiConfig)), oven: {
       name: str(oven.name).trim() || defaults.name, offsetC: Math.max(-30, Math.min(30, num(oven.offsetC, 0))),
       calibrated: bool(oven.calibrated), autoCalibrate: bool(oven.autoCalibrate, defaults.autoCalibrate), customMolds, ownedMoldIds,
-      defaultMoldId: ownedMoldIds.includes(defaultMoldId) ? defaultMoldId : ownedMoldIds[0],
+      defaultMoldId: ownedMoldIds.includes(defaultMoldId) ? defaultMoldId : ownedMoldIds[0] ?? '',
       traits: strings(oven.traits).filter((trait): trait is OvenProfile['traits'][number] =>
         ['top_hot', 'dual_control', 'convection', 'slow_preheat'].includes(trait)),
       prefs: { keepAwake: bool(prefs?.keepAwake, defaults.prefs.keepAwake), volumeFlip: bool(prefs?.volumeFlip, defaults.prefs.volumeFlip),
@@ -260,7 +304,7 @@ export function loadAppState(): AppPersistedState {
   }
 }
 
-export type SaveAppStateResult = { ok: true } | { ok: false; reason: 'quota' | 'unavailable'; error: string };
+export type SaveAppStateResult = { ok: true } | { ok: false; reason: 'quota' | 'unavailable' | 'conflict'; error: string };
 
 export function saveAppState(state: AppPersistedState): SaveAppStateResult {
   try {
@@ -274,6 +318,61 @@ export function saveAppState(state: AppPersistedState): SaveAppStateResult {
     logger.error('Storage', error);
     return { ok: false, reason: quota ? 'quota' : 'unavailable', error };
   }
+}
+
+/** 如果规范化会跳过记录，禁止自动迁移覆盖原始数据。 */
+export function hasIncompleteRecords(raw: unknown, state: AppPersistedState): boolean {
+  const data = record(raw);
+  if (!data || !record(data.oven)) return true;
+  const mismatch = (a: unknown, n: number) =>
+    a != null && (!Array.isArray(a) || a.length !== n);
+  const recipes = rows(data.customRecipes);
+  const logs = record(data.tweaks);
+  const session = record(data.session);
+  const plans = record(data.plans);
+  const pantry = record(data.pantry);
+  if (data.pantry != null && (!pantry || !record(pantry.stock) ||
+      Object.keys(record(pantry.stock) ?? {}).length !== Object.keys(state.pantry?.stock ?? {}).length ||
+      mismatch(pantry.bought, state.pantry?.bought.length ?? 0))) return true;
+  if (data.plans != null && (!plans || Object.keys(plans).length !== Object.keys(state.plans ?? {}).length ||
+    Object.entries(plans).some(([id, value]) => {
+      const plan = record(value);
+      const parsed = state.plans?.[id];
+      return !plan || !parsed || !record(plan.minutes) || mismatch(plan.done, parsed.done.length) ||
+        Object.keys(record(plan.minutes) ?? {}).length !== Object.keys(parsed.minutes).length;
+    }))) return true;
+  if (session && (mismatch(session.timers, state.session?.timers?.length ?? 0) ||
+    (session.snapshot != null && !state.session?.snapshot))) return true;
+  return mismatch(data.works, state.works.length) ||
+    mismatch(data.customRecipes, state.customRecipes.length) ||
+    mismatch(record(data.oven)?.customMolds, state.oven.customMolds.length) ||
+    Boolean(data.session && !state.session) ||
+    Boolean(data.tweaks != null && !logs) ||
+    Object.entries(logs ?? {}).some(([id, t]) => {
+      const saved = record(t)?.logs;
+      return !record(t) || mismatch(saved, state.tweaks[id]?.logs?.length ?? 0) ||
+        rows(saved).some((l, i) => l.snapshot != null && !state.tweaks[id]?.logs[i]?.snapshot);
+    }) ||
+    rows(data.works).some((w, i) => w.photoDataUrl !== state.works[i]?.photoDataUrl) ||
+    recipes.some((r, i) => {
+      const target = state.customRecipes[i];
+      return !target || mismatch(r.ingredients, target.ingredients.length) ||
+        mismatch(r.steps, target.steps.length) ||
+        (str(r.coverImage).startsWith('data:') && target.coverImage !== r.coverImage);
+    });
+}
+
+/** 备份只带服务地址与偏好，恢复时使用本设备配置，绝不将本机密钥移到其他地址。 */
+export function restoreLocalServices(incoming: AppPersistedState, current: AiServiceConfig): AppPersistedState {
+  const saved = incoming.aiConfig;
+  const baseUrl = current.apiKey ? current.baseUrl : saved.baseUrl;
+  const imageBaseUrl = current.imageApiKey ? current.imageBaseUrl : saved.imageBaseUrl;
+  return { ...incoming, aiConfig: mergeAiConfigWithDefaults({
+    ...saved, baseUrl, imageBaseUrl,
+    model: current.apiKey ? current.model : saved.model,
+    imageModel: current.imageApiKey ? current.imageModel : saved.imageModel,
+    apiKey: current.apiKey, imageApiKey: current.imageApiKey
+  }) };
 }
 
 export function exportBackupJson(state: AppPersistedState): string {
@@ -300,13 +399,27 @@ export function exportBackupJson(state: AppPersistedState): string {
 
 export function parseBackupJson(
   rawJson: string
-): { ok: true; state: AppPersistedState } | { ok: false; error: string } {
+): { ok: true; state: AppPersistedState; incomplete: boolean } | { ok: false; error: string } {
   try {
     const parsed = record(JSON.parse(rawJson));
-    const data = record(parsed?.data ?? parsed);
+    if (!parsed || (parsed.app !== undefined && !['轻焙 BakeLite', '轻焙', 'BakeLite', '甜圈圈', '甜帮帮'].includes(str(parsed.app)))) {
+      return { ok: false, error: '请选择甜帮帮或旧版轻焙、甜圈圈导出的备份' };
+    }
+    const data = record('data' in parsed ? parsed.data : parsed);
+    if (data?.app !== undefined && !['轻焙 BakeLite', '轻焙', 'BakeLite', '甜圈圈', '甜帮帮'].includes(str(data.app))) {
+      return { ok: false, error: '备份应用标记不匹配' };
+    }
+    for (const v of [parsed.schemaVersion, data?.version]) {
+      if (v !== undefined && (!Number.isInteger(v) || num(v, 0) < 1 || num(v, 0) > CURRENT_SCHEMA_VERSION))
+        return { ok: false, error: '备份版本不受支持，请先确认应用版本' };
+    }
+    if (!['works', 'tweaks', 'customRecipes', 'onboardingDone', 'session', 'plans', 'pantry'].some(k => data && k in data)) {
+      return { ok: false, error: '缺少可识别的甜帮帮数据' };
+    }
     const oven = record(data?.oven);
     if (!data || !oven) return { ok: false, error: '备份文件格式不正确，缺少有效的烤箱档案字段' };
-    return { ok: true, state: normalizeState({ ...data, onboardingDone: true }, oven) };
+    const state = normalizeState({ ...data, aiConfig: { ...record(data.aiConfig), apiKey: '', imageApiKey: '' }, onboardingDone: true }, oven);
+    return { ok: true, state, incomplete: hasIncompleteRecords(data, state) };
   } catch {
     return { ok: false, error: 'JSON 解析失败，请确认选择的是甜帮帮导出的备份文件' };
   }

@@ -37,6 +37,8 @@ export interface TimerPreset {
   label: string;
   seconds: number;
   theme: 'oven' | 'rest';
+  /** 仅明确标注的主烘烤可以引用个人烘烤时间。 */
+  role?: 'preheat' | 'main' | 'stage' | 'step';
 }
 
 export interface RecipeStep {
@@ -55,6 +57,7 @@ export interface RecipeStep {
   ingredientIds: string[];
   /** 可一键启动的计时器预设 */
   timerPreset?: TimerPreset;
+  additionalTimers?: TimerPreset[];
   /** 状态参考图卡片信息 */
   visual: {
     label: string;
@@ -84,6 +87,7 @@ export interface Recipe {
   category: RecipeCategory;
   /** 配方类型：烘焙甜品按模具换算；家常料理按 1/2/4 人份换算 */
   recipeKind?: RecipeKind;
+  portionBased?: boolean;
   difficulty: 1 | 2 | 3;
   totalMinutes: number;
   noOven?: boolean;
@@ -106,6 +110,17 @@ export interface Recipe {
 
 export type TweakStatusTag = '完美定版' | '略甜' | '烤色偏深' | '内部偏湿' | '略干偏硬' | '翻车复盘';
 
+export interface FormulaSnapshot {
+  moldName: string;
+  scale: number;
+  quantities: { id: string; name: string; unit: string; amount: number }[];
+  timers: (TimerPreset & { step: number })[];
+  temperature?: number;
+  minutes?: number;
+  sugarDelta: number;
+  workId?: string;
+}
+
 export interface TweakLog {
   id: string;
   date: string;
@@ -114,6 +129,10 @@ export interface TweakLog {
   isPerfect: boolean;
   moldId: MoldId;
   sugarDelta: number;
+  /** v4 起为本模具的实际糖量差。旧记录按原方克数换算。 */
+  sugarScale?: number;
+  sugarId?: string;
+  snapshot?: FormulaSnapshot;
   actualTemp?: number;
   actualMins?: number;
   note: string;
@@ -185,6 +204,7 @@ export interface ActiveTimer {
   remaining: number;
   total: number;
   running: boolean;
+  endsAt?: number;
   theme: 'oven' | 'rest';
 }
 
@@ -196,6 +216,24 @@ export interface CookingSession {
   checkedIngredientIds: string[];
   suspended: boolean;
   startedAt: string;
+  timers?: ActiveTimer[];
+  snapshot?: FormulaSnapshot;
+  sourceLogId?: string;
+  replay?: boolean;
+}
+
+export interface MealPlan {
+  target: string;
+  minutes: Record<string, number>;
+  done: string[];
+  parallel: boolean;
+}
+
+export interface Pantry {
+  stock: Record<string, number>;
+  bought: string[];
+  lastRecipeId?: string;
+  lastMoldId?: string;
 }
 
 export interface AppPersistedState {
@@ -208,6 +246,8 @@ export interface AppPersistedState {
   works: BakeWork[];
   aiConfig: AiServiceConfig;
   session: CookingSession | null;
+  pantry?: Pantry;
+  plans?: Record<string, MealPlan>;
 }
 
 export type LogLevel = 'INFO' | 'WARN' | 'ERROR';

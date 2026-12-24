@@ -1,3 +1,4 @@
+import { createDefaultAiConfig } from '../utils/storage';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   BookMarked,
@@ -111,7 +112,7 @@ export const RagKnowledgeView: React.FC<RagKnowledgeViewProps> = ({
 
     if (!activeCfg.apiKey.trim()) {
       setNeedResetHint(true);
-      setAiError('当前智能服务连不上了，点下方「恢复默认服务」即可继续问陈师傅。');
+      setAiError('请到「烤箱 → 高级」填写对话密钥。仍可查询本地智库。');
       return;
     }
 
@@ -132,9 +133,10 @@ export const RagKnowledgeView: React.FC<RagKnowledgeViewProps> = ({
 
     try {
       const res = await diagnoseBakingWithDeepSeek(q, activeCfg, recipes, controller.signal);
+      if (controller.signal.aborted || abortRef.current !== controller) return;
       setAiDiagnosis(res);
     } catch (err) {
-      if (err instanceof AiAbortError) return;
+      if (controller.signal.aborted || abortRef.current !== controller || err instanceof AiAbortError) return;
       const friendly = toFriendlyPairingError(err) || '陈师傅暂时没连上，点「重试」再问一次。';
       setAiError(friendly);
       const rawMsg = err instanceof Error ? err.message : '';
@@ -142,16 +144,12 @@ export const RagKnowledgeView: React.FC<RagKnowledgeViewProps> = ({
     } finally {
       if (abortRef.current === controller) {
         abortRef.current = null;
+        setAiLoading(false);
       }
-      setAiLoading(false);
     }
   };
 
-  /**
-   * 点击「查一查」或按回车：
-   * - 只要本地智库未高匹配命中（如搜索“新手推荐”），或者用户再次点击「查一查」，
-   *   直接转交「烘焙诊断与选品专家 · 陈师傅（DeepSeek + 自动本地 RAG）」深度作答，绝不阻拦！
-   */
+  // 高匹配直接读本地文章。联网解答由独立按钮触发。
   const handleSubmitSearch = (e?: React.FormEvent) => {
     e?.preventDefault();
     const q = (inputRef.current?.value ?? query).trim();
@@ -163,12 +161,11 @@ export const RagKnowledgeView: React.FC<RagKnowledgeViewProps> = ({
     inputRef.current?.blur();
 
     const latest = queryLocalBakingRag(q, { category, topK: 6 });
-    const needExpert =
-      latest.hits.length === 0 ||
-      latest.hits[0].confidence !== '高匹配' ||
-      !aiDiagnosis;
-
-    if (needExpert && !aiLoading) {
+    if (latest.hits[0]?.confidence === '高匹配') {
+      cancelExpert();
+      setAiError(null);
+      setExpandedId(latest.hits[0].chunk.id);
+    } else if (!aiLoading) {
       void triggerDeepSeekExpert(q);
     }
   };
@@ -176,6 +173,8 @@ export const RagKnowledgeView: React.FC<RagKnowledgeViewProps> = ({
   const handleQueryChange = (val: string) => {
     setQuery(val);
     if (val.trim() !== aiDiagnosisQuery) {
+      cancelExpert();
+      setNeedResetHint(false);
       setAiDiagnosis(null);
       setAiError(null);
     }
@@ -247,7 +246,7 @@ export const RagKnowledgeView: React.FC<RagKnowledgeViewProps> = ({
             <button
               key={cat}
               type="button"
-              onClick={() => setCategory(cat)}
+            onClick={() => { cancelExpert(); setAiDiagnosis(null); setAiError(null); setCategory(cat); }}
               className={`min-h-10 px-3.5 rounded-full text-xs font-bold whitespace-nowrap border cursor-pointer ${
                 category === cat
                   ? 'bg-[#2B1F17] text-[#FFF8F0] border-[#2B1F17]'
@@ -326,7 +325,7 @@ export const RagKnowledgeView: React.FC<RagKnowledgeViewProps> = ({
                     >
                       重试
                     </button>
-                    {needResetHint && (
+                    {needResetHint && !!createDefaultAiConfig().apiKey && (
                       <button
                         type="button"
                         onClick={() => {

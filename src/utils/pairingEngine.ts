@@ -90,6 +90,14 @@ export function isPantryStaple(ingredientName: string): boolean {
   return PANTRY_STAPLES.has(norm(ingredientName));
 }
 
+function sameFood(a: string, b: string): boolean {
+  if (a === b) return true;
+  // 调味品、加工品和原料不能仅凭子串相互满足。
+  if (/(酱|沙司|汁|油|粉|糖浆|罐头|干|泥|汤底|底料|调料|饮料|奶茶)$/.test(a) ||
+      /(酱|沙司|汁|油|粉|糖浆|罐头|干|泥|汤底|底料|调料|饮料|奶茶)$/.test(b)) return false;
+  return (a.length >= 2 && b.includes(a)) || (b.length >= 2 && a.includes(b));
+}
+
 /**
  * 判断一条菜谱里的食材标签是否被用户手头食材命中（支持 “肥牛或丸子” 这类或关系与部分包含）
  */
@@ -104,10 +112,7 @@ export function ingredientMatchesUser(recipeIngredient: string, userIngredients:
     for (const u of userIngredients) {
       const uNorm = norm(canonicalizeIngredient(u));
       if (!uNorm) continue;
-      if (cNorm === uNorm) return true;
-      // 仅对 ≥2 字词做子串命中，避免单字误配
-      if (uNorm.length >= 2 && cNorm.includes(uNorm)) return true;
-      if (cNorm.length >= 2 && uNorm.includes(cNorm)) return true;
+      if (sameFood(cNorm, uNorm)) return true;
     }
   }
   return false;
@@ -183,7 +188,7 @@ function findOfflineEntry(ingredient: string): OfflineIngredientEntry | null {
   }
   if (target.length >= 2) {
     for (const entry of OFFLINE_INGREDIENT_PAIRINGS) {
-      if (norm(entry.name).includes(target) || target.includes(norm(entry.name))) {
+      if (sameFood(norm(entry.name), target)) {
         return entry;
       }
     }
@@ -278,6 +283,7 @@ export function matchOfflinePairings(
     if (matchedUserCount < 2) continue;
 
     const dish = buildPairingDishIdea(idea, ingredients);
+    if (dish.missingIngredients.length > 2) continue;
     const score = matchedUserCount * 4 + dish.haveIngredients.length * 2 - dish.missingIngredients.length * 2;
     scored.push({ dish, score, matchedUserCount });
   }

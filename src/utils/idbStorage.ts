@@ -2,7 +2,8 @@ import type { AppPersistedState } from '../types/baking';
 import { logger } from './logger';
 import {
   createInitialState,
-  loadAppState,
+  hasIncompleteRecords,
+  CURRENT_SCHEMA_VERSION,
   normalizePersistedRecord,
   saveAppState,
   STORAGE_KEY,
@@ -25,6 +26,7 @@ export interface HydrateAppStateResult {
   state: AppPersistedState;
   backend: StorageBackend;
   migratedFromLocalStorage: boolean;
+  warning?: string;
 }
 
 export interface StorageUsageStats {
@@ -48,10 +50,15 @@ let openingDbPromise: Promise<IDBDatabase | null> | null = null;
 let activeBackend: StorageBackend = 'localstorage';
 let committedMediaFingerprints = new Map<string, string>();
 
-// 串行写队列（最新态合并，防止并发事务乱序或覆盖）
-let queuedState: AppPersistedState | null = null;
-let flushPromise: Promise<SaveAppStateResult> | null = null;
-let lastWriteResult: SaveAppStateResult = { ok: true };
+// 版本号在和图片相同的读写事务内比对，避免旧窗口覆盖其他窗口的照片。
+const REVISION_KEY = 'revision';
+let revision = 0;
+let localSnapshot: string | null = null;
+let locked: string | null = null;
+let writes: Promise<SaveAppStateResult> = Promise.resolve({ ok: true });
+let hydration: Promise<HydrateAppStateResult> | null = null;
+const conflict = '另一窗口已保存新数据。当前修改未写入，请先导出需要保留的内容，再重新打开。';
+const incomplete = '发现无法完整读取的旧记录，原数据已保留。请先导出并核对备份。';
 
 function isDataImageUrl(value: unknown): value is string {
   return typeof value === 'string' && value.startsWith('data:image/');
@@ -126,6 +133,7 @@ function openDatabase(): Promise<IDBDatabase | null> {
       };
       req.onsuccess = () => {
         const db = req.result;
+        if (settled) { db.close(); return; }
         db.onversionchange = () => {
           db.close();
           if (cachedDb === db) cachedDb = null;
@@ -228,7 +236,7 @@ export function rehydrateStateFromIdb(
 
 function readFromIdb(
   db: IDBDatabase
-): Promise<{ found: boolean; state: AppPersistedState | null; mediaMap: Map<string, string> }> {
+): Promise<{ found: boolean; state: AppPersistedState | null; mediaMap: Map<string, string>; revision: number; incomplete: boolean }> {
   return new Promise((resolve, reject) => {
     try {
       const tx = db.transaction([IDB_KV_STORE, IDB_MEDIA_STORE], 'readonly');
@@ -236,6 +244,7 @@ function readFromIdb(
       const mediaStore = tx.objectStore(IDB_MEDIA_STORE);
 
       let rawMeta: unknown = undefined;
+      const revReq = kvStore.get(REVISION_KEY);
       let mediaRows: StoredMediaRow[] = [];
 
       const metaReq = kvStore.get(IDB_STATE_KEY);
@@ -256,14 +265,24 @@ function readFromIdb(
           }
         }
         if (rawMeta === undefined) {
-          resolve({ found: false, state: null, mediaMap });
+          resolve({ found: false, state: null, mediaMap, revision: Number(revReq.result ?? 0), incomplete: mediaMap.size > 0 });
           return;
         }
-        resolve({
-          found: true,
-          state: rehydrateStateFromIdb(rawMeta, mediaMap),
-          mediaMap
-        });
+        const state = rehydrateStateFromIdb(rawMeta, mediaMap);
+        const stored = rawMeta as AppPersistedState | null;
+        const missing = (url?: string) => typeof url === 'string' && url.startsWith(IDB_MEDIA_REF_PREFIX) &&
+          !mediaMap.has(url.slice(IDB_MEDIA_REF_PREFIX.length));
+        const check = state && {
+          ...stored,
+          works: Array.isArray(stored?.works) ? stored.works.map((w) => ({
+            ...w, photoDataUrl: typeof w?.photoDataUrl === 'string' && w.photoDataUrl.startsWith(IDB_MEDIA_REF_PREFIX)
+              ? mediaMap.get(w.photoDataUrl.slice(IDB_MEDIA_REF_PREFIX.length)) : w?.photoDataUrl
+          })) : stored?.works
+        };
+        resolve({ found: true, state, mediaMap, revision: Number(revReq.result ?? 0),
+          incomplete: !state || !stored || stored.version > CURRENT_SCHEMA_VERSION ||
+            hasIncompleteRecords(check, state) ||
+            (Array.isArray(stored.customRecipes) && stored.customRecipes.some(r => missing(r?.coverImage))) });
       };
 
       tx.onerror = () => reject(tx.error ?? new Error('IndexedDB 读取失败'));
@@ -293,32 +312,38 @@ function writeToIdb(db: IDBDatabase, state: AppPersistedState): Promise<SaveAppS
       const kvStore = tx.objectStore(IDB_KV_STORE);
       const mediaStore = tx.objectStore(IDB_MEDIA_STORE);
 
-      const now = Date.now();
-      for (const item of changedEntries) {
-        const row: StoredMediaRow = {
-          id: item.key,
-          dataUrl: item.dataUrl,
-          sizeBytes: item.dataUrl.length,
-          updatedAt: now
-        };
-        mediaStore.put(row);
-      }
-
-      // 原子清理已删除成品/配方的孤儿图片，持续回收手机磁盘空间
-      const keysReq = mediaStore.getAllKeys();
-      keysReq.onsuccess = () => {
-        const existingKeys = Array.isArray(keysReq.result) ? keysReq.result : [];
-        for (const rawKey of existingKeys) {
-          const key = String(rawKey);
-          if (!nextFingerprints.has(key)) {
-            mediaStore.delete(rawKey);
+      const baseline = revision;
+      let stale = false;
+      const current = kvStore.get(REVISION_KEY);
+      current.onsuccess = () => {
+        if (Number(current.result ?? 0) !== baseline) {
+          stale = true;
+          return;
+        }
+        try {
+          for (const item of changedEntries) {
+            const row: StoredMediaRow = {
+              id: item.key, dataUrl: item.dataUrl, sizeBytes: item.dataUrl.length, updatedAt: Date.now()
+            };
+            mediaStore.put(row);
           }
+          for (const key of committedMediaFingerprints.keys()) {
+            if (!nextFingerprints.has(key)) mediaStore.delete(key);
+          }
+          kvStore.put(metaState, IDB_STATE_KEY);
+          kvStore.put(baseline + 1, REVISION_KEY);
+        } catch {
+          tx.abort();
         }
       };
 
-      kvStore.put(metaState, IDB_STATE_KEY);
-
       tx.oncomplete = () => {
+        if (stale) {
+          locked = conflict;
+          resolve({ ok: false, reason: 'conflict', error: conflict });
+          return;
+        }
+        revision = baseline + 1;
         committedMediaFingerprints = nextFingerprints;
         saveBootstrapMeta(state.onboardingDone);
         resolve({ ok: true });
@@ -379,131 +404,94 @@ function clearLegacyLocalStorageKey(): void {
   }
 }
 
-/**
- * 启动时异步加载并自动完成旧版 localStorage -> IndexedDB 无损迁移：
- * 1. 若 IndexedDB 已有数据，直接加载并还原图片；
- * 2. 若 IndexedDB 为空且存在旧版 localStorage 数据，先完整迁移并校验回读，通过后再释放旧 5MB 配额；
- * 3. 若当前环境不支持 IndexedDB，无感回退至 localStorage。
- */
-export async function hydrateAppState(): Promise<HydrateAppStateResult> {
-  const db = await openDatabase();
-  if (!db) {
-    activeBackend = 'localstorage';
-    return {
-      state: loadAppState(),
-      backend: 'localstorage',
-      migratedFromLocalStorage: false
-    };
+function legacyState(): AppPersistedState {
+  localSnapshot = readLegacyLocalStorageRaw();
+  if (localSnapshot === null) return createInitialState();
+  try {
+    const source = JSON.parse(localSnapshot);
+    const next = normalizePersistedRecord(source);
+    if (next && !(source.version > CURRENT_SCHEMA_VERSION) && !hasIncompleteRecords(source, next)) return next;
+    locked = incomplete;
+    return next ?? createInitialState();
+  } catch {
+    locked = incomplete;
+    return createInitialState();
   }
+}
 
+async function readInitialState(): Promise<HydrateAppStateResult> {
+  const db = await openDatabase();
+  const finish = (state: AppPersistedState, backend: StorageBackend, migrated = false): HydrateAppStateResult => {
+    activeBackend = backend;
+    return { state, backend, migratedFromLocalStorage: migrated, warning: locked ?? undefined };
+  };
+  if (!db) {
+    const state = legacyState();
+    try {
+      if (localStorage.getItem(IDB_BOOTSTRAP_KEY) && !localSnapshot) locked = '大容量存储暂时不可用，请重新打开。已暂停写入以保护原数据。';
+    } catch { /* 写入时会报告不可用 */ }
+    return finish(state, 'localstorage');
+  }
   try {
     const existing = await readFromIdb(db);
-    if (existing.found && existing.state) {
-      activeBackend = 'indexeddb';
-      const fps = new Map<string, string>();
-      for (const [key, dataUrl] of existing.mediaMap.entries()) {
-        fps.set(key, computeMediaFingerprint(dataUrl));
-      }
-      committedMediaFingerprints = fps;
-      return {
-        state: existing.state,
-        backend: 'indexeddb',
-        migratedFromLocalStorage: false
-      };
-    }
+    revision = existing.revision;
+    committedMediaFingerprints = new Map(Array.from(existing.mediaMap, ([id, url]) => [id, computeMediaFingerprint(url)]));
+    if (existing.incomplete) locked = incomplete;
+    if (existing.found) return finish(existing.state ?? createInitialState(), 'indexeddb');
 
-    // 首次升级迁移检查：把旧版 localStorage 中的记录和照片无损迁入 IndexedDB
-    const legacyRaw = readLegacyLocalStorageRaw();
-    if (legacyRaw) {
-      const legacyState = loadAppState();
-      committedMediaFingerprints = new Map();
-      const writeRes = await writeToIdb(db, legacyState);
-      if (writeRes.ok) {
-        // 迁移后立即做一次回读核验，确认照片和配方一条未少再释放旧 localStorage 空间
-        const verified = await readFromIdb(db);
-        const verifiedOk =
-          verified.found &&
-          verified.state !== null &&
-          verified.state.works.length === legacyState.works.length &&
-          verified.state.customRecipes.length === legacyState.customRecipes.length;
-        if (verifiedOk) {
-          clearLegacyLocalStorageKey();
-          activeBackend = 'indexeddb';
-          logger.info(
-            'Storage',
-            `已无损迁入大容量存储（照片 ${legacyState.works.length} 张，自定义配方 ${legacyState.customRecipes.length} 个）`
-          );
-          return {
-            state: verified.state!,
-            backend: 'indexeddb',
-            migratedFromLocalStorage: true
-          };
-        }
-      }
-      // 迁移或校验未通过时，保留旧 localStorage 原样不动，确保零数据丢失
-      logger.warn('Storage', '旧数据迁入校验未通过，已保留原本地存储');
-      activeBackend = 'localstorage';
-      return {
-        state: legacyState,
-        backend: 'localstorage',
-        migratedFromLocalStorage: false
-      };
+    const legacy = legacyState();
+    if (localSnapshot === null || locked) return finish(legacy, 'indexeddb');
+    const original = localSnapshot;
+    const written = await writeToIdb(db, legacy);
+    if (!written.ok) {
+      if (written.reason === 'conflict') return finish(legacy, 'indexeddb');
+      return finish(legacy, 'localstorage');
     }
-
-    // 全新安装
-    activeBackend = 'indexeddb';
-    committedMediaFingerprints = new Map();
-    return {
-      state: createInitialState(),
-      backend: 'indexeddb',
-      migratedFromLocalStorage: false
-    };
+    const verified = await readFromIdb(db);
+    if (verified.state && !verified.incomplete && verified.revision === revision &&
+        JSON.stringify(verified.state) === JSON.stringify(legacy) && original === readLegacyLocalStorageRaw()) {
+      clearLegacyLocalStorageKey();
+      return finish(verified.state, 'indexeddb', true);
+    }
+    locked = incomplete;
+    return finish(legacy, 'indexeddb');
   } catch {
-    logger.warn('Storage', '读取大容量存储失败，已回退基础存储');
-    activeBackend = 'localstorage';
-    return {
-      state: loadAppState(),
-      backend: 'localstorage',
-      migratedFromLocalStorage: false
-    };
+    const state = legacyState();
+    locked = '本地数据库读取中断，已暂停写入。请重新打开后再试。';
+    return finish(state, 'localstorage');
   }
 }
 
-async function runPersistLoop(): Promise<SaveAppStateResult> {
-  try {
-    while (queuedState) {
-      const next = queuedState;
-      queuedState = null;
-
-      if (activeBackend === 'indexeddb') {
-        const db = await openDatabase();
-        if (db) {
-          lastWriteResult = await writeToIdb(db, next);
-          continue;
-        }
-        activeBackend = 'localstorage';
-      }
-
-      lastWriteResult = saveAppState(next);
-    }
-    return lastWriteResult;
-  } finally {
-    flushPromise = null;
-    if (queuedState) {
-      flushPromise = runPersistLoop();
-    }
-  }
+// StrictMode 的两次挂载共用同一个未完成的读档，避免重复迁移。
+export function hydrateAppState(): Promise<HydrateAppStateResult> {
+  if (!hydration) hydration = readInitialState().finally(() => { hydration = null; });
+  return hydration;
 }
 
-/**
- * 串行持久化完整应用状态：自动合并短时间内的连续修改，避免并发写盘冲突
- */
-export function persistAppState(state: AppPersistedState): Promise<SaveAppStateResult> {
-  queuedState = state;
-  if (!flushPromise) {
-    flushPromise = runPersistLoop();
+async function writeSnapshot(state: AppPersistedState, explicitRestore: boolean): Promise<SaveAppStateResult> {
+  if (locked && !(explicitRestore && locked === incomplete && activeBackend === 'indexeddb'))
+    return { ok: false, reason: 'conflict', error: locked };
+  if (activeBackend === 'indexeddb') {
+    const db = await openDatabase();
+    if (!db) return { ok: false, reason: 'unavailable', error: '大容量存储暂时不可用。请重新打开。' };
+    const result = await writeToIdb(db, state);
+    if (result.ok && explicitRestore) locked = null;
+    return result;
   }
-  return flushPromise;
+  if (readLegacyLocalStorageRaw() !== localSnapshot) {
+    locked = conflict;
+    return { ok: false, reason: 'conflict', error: conflict };
+  }
+  const result = saveAppState(state);
+  if (result.ok) localSnapshot = JSON.stringify(state);
+  return result;
+}
+
+/** 每个调用等待自己的事务完成。包括同步降级写入，失败不会阻塞后续排队操作。 */
+export function persistAppState(state: AppPersistedState, explicitRestore = false): Promise<SaveAppStateResult> {
+  writes = writes.then(() => writeSnapshot(state, explicitRestore)).catch(() =>
+    ({ ok: false, reason: 'unavailable', error: '本次更改未能保存，请先导出备份。' } as const));
+  return writes;
 }
 
 export function getActiveStorageBackend(): StorageBackend {
@@ -563,7 +551,9 @@ export function resetIdbStorageForTests(): void {
   openingDbPromise = null;
   activeBackend = 'localstorage';
   committedMediaFingerprints = new Map();
-  queuedState = null;
-  flushPromise = null;
-  lastWriteResult = { ok: true };
+  localSnapshot = null;
+  revision = 0;
+  locked = null;
+  hydration = null;
+  writes = Promise.resolve({ ok: true });
 }

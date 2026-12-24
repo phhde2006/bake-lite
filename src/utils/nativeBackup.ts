@@ -152,8 +152,12 @@ export async function exportBackupFile(
       const resolvedName = beginRes.fileName || fileName;
 
       let chunkIndex = 0;
-      for (let offset = 0; offset < jsonContent.length; offset += CHUNK_CHARS) {
-        const slice = jsonContent.slice(offset, offset + CHUNK_CHARS);
+      for (let offset = 0; offset < jsonContent.length;) {
+        let end = Math.min(offset + CHUNK_CHARS, jsonContent.length);
+        // 原生桥逐块转 UTF-8，不能把一个代理对拆给两次编码。
+        if (end < jsonContent.length && /[\uD800-\uDBFF]/.test(jsonContent[end - 1])) end--;
+        const slice = jsonContent.slice(offset, end);
+        offset = end;
         const appendRes = parseNativeResponse(bridge.appendBackupChunk(sessionId, slice));
         if (!appendRes.ok) {
           sessionId = null;

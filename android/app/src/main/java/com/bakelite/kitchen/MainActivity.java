@@ -75,7 +75,7 @@ public class MainActivity extends BridgeActivity {
     private final Runnable autoStopAlarmRunnable = this::stopNativeAlarmInternal;
     private final Runnable releaseToneRunnable = this::releaseActiveTone;
 
-    private static final long MAX_BACKUP_BYTES = 128L * 1024L * 1024L;
+    private static final long MAX_BACKUP_BYTES = 200L * 1024L * 1024L;
     private static final long BACKUP_CACHE_TTL_MS = 24L * 60L * 60L * 1000L;
     private final ConcurrentHashMap<String, BackupExportSession> backupSessions = new ConcurrentHashMap<>();
     private final ExecutorService backupIoExecutor = Executors.newSingleThreadExecutor();
@@ -703,7 +703,7 @@ public class MainActivity extends BridgeActivity {
                 if (session.bytesWritten + bytes.length > MAX_BACKUP_BYTES) {
                     backupSessions.remove(sessionId);
                     closeSessionQuietly(session, true);
-                    return makeJsonResult(false, null, session.fileName, null, null, "备份文件超出 128 MB 上限");
+                    return makeJsonResult(false, null, session.fileName, null, null, "备份文件超出 200 MB 上限");
                 }
                 session.outputStream.write(bytes);
                 session.bytesWritten += bytes.length;

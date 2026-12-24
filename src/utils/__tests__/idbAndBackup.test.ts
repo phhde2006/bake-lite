@@ -427,6 +427,13 @@ describe('安卓原生分块备份导出与系统分享', () => {
     expect(chunksReceived.join('')).toBe(hugeJson);
     expect(finishedMode).toBe('save');
 
+    // 原生每个分块独立编码。恰好在第 256 Ki 个 UTF-16 码元的表情也应完整。
+    chunksReceived.length = 0;
+    const note = 'a'.repeat(256 * 1024 - 1) + '🍩糖少一点';
+    expect((await exportBackupFile(note, 'save')).ok).toBe(true);
+    const roundTrip = chunksReceived.map(c => new TextDecoder().decode(new TextEncoder().encode(c))).join('');
+    expect(roundTrip).toBe(note);
+
     // 系统分享模式
     chunksReceived.length = 0;
     const shareRes = await exportBackupFile('{"ok":1}', 'share', '甜帮帮_分享.json');

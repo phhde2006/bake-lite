@@ -1,5 +1,11 @@
+import type { MealPlan } from './types/baking';
+import { PantrySheet, type PantryTarget } from './components/PantrySheet';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BookMarked, BookOpen, Flame, Sparkles, UtensilsCrossed } from 'lucide-react';
+import { createFormula, finishFormula, matchesRecipe } from './utils/formula';
+import { prepareRecipe } from './utils/recipeModel';
+import { sugarAtScale } from './utils/bakingMath';
+import type { FormulaSnapshot } from './types/baking';
 import { RECIPES, getRecipeById } from './data/recipes';
 import type {
   ActiveTimer,
@@ -23,7 +29,9 @@ import {
   stopKitchenAlarmSound
 } from './utils/kitchenDevice';
 import { logger } from './utils/logger';
-import { RecipeListView } from './components/RecipeListView';
+import { adjust, begin, tick, type TimerAction } from './utils/timers';
+import { BottomSheet } from './components/BottomSheet';
+import { RecipeListView, type RecipeListPosition } from './components/RecipeListView';
 import { RecipeDetailView } from './components/RecipeDetailView';
 import { CookingModeView } from './components/CookingModeView';
 import { OvenProfileView } from './components/OvenProfileView';
@@ -58,16 +66,20 @@ export const App: React.FC = () => {
   const [aiCreatorOpen, setAiCreatorOpen] = useState(false);
   const [aiInitialPrompt, setAiInitialPrompt] = useState<string>('');
   const [autoOpenAiSettings, setAutoOpenAiSettings] = useState(false);
+  const [pantryTarget, setPantryTarget] = useState<PantryTarget | null>(null);
+  const listPosition = useRef<RecipeListPosition | null>(null);
   const [recipeFilterPreset, setRecipeFilterPreset] = useState<RecipeFilterKey | null>(null);
   const [openSheetCount, setOpenSheetCount] = useState<number>(() => getActiveBottomSheetCount());
 
-  const [timerState, setTimerState] = useState<{ timers: ActiveTimer[]; alarms: ActiveTimer[] }>({ timers: [], alarms: [] });
-  const { timers, alarms } = timerState;
-  const alarmTimer = alarms[0] ?? null;
-  const announcedAlarm = useRef<ActiveTimer | null>(null);
-  const setTimers = useCallback((update: (timers: ActiveTimer[]) => ActiveTimer[]) => {
-    setTimerState(prev => ({ ...prev, timers: update(prev.timers) }));
-  }, []);
+  const [now, setNow] = useState(() => Date.now());
+  const [storageWarning, setStorageWarning] = useState<string | null>(null);
+  const [pendingSession, setPendingSession] = useState<CookingSession | null>(null);
+  const [deleteId, setDeleteId] = useState<string | null>(null);
+  const [restoring, setRestoring] = useState(false);
+  const savedTimers = persisted.session?.timers;
+  const timers = useMemo(() => (savedTimers ?? []).map(t => tick(t, now)), [savedTimers, now]);
+  const alarmTimer = timers.find(t => t.remaining === 0) ?? null;
+  const announcedAlarm = useRef<string | null>(null);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
 
   const allRecipes = useMemo(
@@ -92,6 +104,8 @@ export const App: React.FC = () => {
       hydratedStateRef.current = res.state;
       setPersisted(res.state);
       setStorageBackend(res.backend);
+      setStorageWarning(res.warning ?? null);
+      setNow(Date.now());
       setHydrated(true);
       if (res.migratedFromLocalStorage) {
         showToast('已升级为大容量本地存储，原有记录与照片全部保留');
@@ -105,7 +119,10 @@ export const App: React.FC = () => {
   useEffect(() => {
     if (!hydrated || persisted === hydratedStateRef.current) return;
     void persistAppState(persisted).then((result) => {
-      if (!result.ok) showToast(result.error);
+      if (!result.ok) {
+        setStorageWarning(result.error);
+        showToast(result.error);
+      } else setStorageWarning(null);
     });
   }, [hydrated, persisted, showToast]);
 
@@ -164,32 +181,52 @@ export const App: React.FC = () => {
     return () => window.removeEventListener('bakelite-android-back', onNativeBack);
   }, [guideOpen, aiCreatorOpen, selectedTweakRecipeId, selectedRecipeId, isCookingFullscreen, activeTab, showToast]);
 
-  // 倒计时与到期队列一起提交；响铃只消费已提交的队首事件。
+  // 页面计时只重算读数，不每秒重写数据库或整张照片。
+  const ticking = timers.some(t => t.running);
   useEffect(() => {
-    const id = window.setInterval(() => {
-      setTimerState(prev => {
-        if (!prev.timers.some(t => t.running && t.remaining > 0)) return prev;
-        const finished: ActiveTimer[] = [];
-        const timers = prev.timers.map(t => {
-          if (!t.running || t.remaining <= 0) return t;
-          const remaining = Math.max(0, t.remaining - 1);
-          const next = { ...t, remaining, running: remaining > 0 };
-          if (remaining === 0) finished.push(next);
-          return next;
-        });
-        return { timers, alarms: finished.length ? [...prev.alarms, ...finished] : prev.alarms };
-      });
-    }, 1000);
-    return () => window.clearInterval(id);
-  }, []);
+    if (!ticking) return;
+    const update = () => setNow(Date.now());
+    const id = window.setInterval(update, 500);
+    document.addEventListener('visibilitychange', update);
+    window.addEventListener('pageshow', update);
+    return () => {
+      window.clearInterval(id);
+      document.removeEventListener('visibilitychange', update);
+      window.removeEventListener('pageshow', update);
+    };
+  }, [ticking]);
 
   useEffect(() => {
-    if (!alarmTimer || announcedAlarm.current === alarmTimer) return;
-    announcedAlarm.current = alarmTimer;
+    if (!alarmTimer) {
+      if (announcedAlarm.current) stopKitchenAlarmSound();
+      announcedAlarm.current = null;
+      return;
+    }
+    if (announcedAlarm.current === alarmTimer.id) return;
+    announcedAlarm.current = alarmTimer.id;
     playKitchenAlarmSound(alarmTimer.label);
-    speakKitchenFeedback(`${alarmTimer.label}时间到`);
-    logger.info('Timer', `计时器到期：${alarmTimer.label}`);
+    speakKitchenFeedback(alarmTimer.label + '时间到');
+    logger.info('Timer', '计时器到期：' + alarmTimer.label);
   }, [alarmTimer]);
+
+  const importState = async (state: AppPersistedState) => {
+    if (restoring) return false;
+    setRestoring(true);
+    const result = await persistAppState(state, true);
+    setRestoring(false);
+    if (!result.ok) {
+      setStorageWarning(result.error);
+      showToast(result.error);
+      return false;
+    }
+    stopKitchenAlarmSound();
+    announcedAlarm.current = null;
+    hydratedStateRef.current = state;
+    setStorageWarning(null);
+    setNow(Date.now());
+    setPersisted(state);
+    return true;
+  };
 
   const updateOven = useCallback((patch: Partial<OvenProfile>) => {
     setPersisted((prev) => ({
@@ -209,7 +246,7 @@ export const App: React.FC = () => {
     (recipe: Recipe) => {
       setPersisted((prev) => ({
         ...prev,
-        customRecipes: [recipe, ...prev.customRecipes]
+        customRecipes: [prepareRecipe(recipe), ...prev.customRecipes]
       }));
       setActiveTab('recipes');
       setSelectedRecipeId(recipe.id);
@@ -218,17 +255,28 @@ export const App: React.FC = () => {
     [showToast]
   );
 
-  const deleteCustomRecipe = useCallback(
-    (recipeId: string) => {
-      setPersisted((prev) => ({
-        ...prev,
-        customRecipes: prev.customRecipes.filter((r) => r.id !== recipeId)
-      }));
-      setSelectedRecipeId(null);
-      showToast('已删除该 AI 配方');
-    },
-    [showToast]
-  );
+  const deleteCustomRecipe = (id: string) => {
+    if (persisted.session?.recipeId === id) {
+      showToast('这份配方还在制作中，请先继续做或结束制作，再删除。');
+      return;
+    }
+    setDeleteId(id);
+  };
+
+  const confirmDelete = () => {
+    if (!deleteId) return;
+    setPersisted(prev => {
+      if (prev.session?.recipeId === deleteId) return prev;
+      const tweaks = { ...prev.tweaks };
+      const plans = { ...prev.plans };
+      delete plans[deleteId];
+      delete tweaks[deleteId];
+      return { ...prev, tweaks, plans, customRecipes: prev.customRecipes.filter(r => r.id !== deleteId) };
+    });
+    setSelectedRecipeId(null);
+    setDeleteId(null);
+    showToast('已删除配方，成品照片仍在相册中');
+  };
 
   const updateCustomRecipeCover = useCallback((recipeId: string, coverImage: string) => {
     setPersisted((prev) => ({
@@ -245,7 +293,7 @@ export const App: React.FC = () => {
         ...prev,
         works: [work, ...(prev.works ?? [])]
       }));
-      showToast(`已上传成品「${work.title}」到成品区`);
+      showToast(`已保存成品「${work.title}」到成品区`);
     },
     [showToast]
   );
@@ -271,10 +319,16 @@ export const App: React.FC = () => {
       actualMins?: number;
       note: string;
       setAsDefault: boolean;
+      snapshot?: FormulaSnapshot;
+      workId?: string;
     }) => {
       setPersisted((prev) => {
         const existing = prev.tweaks[payload.recipeId];
         const nextRunNo = (existing?.logs.length ?? 0) + 1;
+        const recipe = getRecipeById(payload.recipeId, prev.customRecipes);
+        if (!recipe) return prev;
+        const initial = payload.snapshot ?? createFormula(recipe, payload.moldId, prev.oven);
+        const sugar = sugarAtScale(recipe, initial.scale);
         const newLog: TweakLog = {
           id: `log_${Date.now()}`,
           date: formatShortDate(),
@@ -282,11 +336,15 @@ export const App: React.FC = () => {
           statusTag: payload.statusTag,
           isPerfect: payload.statusTag === '完美定版',
           moldId: payload.moldId,
-          sugarDelta: payload.sugarDelta,
+          sugarScale: initial.scale, sugarId: sugar?.id,
+          sugarDelta: sugar ? Math.max(-sugar.base, payload.sugarDelta) : 0,
+          hasPhoto: Boolean(payload.workId),
           actualTemp: payload.actualTemp,
           actualMins: payload.actualMins,
           note: payload.note
         };
+        newLog.snapshot = finishFormula(recipe, initial, newLog, payload.workId);
+        newLog.sugarDelta = newLog.snapshot.sugarDelta;
         const logs = [newLog, ...(existing?.logs ?? [])];
         const activeLogId = payload.setAsDefault || !existing ? newLog.id : existing.activeLogId;
         const activeLog = logs.find((l) => l.id === activeLogId) ?? newLog;
@@ -333,21 +391,41 @@ export const App: React.FC = () => {
     [showToast]
   );
 
+  const openSession = useCallback((session: CookingSession) => {
+    stopKitchenAlarmSound();
+    announcedAlarm.current = null;
+    setPendingSession(null);
+    setNow(Date.now());
+    setPersisted(prev => ({ ...prev, session }));
+    setSelectedRecipeId(null);
+    setSelectedTweakRecipeId(null);
+  }, []);
+
   const startCooking = useCallback(
-    (recipeId: string, moldId: MoldId, useMyTweak: boolean, checkedIds: string[] = []) => {
+    (recipeId: string, moldId: MoldId, useMyTweak: boolean, checkedIds: string[] = [], logId?: string) => {
+      const recipe = getRecipeById(recipeId, persisted.customRecipes);
+      if (!recipe) return;
+      const record = persisted.tweaks[recipeId];
+      const log = useMyTweak ? record?.logs.find(l => l.id === (logId ?? record.activeLogId)) : undefined;
+      if (logId && (!log?.snapshot || !matchesRecipe(log.snapshot, recipe))) {
+        showToast('配方内容已变更，请核对用量后重新开始');
+        return;
+      }
       const session: CookingSession = {
         recipeId,
         moldId,
         useMyTweak,
+        snapshot: logId && log?.snapshot ? log.snapshot : createFormula(recipe, moldId, persisted.oven, log),
+        sourceLogId: log?.id, replay: Boolean(logId),
         stepIdx: 0,
         checkedIngredientIds: checkedIds,
         suspended: false,
         startedAt: new Date().toISOString()
       };
-      setPersisted((prev) => ({ ...prev, session }));
-      setSelectedRecipeId(null);
+      if (persisted.session) setPendingSession(session);
+      else openSession(session);
     },
-    []
+    [persisted.session, persisted.customRecipes, persisted.oven, persisted.tweaks, openSession, showToast]
   );
 
   const updateSession = useCallback((patch: Partial<CookingSession>) => {
@@ -357,41 +435,27 @@ export const App: React.FC = () => {
     });
   }, []);
 
+  const updateTimers = useCallback((fn: (timers: ActiveTimer[], time: number) => ActiveTimer[]) => {
+    const time = Date.now();
+    setNow(time);
+    setPersisted(prev => prev.session ? { ...prev, session: {
+      ...prev.session, timers: fn(prev.session.timers ?? [], time)
+    }} : prev);
+  }, []);
+
   const handleStartTimer = useCallback((timer: ActiveTimer) => {
     primeKitchenAudio();
-    setTimers((prev) => {
-      const exists = prev.find((t) => t.id === timer.id);
-      if (exists) return prev.map(t => t.id !== timer.id ? t : t.remaining > 0 ? { ...t, running: true } : timer);
-      return [...prev, timer];
-    });
-  }, [setTimers]);
+    updateTimers((list, time) => begin(list, timer, time));
+  }, [updateTimers]);
 
-  const handleAdjustTimer = useCallback(
-    (id: string, action: 'toggle' | 'add60' | 'fast3' | 'delete') => {
-      setTimers((prev) => {
-        if (action === 'delete') return prev.filter((t) => t.id !== id);
-        return prev.map((t) => {
-          if (t.id !== id) return t;
-          if (action === 'toggle') return { ...t, running: t.remaining > 0 && !t.running };
-          if (action === 'add60') {
-            const nextRem = t.remaining + 60;
-            return { ...t, remaining: nextRem, total: Math.max(t.total, nextRem) };
-          }
-          if (action === 'fast3') return { ...t, remaining: 3, running: true };
-          return t;
-        });
-      });
-    },
-    [setTimers]
-  );
+  const handleAdjustTimer = useCallback((id: string, action: TimerAction) =>
+    updateTimers((list, time) => adjust(list, id, action, time)), [updateTimers]);
 
   const handleDismissAlarm = useCallback(() => {
+    if (!alarmTimer) return;
     stopKitchenAlarmSound();
-    setTimerState(prev => prev.alarms[0] !== alarmTimer ? prev : {
-      alarms: prev.alarms.slice(1),
-      timers: prev.timers.filter(t => t !== alarmTimer)
-    });
-  }, [alarmTimer]);
+    handleAdjustTimer(alarmTimer.id, 'delete');
+  }, [alarmTimer, handleAdjustTimer]);
 
   const cookingRecipe = activeSession
     ? getRecipeById(activeSession.recipeId, persisted.customRecipes)
@@ -399,6 +463,11 @@ export const App: React.FC = () => {
   const detailRecipe = selectedRecipeId
     ? getRecipeById(selectedRecipeId, persisted.customRecipes)
     : undefined;
+
+  const savePlan = (id: string) => (plan: MealPlan) => {
+    setPersisted(prev => ({ ...prev, plans: { ...prev.plans, [id]: plan } }));
+    showToast('已记录完成时间和进度');
+  };
 
   if (!hydrated) {
     return (
@@ -411,6 +480,29 @@ export const App: React.FC = () => {
   return (
     <div className="h-dvh w-full bg-[#EFE7DB] flex justify-center overflow-hidden">
       <div className="w-full max-w-[480px] h-full bg-[#FBF6EE] text-[#2B1F17] flex flex-col relative shadow-xl overflow-hidden">
+        {storageWarning && (
+          <div role="alert" className="shrink-0 px-4 py-2 bg-[#ffedce] text-xs text-[#81370d] leading-5">
+            {storageWarning} <button type="button" className="font-bold underline" onClick={() => window.location.reload()}>重新加载</button>
+          </div>
+        )}
+        {pantryTarget && <PantrySheet recipes={RECIPES.filter(r => !r.id.startsWith('lib_'))}
+            target={pantryTarget} pantry={persisted.pantry} oven={persisted.oven} tweaks={persisted.tweaks}
+            onSave={pantry => setPersisted(prev => ({ ...prev, pantry }))}
+            onClose={() => setPantryTarget(null)} onStart={startCooking} />}
+          <BottomSheet open={!!pendingSession} title="还有一份制作进度" onClose={() => setPendingSession(null)}>
+          <p className="text-sm">「{cookingRecipe?.name}」做到第 {(activeSession?.stepIdx ?? 0) + 1} 步。开始新的制作会结束旧进度和它的 {timers.length} 个计时器。</p>
+          <div className="mt-4 flex gap-3">
+            <button className="flex-1 min-h-12 rounded-xl bg-[#F3EAE0]" onClick={() => setPendingSession(null)}>保留原进度</button>
+            <button className="flex-1 min-h-12 rounded-xl bg-bake-primary-deep text-white" onClick={() => pendingSession && openSession(pendingSession)}>结束并开始新的</button>
+          </div>
+        </BottomSheet>
+        <BottomSheet open={!!deleteId} title="删除这份配方？" onClose={() => setDeleteId(null)}>
+          <p className="text-sm">删除「{detailRecipe?.name}」和关联的 {deleteId ? persisted.tweaks[deleteId]?.logs.length ?? 0 : 0} 条心得及该配方的倒排计划。成品照片会保留。</p>
+          <div className="mt-4 flex gap-3">
+            <button className="flex-1 min-h-12 rounded-xl bg-[#F3EAE0]" onClick={() => setDeleteId(null)}>取消</button>
+            <button className="flex-1 min-h-12 rounded-xl bg-[#9e3918] text-white" onClick={confirmDelete}>确认删除</button>
+          </div>
+        </BottomSheet>
         {alarmTimer && !isCookingFullscreen && (
           <div className="shrink-0 z-40 mx-3 mt-3 p-3.5 rounded-2xl bg-[#2B1F17] text-[#FFF8F0] border-2 border-[#F59E0B] shadow-xl timer-alert-pulse flex items-center justify-between gap-2">
             <div>
@@ -442,7 +534,7 @@ export const App: React.FC = () => {
         )}
 
         {isCookingFullscreen && activeSession && cookingRecipe ? (
-          <CookingModeView
+          <CookingModeView plan={persisted.plans?.[cookingRecipe.id]} onPlan={savePlan(cookingRecipe.id)}
             recipe={cookingRecipe}
             session={activeSession}
             oven={persisted.oven}
@@ -452,7 +544,7 @@ export const App: React.FC = () => {
             onUpdateSession={updateSession}
             onStartTimer={handleStartTimer}
             onAdjustTimer={handleAdjustTimer}
-            onFreezeAllTimers={() => setTimers((prev) => prev.map(t => t.running ? { ...t, running: false } : t))}
+            onFreezeAllTimers={() => updateTimers((list, time) => list.map(t => ({ ...tick(t, time), running: false, endsAt: undefined })))}
             onDismissAlarm={handleDismissAlarm}
             onSuspendKeepTimers={() => {
               updateSession({ suspended: true });
@@ -463,7 +555,7 @@ export const App: React.FC = () => {
               if (clearSession) {
                 setPersisted((prev) => ({ ...prev, session: null }));
                 stopKitchenAlarmSound();
-                setTimerState({ timers: [], alarms: [] });
+                announcedAlarm.current = null;
               }
             }}
             onSaveFinishTweak={addTweakLog}
@@ -471,7 +563,8 @@ export const App: React.FC = () => {
             onToast={showToast}
           />
         ) : detailRecipe ? (
-          <RecipeDetailView
+          <RecipeDetailView plan={persisted.plans?.[detailRecipe.id]} onPlan={savePlan(detailRecipe.id)}
+              onPantry={RECIPES.includes(detailRecipe) && !detailRecipe.id.startsWith('lib_') ? setPantryTarget : undefined}
             recipe={detailRecipe}
             oven={persisted.oven}
             aiConfig={persisted.aiConfig}
@@ -494,7 +587,7 @@ export const App: React.FC = () => {
         ) : (
           <>
             {activeTab === 'recipes' && (
-              <RecipeListView
+              <RecipeListView position={listPosition}
                 recipes={allRecipes}
                 tweaks={persisted.tweaks}
                 suspendedSession={activeSession?.suspended ? activeSession : null}
@@ -514,12 +607,13 @@ export const App: React.FC = () => {
 
             {activeTab === 'pairing' && (
               <PairingView
+                onPantry={() => setPantryTarget({})}
                 aiConfig={persisted.aiConfig}
                 existingRecipes={allRecipes}
                 onSaveRecipe={(recipe) => {
                   setPersisted((prev) => ({
                     ...prev,
-                    customRecipes: [recipe, ...prev.customRecipes]
+                    customRecipes: [prepareRecipe(recipe), ...prev.customRecipes]
                   }));
                 }}
                 onOpenRecipe={(recipeId) => setSelectedRecipeId(recipeId)}
@@ -546,11 +640,7 @@ export const App: React.FC = () => {
                 onDeleteWork={deleteBakeWork}
                 onAddTweakLog={addTweakLog}
                 onSetDefaultLog={setDefaultTweakLog}
-                onSyncOvenOffset={(newOffset) => {
-                  updateOven({ offsetC: newOffset, calibrated: true, autoCalibrate: true });
-                  showToast(`已同步烤箱偏高 ${newOffset}℃`);
-                }}
-                onCookWithTweak={(recipeId, moldId) => startCooking(recipeId, moldId, true, [])}
+                onCookWithTweak={(recipeId, moldId, logId) => startCooking(recipeId, moldId, true, [], logId)}
                 onOpenRecipe={(recipeId) => {
                   setActiveTab('recipes');
                   setSelectedRecipeId(recipeId);
@@ -587,7 +677,7 @@ export const App: React.FC = () => {
                 onConsumedAutoOpenAi={() => setAutoOpenAiSettings(false)}
                 onUpdateOven={updateOven}
                 onUpdateAiConfig={updateAiConfig}
-                onImportState={(nextState) => setPersisted(nextState)}
+                onImportState={importState}
                 onOpenGuide={() => setGuideOpen(true)}
                 onToast={showToast}
               />

@@ -1,3 +1,4 @@
+import { prepareRecipe } from '../utils/recipeModel';
 import type { Recipe } from '../types/baking';
 import { EXTRA_RECIPES } from './recipesCatalog';
 import extendedRecipesData from './recipes_500.json';
@@ -391,9 +392,9 @@ const CORE_RECIPES: Recipe[] = [
   }
 ];
 
-export const EXTENDED_RECIPES: Recipe[] = extendedRecipesData as unknown as Recipe[];
+export const EXTENDED_RECIPES: Recipe[] = (extendedRecipesData as unknown as Recipe[]).map(r => prepareRecipe(r));
 
-export const RECIPES: Recipe[] = [...CORE_RECIPES, ...EXTRA_RECIPES, ...EXTENDED_RECIPES];
+export const RECIPES: Recipe[] = [...[...CORE_RECIPES, ...EXTRA_RECIPES].map(r => prepareRecipe(r, true)), ...EXTENDED_RECIPES];
 
 export function getRecipeById(id: string, customRecipes: Recipe[] = []): Recipe | undefined {
   return [...customRecipes, ...RECIPES].find((r) => r.id === id);

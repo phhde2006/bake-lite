@@ -26,7 +26,7 @@ import {
   computeCustomMoldFactor,
   computeMeasuredOvenOffset
 } from '../utils/bakingMath';
-import { createDefaultAiConfig, exportBackupJson, parseBackupJson } from '../utils/storage';
+import { createDefaultAiConfig, exportBackupJson, parseBackupJson, MAX_BACKUP_BYTES, restoreLocalServices } from '../utils/storage';
 import { computeStorageUsageStats, type StorageBackend } from '../utils/idbStorage';
 import {
   exportBackupFile,
@@ -46,7 +46,7 @@ interface OvenProfileViewProps {
   onConsumedAutoOpenAi?: () => void;
   onUpdateOven: (patch: Partial<OvenProfile>) => void;
   onUpdateAiConfig: (patch: Partial<AiServiceConfig>) => void;
-  onImportState: (nextState: AppPersistedState) => void;
+  onImportState: (nextState: AppPersistedState) => Promise<boolean>;
   onOpenGuide: () => void;
   onToast: (msg: string) => void;
 }
@@ -75,6 +75,7 @@ export const OvenProfileView: React.FC<OvenProfileViewProps> = ({
     null | 'measure' | 'ai' | 'coloros' | 'backup' | 'restore_confirm' | 'rename' | 'logs' | 'add_mold'
   >(autoOpenAiSheet ? 'ai' : null);
   const [exportingMode, setExportingMode] = useState<BackupExportMode | null>(null);
+  const [restoring, setRestoring] = useState(false);
   const [pendingRestore, setPendingRestore] = useState<{
     state: AppPersistedState;
     fileName: string;
@@ -84,6 +85,7 @@ export const OvenProfileView: React.FC<OvenProfileViewProps> = ({
   const [actualTemp, setActualTemp] = useState(150 + oven.offsetC);
   const [renameInput, setRenameInput] = useState(oven.name);
   const [aiDraft, setAiDraft] = useState<AiServiceConfig>(aiConfig);
+  const hasDefaultChat = !!createDefaultAiConfig().apiKey;
   const [moldName, setMoldName] = useState('');
   const [moldShape, setMoldShape] = useState<'round' | 'rect' | 'custom'>('round');
   const [moldDiameter, setMoldDiameter] = useState('18');
@@ -126,12 +128,13 @@ export const OvenProfileView: React.FC<OvenProfileViewProps> = ({
       onToast('请先填写模具名称，例如：7寸圆模 或 空气炸锅锡纸碗');
       return;
     }
-    const { factor, spec } = computeCustomMoldFactor(moldShape, {
+    const { factor, spec, error } = computeCustomMoldFactor(moldShape, {
       diameterCm: Number(moldDiameter),
       lengthCm: Number(moldLength),
       widthCm: Number(moldWidth),
       manualFactor: Number(moldManualFactor)
     });
+    if (error) { onToast(error); return; }
     const newMold: MoldOption = {
       id: `custom_mold_${Date.now()}`,
       name: cleanName.slice(0, 18),
@@ -146,7 +149,8 @@ export const OvenProfileView: React.FC<OvenProfileViewProps> = ({
       : [...oven.ownedMoldIds, newMold.id];
     onUpdateOven({
       customMolds: nextCustom,
-      ownedMoldIds: nextOwned
+      ownedMoldIds: nextOwned,
+      defaultMoldId: oven.defaultMoldId || newMold.id
     });
     setMoldName('');
     setSheet(null);
@@ -154,9 +158,13 @@ export const OvenProfileView: React.FC<OvenProfileViewProps> = ({
   };
 
   const handleDeleteCustomMold = (id: MoldId) => {
+    if (fullState.session?.moldId === id) {
+      onToast('这只模具正在制作中使用，请先完成或结束本次制作。');
+      return;
+    }
     const nextCustom = customMolds.filter((m) => m.id !== id);
     const nextOwned = oven.ownedMoldIds.filter((x) => x !== id);
-    const nextDefault = oven.defaultMoldId === id ? (nextOwned[0] ?? 'round_6') : oven.defaultMoldId;
+    const nextDefault = oven.defaultMoldId === id ? (nextOwned[0] ?? '') : oven.defaultMoldId;
     onUpdateOven({
       customMolds: nextCustom,
       ownedMoldIds: nextOwned,
@@ -171,8 +179,8 @@ export const OvenProfileView: React.FC<OvenProfileViewProps> = ({
       ? oven.ownedMoldIds.filter((x) => x !== id)
       : [...oven.ownedMoldIds, id];
     const nextDefault =
-      !nextOwned.includes(oven.defaultMoldId) && nextOwned.length > 0
-        ? nextOwned[0]
+      !nextOwned.includes(oven.defaultMoldId)
+        ? nextOwned[0] ?? ''
         : oven.defaultMoldId;
     onUpdateOven({ ownedMoldIds: nextOwned, defaultMoldId: nextDefault });
   };
@@ -208,7 +216,7 @@ export const OvenProfileView: React.FC<OvenProfileViewProps> = ({
     const file = e.target.files?.[0];
     e.target.value = '';
     if (!file) return;
-    if (file.size > 200 * 1024 * 1024) {
+    if (file.size > MAX_BACKUP_BYTES) {
       onToast('备份文件过大（超过 200 MB），请确认选对了文件');
       return;
     }
@@ -222,8 +230,12 @@ export const OvenProfileView: React.FC<OvenProfileViewProps> = ({
         onToast(res.error);
         return;
       }
+      if (res.incomplete) {
+        onToast('备份中有缺损记录，已停止覆盖。请核对原文件。');
+        return;
+      }
       setPendingRestore({
-        state: res.state,
+        state: restoreLocalServices(res.state, aiConfig),
         fileName: file.name,
         stats: computeStorageUsageStats(res.state, storageBackend)
       });
@@ -232,10 +244,13 @@ export const OvenProfileView: React.FC<OvenProfileViewProps> = ({
     reader.readAsText(file);
   };
 
-  const handleConfirmRestore = () => {
-    if (!pendingRestore) return;
+  const handleConfirmRestore = async () => {
+    if (!pendingRestore || restoring) return;
     const { state, stats } = pendingRestore;
-    onImportState(state);
+    setRestoring(true);
+    const saved = await onImportState(state);
+    setRestoring(false);
+    if (!saved) return;
     setPendingRestore(null);
     setSheet(null);
     onToast(
@@ -279,13 +294,13 @@ export const OvenProfileView: React.FC<OvenProfileViewProps> = ({
               <Sparkles className="w-4 h-4 text-bake-primary-deep shrink-0" />
               <span>暖暖与陈师傅</span>
               <span className="px-2 py-0.5 rounded-full bg-[#E7F4ED] text-[#2D7452] text-[11px] font-bold">
-                开箱即用
+                {aiConfig.apiKey.trim() ? '已配置' : '离线可用'}
               </span>
             </div>
             <div className="text-xs text-[#6E5E52] mt-0.5 truncate">
               {aiConfig.apiKey.trim()
-                ? `写教程与问答已就绪${aiConfig.imageApiKey.trim() ? ' · 自动配实拍图' : ''}`
-                : '自定义服务未填密钥 · 点右侧可恢复默认'}
+                ? `已配置对话${aiConfig.imageApiKey.trim() && aiConfig.imageBaseUrl.trim() ? '与封面生图' : ''} · 联网后可试用`
+                : '写教程与 AI 问答需在「高级」填写密钥'}
             </div>
           </div>
           <button
@@ -684,15 +699,18 @@ export const OvenProfileView: React.FC<OvenProfileViewProps> = ({
                 )}
 
                 <div className="pt-2 border-t border-[#F0E7DB] flex items-center justify-between text-[#9E4615]">
-                  <span className="font-semibold">自动算得规格：{preview.spec}</span>
-                  <span className="font-black tabular-nums">×{preview.factor} 倍</span>
+                  {preview.error ? <span role="alert">{preview.error}</span> : <>
+                    <span className="font-semibold">自动算得规格：{preview.spec}</span>
+                    <span className="font-black tabular-nums">×{preview.factor} 倍</span>
+                  </>}
                 </div>
               </div>
 
               <button
                 type="button"
                 onClick={handleAddCustomMold}
-                className="w-full min-h-12 py-3.5 rounded-2xl bg-bake-primary-deep text-white text-sm font-extrabold cursor-pointer"
+                disabled={!!preview.error}
+                className="disabled:opacity-45 w-full min-h-12 py-3.5 rounded-2xl bg-bake-primary-deep text-white text-sm font-extrabold cursor-pointer"
               >
                 保存并加入配方换算列表
               </button>
@@ -701,18 +719,16 @@ export const OvenProfileView: React.FC<OvenProfileViewProps> = ({
         })()}
       </BottomSheet>
 
-      {/* 抽屉：AI 与生图配置（已内置默认智谱 + 生图，也支持切换自定义 DeepSeek） */}
+      {/* 对话与封面生图使用独立配置 */}
       <BottomSheet open={sheet === 'ai'} title="AI 联网搜索与生图配置" onClose={() => setSheet(null)}>
         <div className="space-y-3 text-xs">
           <div className="p-3 rounded-2xl bg-[#E7F4ED] border border-[#A8D7BE] text-[#2D7452] flex items-center justify-between gap-2">
-            <span className="font-bold">已内置默认智谱（优先 glm-5.3-flash，额度用完自动切免费模型）+ 封面生图</span>
+            <span className="font-bold">{hasDefaultChat ? '可选择默认服务，也可填写自己的配置' : '当前版本未预置对话密钥，离线配方和本地智库可直接使用'}</span>
             <button
               type="button"
               onClick={() => {
-                const defaults = createDefaultAiConfig();
-                setAiDraft(defaults);
-                onUpdateAiConfig(defaults);
-                onToast('已恢复内置默认智谱与封面生图配置');
+                setAiDraft(createDefaultAiConfig());
+                onToast('已填入默认设置，保存配置后生效');
               }}
               className="px-2.5 py-1 rounded-xl bg-[#2D7452] text-white font-bold shrink-0 cursor-pointer"
             >
@@ -727,18 +743,18 @@ export const OvenProfileView: React.FC<OvenProfileViewProps> = ({
               <input
                 type="url"
                 value={aiDraft.baseUrl}
-                onChange={(e) => setAiDraft({ ...aiDraft, baseUrl: e.target.value })}
+                onChange={(e) => setAiDraft({ ...aiDraft, baseUrl: e.target.value, apiKey: '' })}
                 placeholder="https://open.bigmodel.cn/api/paas/v4/chat/completions"
                 className="w-full px-3 py-2 rounded-xl bg-[#FBF6EE] border border-[#E8DDD0] font-mono outline-none"
               />
             </div>
             <div className="space-y-1">
-              <label className="font-bold text-[#6E5E52]">API Key（仅存本机）</label>
+              <label className="font-bold text-[#6E5E52]">API Key（更改地址后需重填）</label>
               <input
                 type="password"
                 value={aiDraft.apiKey}
                 onChange={(e) => setAiDraft({ ...aiDraft, apiKey: e.target.value })}
-                placeholder="已内置默认密钥，或填入你的专属密钥"
+                placeholder="填入对话服务密钥"
                 className="w-full px-3 py-2 rounded-xl bg-[#FBF6EE] border border-[#E8DDD0] font-mono outline-none"
               />
             </div>
@@ -768,19 +784,19 @@ export const OvenProfileView: React.FC<OvenProfileViewProps> = ({
           </div>
 
           <div className="p-3.5 rounded-2xl bg-white border border-[#E8DDD0] space-y-2.5">
-            <div className="font-extrabold text-[#2D7452]">AI 新教程封面生图接口（已内置默认，可自换）</div>
+            <div className="font-extrabold text-[#2D7452]">新教程封面生图（选填）</div>
             <div className="space-y-1">
               <label className="font-bold text-[#6E5E52]">生图 Base URL</label>
               <input
                 type="url"
                 value={aiDraft.imageBaseUrl}
-                onChange={(e) => setAiDraft({ ...aiDraft, imageBaseUrl: e.target.value })}
+                onChange={(e) => setAiDraft({ ...aiDraft, imageBaseUrl: e.target.value, imageApiKey: '' })}
                 placeholder="https://your-image-api.example.com"
                 className="w-full px-3 py-2 rounded-xl bg-[#FBF6EE] border border-[#E8DDD0] font-mono outline-none"
               />
             </div>
             <div className="space-y-1">
-              <label className="font-bold text-[#6E5E52]">生图 API Key</label>
+              <label className="font-bold text-[#6E5E52]">生图 API Key（更改地址后需重填）</label>
               <input
                 type="password"
                 value={aiDraft.imageApiKey}
@@ -954,7 +970,7 @@ export const OvenProfileView: React.FC<OvenProfileViewProps> = ({
           </div>
 
           <p className="text-xs text-[#6E5E52] leading-relaxed px-1">
-            备份文件已自动隐藏自定义密钥，可放心发给微信文件传输助手或存到手机「下载/甜帮帮」文件夹。
+            备份会移除 AI 密钥，包含本机照片、心得、库存与制作计划，请保存在个人设备上。
           </p>
 
           <div className="space-y-2">
@@ -994,6 +1010,7 @@ export const OvenProfileView: React.FC<OvenProfileViewProps> = ({
         title="确认恢复这份备份？"
         subtitle={pendingRestore?.fileName}
         onClose={() => {
+          if (restoring) return;
           setPendingRestore(null);
           setSheet(null);
         }}
@@ -1028,12 +1045,13 @@ export const OvenProfileView: React.FC<OvenProfileViewProps> = ({
             </div>
 
             <div className="p-3 rounded-2xl bg-[#FFF4DB] border border-[#F0CE82] text-xs text-[#2B1F17] leading-relaxed">
-              恢复后将用这份备份替换手机当前的记录与照片；如当前还有未备份内容，可先点取消并导出保存。
+              恢复后将用这份备份替换手机当前的记录与照片；本机已配置的 AI 服务将保留。请先导出未备份的内容。
             </div>
 
             <div className="grid grid-cols-2 gap-2">
               <button
                 type="button"
+                disabled={restoring}
                 onClick={() => {
                   setPendingRestore(null);
                   setSheet(null);
@@ -1044,10 +1062,11 @@ export const OvenProfileView: React.FC<OvenProfileViewProps> = ({
               </button>
               <button
                 type="button"
+                disabled={restoring}
                 onClick={handleConfirmRestore}
                 className="min-h-12 rounded-2xl bg-bake-primary-deep text-white text-sm font-extrabold cursor-pointer active:scale-95"
               >
-                确认恢复
+                {restoring ? '正在恢复…' : '确认恢复'}
               </button>
             </div>
           </div>

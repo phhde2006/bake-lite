@@ -1,3 +1,5 @@
+import { ShoppingBasket } from 'lucide-react';
+import { createDefaultAiConfig } from '../utils/storage';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ChevronDown,
@@ -46,6 +48,7 @@ interface PairingViewProps {
   aiConfig: AiServiceConfig;
   existingRecipes: Recipe[];
   onSaveRecipe: (recipe: Recipe) => void;
+  onPantry: () => void;
   onOpenRecipe: (recipeId: string) => void;
   onResetAiDefault: () => void;
   onOpenGuide: () => void;
@@ -72,6 +75,7 @@ export const PairingView: React.FC<PairingViewProps> = ({
   aiConfig,
   existingRecipes,
   onSaveRecipe,
+  onPantry,
   onOpenRecipe,
   onResetAiDefault,
   onOpenGuide,
@@ -154,6 +158,11 @@ export const PairingView: React.FC<PairingViewProps> = ({
   };
 
   const syncInput = (val: string) => {
+    if (val !== inputValue) {
+      cancelInFlight();
+      setErrorMsg(null);
+      setLastRetryAction(null);
+    }
     setInputValue((prev) => (prev === val ? prev : val));
   };
 
@@ -165,10 +174,11 @@ export const PairingView: React.FC<PairingViewProps> = ({
     nextTool: PairingToolFilter,
     nextTaste: PairingTasteFilter
   ) => {
+    cancelInFlight();
+    setLastRetryAction(null);
     setErrorMsg(null);
     setNeedResetHint(false);
     if (nextIngredients.length === 0) {
-      cancelInFlight();
       setResult(null);
       return;
     }
@@ -177,7 +187,6 @@ export const PairingView: React.FC<PairingViewProps> = ({
       tasteFilter: nextTaste
     });
     if (offline.hit && offline.result) {
-      cancelInFlight();
       setResult(offline.result);
     } else {
       setResult(null);
@@ -257,10 +266,11 @@ export const PairingView: React.FC<PairingViewProps> = ({
         aiConfig,
         controller.signal
       );
+      if (controller.signal.aborted || abortRef.current !== controller) return;
       setResult(aiResult);
       scrollContainerRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
     } catch (err) {
-      if (err instanceof AiAbortError) return;
+      if (controller.signal.aborted || abortRef.current !== controller || err instanceof AiAbortError) return;
       const friendly = toFriendlyPairingError(err) || '这次没整理好，点重试再试试。';
       setErrorMsg(friendly);
       onToast(friendly);
@@ -269,8 +279,8 @@ export const PairingView: React.FC<PairingViewProps> = ({
     } finally {
       if (abortRef.current === controller) {
         abortRef.current = null;
+        setLoadingIdeas(false);
       }
-      setLoadingIdeas(false);
     }
   };
 
@@ -357,6 +367,7 @@ export const PairingView: React.FC<PairingViewProps> = ({
         aiConfig,
         controller.signal
       );
+      if (controller.signal.aborted || abortRef.current !== controller) return;
       onSaveRecipe(recipe);
       onOpenRecipe(recipe.id);
       onToast(
@@ -365,7 +376,7 @@ export const PairingView: React.FC<PairingViewProps> = ({
           : `已生成「${recipe.name}」，可点封面补配实拍图`
       );
     } catch (err) {
-      if (err instanceof AiAbortError) return;
+      if (controller.signal.aborted || abortRef.current !== controller || err instanceof AiAbortError) return;
       const friendly = toFriendlyPairingError(err) || '教程生成没成功，点重试再试试。';
       setErrorMsg(friendly);
       onToast(friendly);
@@ -374,9 +385,9 @@ export const PairingView: React.FC<PairingViewProps> = ({
     } finally {
       if (abortRef.current === controller) {
         abortRef.current = null;
+        setGeneratingIdeaId(null);
+        setGeneratingTitle('');
       }
-      setGeneratingIdeaId(null);
-      setGeneratingTitle('');
     }
   };
 
@@ -410,6 +421,12 @@ export const PairingView: React.FC<PairingViewProps> = ({
         ref={scrollContainerRef}
         className="flex-1 overflow-y-auto px-4 pt-3 pb-28 space-y-3"
       >
+        <button type="button" onClick={onPantry} className="plan-entry">
+          <ShoppingBasket size={20} />
+          <span>备料试算</span>
+          <span className="flex-1 text-xs text-bake-muted font-normal">看库存能做多大</span>
+          <ChevronRight size={16} />
+        </button>
         {/* 选食材交互区 */}
         <div className="space-y-2.5">
           {/* 已选食材胶囊 */}
@@ -824,7 +841,7 @@ export const PairingView: React.FC<PairingViewProps> = ({
                         重试
                       </button>
                     )}
-                    {needResetHint && (
+                    {needResetHint && !!createDefaultAiConfig().apiKey && (
                       <button
                         type="button"
                         onClick={() => {

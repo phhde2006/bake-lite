@@ -55,7 +55,7 @@ interface FriendlyErrorState {
 function mapFriendlyAiError(err: unknown, config: AiServiceConfig): FriendlyErrorState {
   const raw = err instanceof Error ? err.message : String(err ?? '');
   const lower = raw.toLowerCase();
-  const customService = isUsingCustomService(config);
+  const customService = isUsingCustomService(config) && !!createDefaultAiConfig().apiKey;
 
   if (typeof navigator !== 'undefined' && navigator.onLine === false) {
     return {
@@ -74,6 +74,9 @@ function mapFriendlyAiError(err: unknown, config: AiServiceConfig): FriendlyErro
       message: '暖暖有点忙，过一分钟再试。',
       canRestoreDefault: false
     };
+  }
+  if (!customService && (/401|403|api key|密钥/i.test(raw))) {
+    return { message: '请到「烤箱 → 高级」检查对话服务地址和密钥。', canRestoreDefault: false };
   }
   if (
     customService &&
@@ -136,7 +139,7 @@ export const AiRecipeCreatorSheet: React.FC<AiRecipeCreatorSheetProps> = ({
   const lastAttemptRef = useRef<{ history: AiChatMessage[]; forceRecipe?: boolean } | null>(null);
 
   const hasValidKey = aiConfig.apiKey.trim().length > 0;
-  const customServiceBroken = !hasValidKey && isUsingCustomService(aiConfig);
+  const customServiceBroken = !hasValidKey && isUsingCustomService(aiConfig) && !!createDefaultAiConfig().apiKey;
 
   useEffect(() => {
     if (open && initialPrompt && initialPrompt.trim() && messages.length === 0) {
@@ -203,10 +206,11 @@ export const AiRecipeCreatorSheet: React.FC<AiRecipeCreatorSheetProps> = ({
         ? baseCfg
         : createDefaultAiConfig();
 
+    lastAttemptRef.current = { history, forceRecipe: options?.forceRecipe };
     if (!effectiveConfig.apiKey.trim()) {
       setErrorState({
-        message: '你换用的 AI 服务还没生效，点「恢复默认」就能立刻继续用。',
-        canRestoreDefault: true
+        message: '写新配方需要对话密钥，请到「烤箱 → 高级」填写。内置配方仍可离线使用。',
+        canRestoreDefault: !!createDefaultAiConfig().apiKey
       });
       return;
     }
@@ -214,7 +218,6 @@ export const AiRecipeCreatorSheet: React.FC<AiRecipeCreatorSheetProps> = ({
     abortRef.current?.abort();
     const controller = new AbortController();
     abortRef.current = controller;
-    lastAttemptRef.current = { history, forceRecipe: options?.forceRecipe };
 
     setErrorState(null);
     setConfirmLeave(false);
@@ -483,7 +486,7 @@ export const AiRecipeCreatorSheet: React.FC<AiRecipeCreatorSheetProps> = ({
         )}
 
         {/* 自定义服务异常时的极简大白话恢复入口 */}
-        {customServiceBroken && onResetAiDefault && (
+        {customServiceBroken && !errorState && onResetAiDefault && (
           <div className="p-3.5 rounded-2xl bg-bake-honey-soft border border-bake-honey-border text-bake-ink space-y-2.5">
             <p className="text-sm font-bold text-bake-honey leading-relaxed">
               你换用的 AI 服务连不上了，点下面恢复默认就能直接用。

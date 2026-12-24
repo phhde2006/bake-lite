@@ -1,3 +1,4 @@
+import { canAdjustSugar, hasBakeStages } from './recipeModel';
 import type {
   BuiltinMoldId,
   Ingredient,
@@ -43,6 +44,10 @@ export function isCulinaryRecipe(recipe: Pick<Recipe, 'recipeKind' | 'category'>
   return recipe.recipeKind === 'culinary' || recipe.category === '家常料理';
 }
 
+export function isPortionRecipe(recipe: Recipe) {
+  return isCulinaryRecipe(recipe) || !!recipe.portionBased;
+}
+
 /**
  * 合并内置模具、家常份量与用户自定义常备模具
  */
@@ -82,13 +87,21 @@ export function getMoldOption(moldId: MoldId, customMolds: MoldOption[] = []): M
 export function computeCustomMoldFactor(
   shape: 'round' | 'rect' | 'custom',
   params: { diameterCm?: number; lengthCm?: number; widthCm?: number; manualFactor?: number }
-): { factor: number; spec: string } {
+): { factor: number; spec: string; error?: string } {
   const baseArea = Math.PI * 7.5 * 7.5;
+  const raw = shape === 'round' ? ((params.diameterCm ?? 0) / 15) ** 2
+    : shape === 'rect' ? (params.lengthCm ?? 0) * (params.widthCm ?? 0) / baseArea : params.manualFactor;
+  const edge = (v: number | undefined, max: number) => positive(v) && v >= 5 && v <= max;
+  const invalid = shape === 'round' ? !edge(params.diameterCm, 40)
+    : shape === 'rect' ? !edge(params.lengthCm, 50) || !edge(params.widthCm, 50)
+    : !positive(params.manualFactor) || params.manualFactor < 0.2;
+  const error = invalid ? '请填写有效尺寸或倍率。圆模 5–40cm，方模边长 5–50cm，手填 0.2–5 倍。'
+    : !positive(raw) || raw < 0.15 || raw > 5 ? '此规格超出换算范围（0.15–5 倍），请分批制作或调整尺寸。' : undefined;
   if (shape === 'round') {
     const d = Math.max(5, Math.min(40, positiveOr(params.diameterCm, 15)));
     const factor = Number(((d / 15) * (d / 15)).toFixed(2));
     return {
-      factor: Math.max(0.15, Math.min(5, factor)),
+      error, factor: Math.max(0.15, Math.min(5, factor)),
       spec: `直径 ${d}厘米圆模`
     };
   }
@@ -97,14 +110,14 @@ export function computeCustomMoldFactor(
     const w = Math.max(5, Math.min(50, positiveOr(params.widthCm, 18)));
     const factor = Number(((l * w) / baseArea).toFixed(2));
     return {
-      factor: Math.max(0.15, Math.min(5, factor)),
+      error, factor: Math.max(0.15, Math.min(5, factor)),
       spec: `${l}×${w}厘米方模`
     };
   }
   const manual = Math.max(0.15, Math.min(5, positiveOr(params.manualFactor, 1)));
   const rounded = Number(manual.toFixed(2));
   return {
-    factor: rounded,
+    error, factor: rounded,
     spec: `相对6寸 ×${rounded}`
   };
 }
@@ -147,15 +160,19 @@ export function scaleIngredient(
   const roundAmount = (value: number) => Number(value.toFixed(2)) || (value > 0 ? Number(value.toPrecision(2)) : 0);
   let finalAmount = ing.discrete && rawScaled > 0 ? Math.max(1, Math.round(rawScaled)) : roundAmount(rawScaled);
   let hint = ing.note ?? '';
+  if (safeFactor !== 1 && /[0-9一二两三四五六七八九十半]\s*(?:个|枚|颗|片|条|勺|张|克|g|毫升|ml|只|根)/i.test(hint)) {
+    hint = hint.split(/[，,；;。]/).filter(p => !/[0-9一二两三四五六七八九十半]\s*(?:个|枚|颗|片|条|勺|张|克|g|毫升|ml|只|根)/i.test(p)).join('，');
+  }
   let tweakDeltaLabel: string | undefined;
 
   if (ing.discrete && rawScaled > 0 && Math.abs(rawScaled - finalAmount) >= 0.15) {
-    const eggWeightHint = ing.name.includes('蛋') && positive(rawScaled * 50) ? `或称 ${roundAmount(rawScaled * 50)}g 蛋液` : '';
+    const eggWeightHint = /蛋清|蛋白|蛋黄/.test(ing.name) ? '分蛋单独取用，不按全蛋液折重' :
+      /^(鸡蛋|全蛋)$/.test(ing.name) && positive(rawScaled * 50) ? `或称 ${roundAmount(rawScaled * 50)}g 蛋液` : '';
     hint = `原算 ${rawScaled.toFixed(1)} → 取 ${finalAmount}${ing.unit}${eggWeightHint ? `（${eggWeightHint}）` : ''}`;
   }
 
-  if (ing.isSugar && activeTweakLog && rawScaled > 0) {
-    const delta = activeTweakLog.sugarDelta * safeFactor;
+  if (canAdjustSugar(ing) && activeTweakLog && (!activeTweakLog.sugarId || ing.id === activeTweakLog.sugarId) && rawScaled > 0) {
+    const delta = Math.max(-rawScaled, activeTweakLog.sugarDelta * safeFactor / positiveOr(activeTweakLog.sugarScale, 1));
     const adjusted = rawScaled + delta;
     if (Number.isFinite(adjusted) && Number.isFinite(delta) && delta !== 0) {
       finalAmount = roundAmount(Math.max(0, adjusted));
@@ -171,6 +188,14 @@ export function scaleIngredient(
     hint,
     tweakDeltaLabel
   };
+}
+
+export function sugarAtScale(recipe: Recipe, factor: number, log?: TweakLog | null) {
+  const sugar = recipe.ingredients.find(canAdjustSugar);
+  if (!sugar) return undefined;
+  const base = scaleIngredient(sugar, factor).amount;
+  const actual = scaleIngredient(sugar, factor, log).amount;
+  return { id: sugar.id, name: sugar.name, base, actual, delta: Number((actual - base).toFixed(2)) };
 }
 
 export interface CalibratedBakeParams {
@@ -198,7 +223,9 @@ export function calculateRecommendedBakeParams(
   const baseMins = positiveOr(recipe.baseBakeMinutes, 30);
 
   if (useMyTweak && validTemp(activeTweakLog?.actualTemp) && activeTweakLog) {
-    const mins = positiveOr(activeTweakLog.actualMins, baseMins);
+    const stageSec = activeTweakLog.snapshot?.timers.filter(t => t.role === 'stage').reduce((sum,t) => sum + t.seconds, 0) ?? 0;
+    const mins = hasBakeStages(recipe) ? (stageSec ? Number((stageSec / 60).toFixed(2)) : baseMins) :
+      positiveOr(activeTweakLog.actualMins, baseMins);
     const diff = activeTweakLog.actualTemp - baseTemp;
     const diffStr = diff === 0 ? '同原方' : (diff > 0 ? `+${diff}℃` : `${diff}℃`);
     return {
@@ -207,7 +234,7 @@ export function calculateRecommendedBakeParams(
       recommendedMins: mins,
       baseMins,
       source: 'tweak',
-      explanation: `采用你的微调版（原方 ${baseTemp}℃，实测调整 ${diffStr}）`
+      explanation: `采用你的微调版（原方 ${baseTemp}℃，设温调整 ${diffStr}）`
     };
   }
 
@@ -263,24 +290,14 @@ export function computeMeasuredOvenOffset(dialTemp: number, measuredTemp: number
 }
 
 /**
- * 判断某款甜品的最近微调是否持续偏离当前烤箱档案，触发“反向同步烤箱温差”建议
+ * 仅在明确提供温度计读数时，计算与旋钮实设温度之间的差异。
  */
 export function detectOvenDriftSuggestion(
-  recipe: Recipe,
-  oven: OvenProfile,
-  activeLog?: TweakLog | null
+  recipe: Recipe, oven: OvenProfile, activeLog?: TweakLog | null, measuredTemp?: number
 ): number | null {
-  if (recipe.noOven || !validTemp(recipe.baseTemp) || !validTemp(activeLog?.actualTemp) ||
-      !oven.autoCalibrate || !Number.isFinite(oven.offsetC)) return null;
-  const expectedByOven = Math.max(80, Math.min(250, recipe.baseTemp - oven.offsetC));
-  const extraDelta = expectedByOven - activeLog.actualTemp;
-  if (Math.abs(extraDelta) >= 5) {
-    const suggestedOffset = Math.max(-30, Math.min(30, Math.round((recipe.baseTemp - activeLog.actualTemp) / 5) * 5));
-    if (suggestedOffset !== oven.offsetC) {
-      return suggestedOffset;
-    }
-  }
-  return null;
+  if (recipe.noOven || !validTemp(activeLog?.actualTemp) || !validTemp(measuredTemp)) return null;
+  const offset = computeMeasuredOvenOffset(activeLog.actualTemp, measuredTemp);
+  return offset === oven.offsetC ? null : offset;
 }
 
 export function formatMMSS(seconds: number): string {
