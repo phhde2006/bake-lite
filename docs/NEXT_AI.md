@@ -6,7 +6,7 @@
 
 按顺序读 README.md、HANDOFF.md、PROJECT_CONTEXT.md、TODO.md、docs/REGRESSION.md、docs/NEXT_AI.md 和 CHANGELOG.md。随后核对 [配方清单](DATA_REVIEW.md) 与 [证据和命令](HANDOFF_QA.md)。了解正式版与开发版的区别。以当前代码、测试和实际操作为准，勿把旧版 44 项重复当作现存问题。
 
-本轮接手的远端提交为 `ad399601e5ad3b3e96216e74226df03268ecd317`。本地修订尚未推送或发布。先看 `git status --short` 与实际文件，保留工作树中已修改及新增的文件。若只有远端基线，先取得本地修订副本，避免重复覆盖。不要据本文件推断远端已经更新。
+本轮接手的远端提交为 `ad399601e5ad3b3e96216e74226df03268ecd317`。修订分支为 `fix/data-01-handoff`，已验证的代码提交为 `9b7f32cc3a748353af91ae302cbee1ea46d8e6da`，尚未正式发版。先看 `git status --short --branch` 和远端最新提交，保留工作树中的改动。若 `main` 尚未包含这些修订，先核对远端修订分支和实际文件差异，从含本轮修改的版本继续，避免重复打补丁。若分支已合并或以压缩提交合入，以最新代码、测试及实际差异为准。
 
 1. 在干净副本里运行 `npm ci`、`npm test -- --maxWorkers=2`、`npm run build:preview` 和 `node scripts/audit_recipe_steps.mjs --json`，记录基线与运行环境。浏览器环境可用时按 README 运行 `python scripts/preview_smoke.py --timers`。
 2. DATA-01 的 `lib_288`、`lib_451`、`lib_381` 已有回归，先复跑。当前 41 款 56 项仍无明确归属。优先确认 `lib_329`、`lib_198`、`lib_179`、`lib_047`，再处理 `lib_022`、`lib_146`。也要逆查已有引用的真实用途，不能把引用齐全等同于工艺正确。先复现并补失败用例，按类别小批修复。缺依据时列出冲突和所需证据，不编造用量或时长，不机械挂到第一步，不弱化断言。
