@@ -23,7 +23,9 @@
 - **搭一搭 → 备料试算** 支持 30 款精选配方。输入库存，查看能做的模具和采购缺口。空白表示尚未盘点，填 0 表示没有。勾选采购单只记录进度。
 - **配方详情或制作中 → 几点能吃** 可从上桌时间倒排开工时间，确认放凉等空缺时长，勾选完成项后重排。
 - **记录 → 微调本 → 复刻这一炉** 可从保存了用量的成功记录恢复当时的模具、用量和计时。旧记录缺少的实测数据不会自动补造。
-- **计时与数据** 保存截止时间、挂起步骤、库存、计划和配方快照。Android 进程被回收后，再打开会重新计算并补报过期计时。进程关闭期间没有原生定时唤醒保证。
+- **制作与配料** 跨步使用的同一份食材标为「总量」，勾选表示备齐。换模后遇到原文中的固定用量，按本次总表核对。遇到「仅供核对」请先确认完整做法。扩展库还剩 41 款、56 条用料缺少明确的使用步骤，详见[逐条核对清单](./docs/DATA_REVIEW.md)。
+- **安卓后台计时** 在「烤箱 → 后台计时提醒」或计时调节页主动开启，按系统提示授权。拒绝后仍可前台计时。系统可能延迟通知，强制停止、重启设备或厂商省电可能让提醒失效。回到应用后会按截止时间重算，已由系统通知的计时不重复响铃。
+- **旧版数据** 保存挂起步骤、库存、计划、计时和配方快照。续做保留已保存的秒数和用量，补充新版增加的计时按钮。原记录与已开计时不跟随建议变动。
 
 ## 这是什么？
 
@@ -35,7 +37,7 @@
 ## 五大核心功能
 
 ### 1. 配方（首页）
-- 内置 **530 款离线甜品与烘焙配方**（原 30 款精选 + 新增 500 款常见中西日式甜品大全集，均配统一暖奶油日系自然光真实成品实拍图）及 **「家常料理」** 分类，断网秒开零白图。
+- 内置 **530 款离线甜品与烘焙配方**（30 款精选和 500 款扩展配方）及 **「家常料理」** 分类。扩展库仍在核对配料及做法，尚未逐方试做。
 - 分类扩充至 **10 大甜品烘焙分类**（含新增 **中式糕点 / 中式糖水 / 糖果小吃**）与渐进分页懒加载（每次追加 36 款，大库滑动丝滑不卡顿）；同时移除卡片右上角 `AI` 提示角标，画册更清爽。
 - 跨全分类精准搜索（完整兼容安卓中文输入法），搜「焦糖」只出焦糖相关配方，不再混淆。
 - 支持 **适用范围内的模具自动换算**（圆模/方模/吐司模及自主添加常备模具），家常料理自动切换为 **`1人食 / 2人份 / 4人份`**。
@@ -77,7 +79,7 @@
 
 ## 下载与安装（重要：升级必读）
 
-前往 [GitHub Releases](https://github.com/phhde2006/bake-lite/releases) 下载最新正式版安装包（当前为 **`TianBangBang-v1.8.1-universal-release.apk`**，约 `30.46 MB`，含 530 款全离线高清实拍成品图与全量计量审计过的完整教程），在安卓手机上直接点击安装即可（兼容一加 ColorOS、iQOO OriginOS 及 Android 7.0–15 常见机型）。
+前往 [GitHub Releases](https://github.com/phhde2006/bake-lite/releases) 下载已发布的正式版安装包 **`TianBangBang-v1.8.1-universal-release.apk`**。本轮配方修订、原生后台提醒和备份校验属于开发预览，正式版尚未包含。
 
 > **安装和数据说明**
 > 1. 预览包名为 `com.bakelite.kitchen.preview`，显示为「甜帮帮·预览」。可与正式版 `com.bakelite.kitchen` 并存，两者数据隔离。预览包用本机调试签名，不同电脑构建的预览包可能无法互相覆盖。
@@ -91,7 +93,7 @@
 - **前端**：React 19 · TypeScript 5.8 · Vite 6 · Tailwind CSS v4 · Lucide Icons
 - **数据与持久化**：IndexedDB（`kv` + `media` 分离存储，兼容降级 `localStorage`）· 本地离线 RAG · JSON 脱敏备份
 - **安卓原生**：Capacitor 6（`CapacitorHttp` 原生通道绕过 WebView CORS）· 自定义 `MainActivity.java`（WindowInsets / IME 避让、双色系统栏、音量键翻页、闹钟响铃震动、256 KB 分块流式备份导出与 `FileProvider` 系统分享）
-- **测试**：Vitest（**11 个测试文件，105 项单元测试**，含全量 530 款配方计量合理性防线）
+- **测试** 使用 Vitest、Playwright 和独立 Android 预览包，实测范围与限制见[交接验证记录](./docs/HANDOFF_QA.md)。
 
 ---
 
@@ -126,7 +128,12 @@ cd android
 python -m pip install playwright
 python -m playwright install chromium
 python scripts/preview_smoke.py --timers
+python scripts/handoff_smoke.py
+python scripts/recipe_review_smoke.py --all --jobs 3
+node scripts/audit_recipe_steps.mjs --json
 ```
+
+已有 Microsoft Edge Beta 时，三个浏览器脚本均可加 `--channel msedge-beta`，无需另装 Chromium。全库脚本逐步点击「下一步」并核对操作卡。`preview_smoke.py --timers` 实际启动 36 处代表性计时并读取 IndexedDB。`handoff_smoke.py` 还会关停独立测试站点，断网刷新并检查离线续做。
 
 ### 构建签名版 Android Release APK
 
@@ -144,6 +151,8 @@ gradle assembleRelease --no-daemon
 ## 相关文档
 
 - [接手提示词](./docs/NEXT_AI.md) — 交给下一位开发者或符合仓库许可的 AI
+- [扩展配方审查](./docs/DATA_REVIEW.md) — 已处理与待核实的食材、操作和计时
+- [复测与设备证据](./docs/HANDOFF_QA.md) — 旧快照、浏览器、模拟器安装与实测边界
 - [扩展库步骤引用检查](./scripts/audit_recipe_steps.mjs) — 运行 `node scripts/audit_recipe_steps.mjs --json` 查看待核对条目
 - [CHANGELOG.md](./CHANGELOG.md) — 版本更新与当前开发进度
 - [PROJECT_REPORT.md](./PROJECT_REPORT.md) — 历史项目汇报，当前进度以 HANDOFF.md 为准

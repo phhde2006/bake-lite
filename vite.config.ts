@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { readFile, writeFile } from 'node:fs/promises';
+import { copyFile, readFile, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
@@ -16,6 +16,8 @@ export default defineConfig(({ mode }) => ({
     apply: 'build',
     async writeBundle(options, bundle) {
       const dir = resolve(options.dir ?? 'dist');
+      // Web 构建和 Capacitor 包均附上与仓库一致的完整许可。
+      await copyFile('LICENSE', resolve(dir, 'LICENSE.txt'));
       const paths = Object.keys(bundle).filter(f => /\.(js|css|woff2?)$/.test(f)).sort().map(f => '/' + f);
       const html = await readFile(resolve(dir, 'index.html'));
       const sw = await readFile('public/sw.js', 'utf8');

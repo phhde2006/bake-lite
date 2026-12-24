@@ -200,8 +200,24 @@ export function rehydrateStateFromIdb(
   rawMeta: unknown,
   mediaMap: Map<string, string>
 ): AppPersistedState | null {
-  if (!rawMeta || typeof rawMeta !== 'object' || Array.isArray(rawMeta)) return null;
+  return inspectIdbState(rawMeta, mediaMap).state;
+}
+
+// 只接受本条记录自己的图片。先补齐媒体再比对，防止无效封面在规范化后被静默丢弃。
+function inspectIdbState(rawMeta: unknown, mediaMap: Map<string, string>) {
+  if (!rawMeta || typeof rawMeta !== 'object' || Array.isArray(rawMeta)) return {state:null, incomplete:true};
   const meta = rawMeta as Record<string, unknown>;
+  const referenced = new Set<string>();
+  let broken = false;
+  const image = (key: string, expected: string) => {
+    const data = mediaMap.get(key);
+    if (key !== expected || !isDataImageUrl(data)) {
+      broken = true;
+      return;
+    }
+    referenced.add(key);
+    return data;
+  };
 
   const rawWorks = Array.isArray(meta.works) ? meta.works : [];
   const works = rawWorks.map((item) => {
@@ -210,7 +226,7 @@ export function rehydrateStateFromIdb(
     const photo = typeof row.photoDataUrl === 'string' ? row.photoDataUrl : '';
     if (photo.startsWith(IDB_MEDIA_REF_PREFIX)) {
       const key = photo.slice(IDB_MEDIA_REF_PREFIX.length);
-      return { ...row, photoDataUrl: mediaMap.get(key) ?? '' };
+      return { ...row, photoDataUrl: image(key, 'work:' + row.id) ?? '' };
     }
     return row;
   });
@@ -222,16 +238,16 @@ export function rehydrateStateFromIdb(
     const cover = typeof row.coverImage === 'string' ? row.coverImage : '';
     if (cover.startsWith(IDB_MEDIA_REF_PREFIX)) {
       const key = cover.slice(IDB_MEDIA_REF_PREFIX.length);
-      return { ...row, coverImage: mediaMap.get(key) };
+      return { ...row, coverImage: image(key, 'cover:' + row.id) };
     }
     return row;
   });
 
-  return normalizePersistedRecord({
-    ...meta,
-    works,
-    customRecipes
-  });
+  // 不能把损坏的非数组字段替换成空数组后再做完整性检查。
+  const resolved = { ...meta, works: Array.isArray(meta.works) ? works : meta.works,
+    customRecipes: Array.isArray(meta.customRecipes) ? customRecipes : meta.customRecipes };
+  const state = normalizePersistedRecord(resolved);
+  return {state, incomplete: !state || broken || referenced.size !== mediaMap.size || hasIncompleteRecords(resolved,state)};
 }
 
 function readFromIdb(
@@ -259,30 +275,24 @@ function readFromIdb(
 
       tx.oncomplete = () => {
         const mediaMap = new Map<string, string>();
+        let damaged = false;
         for (const row of mediaRows) {
-          if (row && typeof row.id === 'string' && typeof row.dataUrl === 'string') {
-            mediaMap.set(row.id, row.dataUrl);
-          }
+          if (!row || typeof row.id !== 'string') { damaged = true; continue; }
+          const data = typeof row.dataUrl === 'string' ? row.dataUrl : '';
+          if (!data || (row.sizeBytes != null && row.sizeBytes !== data.length)) damaged = true;
+          mediaMap.set(row.id, data);
         }
         if (rawMeta === undefined) {
-          resolve({ found: false, state: null, mediaMap, revision: Number(revReq.result ?? 0), incomplete: mediaMap.size > 0 });
+          resolve({ found: false, state: null, mediaMap, revision: Number(revReq.result ?? 0), incomplete: mediaRows.length > 0 });
           return;
         }
-        const state = rehydrateStateFromIdb(rawMeta, mediaMap);
-        const stored = rawMeta as AppPersistedState | null;
-        const missing = (url?: string) => typeof url === 'string' && url.startsWith(IDB_MEDIA_REF_PREFIX) &&
-          !mediaMap.has(url.slice(IDB_MEDIA_REF_PREFIX.length));
-        const check = state && {
-          ...stored,
-          works: Array.isArray(stored?.works) ? stored.works.map((w) => ({
-            ...w, photoDataUrl: typeof w?.photoDataUrl === 'string' && w.photoDataUrl.startsWith(IDB_MEDIA_REF_PREFIX)
-              ? mediaMap.get(w.photoDataUrl.slice(IDB_MEDIA_REF_PREFIX.length)) : w?.photoDataUrl
-          })) : stored?.works
-        };
-        resolve({ found: true, state, mediaMap, revision: Number(revReq.result ?? 0),
-          incomplete: !state || !stored || stored.version > CURRENT_SCHEMA_VERSION ||
-            hasIncompleteRecords(check, state) ||
-            (Array.isArray(stored.customRecipes) && stored.customRecipes.some(r => missing(r?.coverImage))) });
+        try {
+          const checked = inspectIdbState(rawMeta, mediaMap);
+          resolve({found:true, state:checked.state, mediaMap, revision:Number(revReq.result ?? 0),
+            incomplete:damaged || checked.incomplete});
+        } catch (err) {
+          reject(err);
+        }
       };
 
       tx.onerror = () => reject(tx.error ?? new Error('IndexedDB 读取失败'));
@@ -435,7 +445,9 @@ async function readInitialState(): Promise<HydrateAppStateResult> {
   try {
     const existing = await readFromIdb(db);
     revision = existing.revision;
-    committedMediaFingerprints = new Map(Array.from(existing.mediaMap, ([id, url]) => [id, computeMediaFingerprint(url)]));
+    // 缺损时保留所有已知键，用户明确恢复完整备份后也会重写长度有误的图片行。
+    committedMediaFingerprints = new Map(Array.from(existing.mediaMap,
+      ([id, url]) => [id, existing.incomplete ? '' : computeMediaFingerprint(url)]));
     if (existing.incomplete) locked = incomplete;
     if (existing.found) return finish(existing.state ?? createInitialState(), 'indexeddb');
 

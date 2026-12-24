@@ -22,12 +22,22 @@ const extraWaits: Record<string, [number, string, number][]> = {
 };
 
 export function hasBakeStages(recipe: Recipe) {
-  return recipe.steps.some(s => s.timerPreset?.role === 'stage');
+  return recipe.steps.some(s => s.timerPreset?.role === 'stage' || s.additionalTimers?.some(t=>t.role==='stage'));
+}
+
+// 只在明确可分别浸泡时允许重叠，不能将同一步的两次冷藏或两段烘烤合并。
+export function parallelSoak(id: string, step: number) {
+  return step === 1 && (id === 'lib_243' || id === 'lib_466');
 }
 
 export function recipeDurationHint(r: Recipe) {
-  const seconds = r.steps.reduce((sum, s) => sum + [s.timerPreset, ...(s.additionalTimers ?? [])]
-    .reduce((total, timer) => total + (timer && timer.role !== 'preheat' && !timer.label.includes('可选') ? timer.seconds : 0), 0), 0);
+  if (r.heatWarning) return '仅供核对';
+  if (r.reviewNote) return '待核对';
+  const seconds = r.steps.reduce((sum, s) => {
+    const durations = [s.timerPreset, ...(s.additionalTimers ?? [])].map(t =>
+      t && t.role !== 'preheat' && !t.label.includes('可选') ? t.seconds : 0);
+    return sum + durations.reduce((a,b)=>parallelSoak(r.id,s.index) ? Math.max(a,b) : a+b,0);
+  },0);
   const minimum = Math.ceil(seconds / 60);
   return minimum > r.totalMinutes ? '至少' + minimum + '分' : '约' + r.totalMinutes + '分';
 }
@@ -51,20 +61,31 @@ export function prepareRecipe(r: Recipe, curated = false): Recipe {
   return { ...r, ingredients, steps };
 }
 
-export function groupIngredients(recipe: Recipe, step: number) {
-  const ids = new Set(recipe.steps.find(s => s.index === step)?.ingredientIds);
-  const firstUse = new Map<string, number>();
-  for (const s of recipe.steps) for (const id of s.ingredientIds) {
-    if (!firstUse.has(id)) firstUse.set(id, s.index);
+// 同名的两份糖可以有不同用途。以配料 ID 为准，保留所有使用环节。
+export function ingredientUseSteps(recipe: Recipe) {
+  const uses = new Map<string,number[]>();
+  for (const s of recipe.steps) for (const id of new Set(s.ingredientIds)) {
+    const indices = uses.get(id);
+    if (indices) indices.push(s.index);
+    else uses.set(id, [s.index]);
   }
+  return uses;
+}
+
+// 正文还可能有每个面团的分量、泡发用水，不能把所有数字都乘模具倍率。
+export function hasWrittenAmount(text: string) {
+  return /(?:\d|半)\s*(?:[毫千公]?克|[毫公]?升|[mk]?g(?![a-z])|m?l(?![a-z])|个(?!\s*(?:小时|钟头))|枚|颗|片|张|根|滴|杯|袋|只|块|[茶汤大小]?[勺匙])/i.test(text);
+}
+
+export function groupIngredients(recipe: Recipe, step: number, uses = ingredientUseSteps(recipe)) {
   const groups = { current: [] as Ingredient[], past: [] as Ingredient[],
     future: [] as Ingredient[], unspecified: [] as Ingredient[] };
   for (const i of recipe.ingredients) {
-    const first = firstUse.get(i.id);
-    if (ids.has(i.id)) groups.current.push(i);
-    else if (first == null) groups.unspecified.push(i);
-    else if (first < step) groups.past.push(i);
-    else groups.future.push(i);
+    const indices = uses.get(i.id);
+    if (!indices) groups.unspecified.push(i);
+    else if (indices.includes(step)) groups.current.push(i);
+    else if (indices.some(n => n > step)) groups.future.push(i);
+    else groups.past.push(i);
   }
   return groups;
 }

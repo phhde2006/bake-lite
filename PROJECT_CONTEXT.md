@@ -1,6 +1,6 @@
 # 甜帮帮项目背景
 
-2026-12-24 20:28 +08:00 · main · 应用代码 `c01bcdfcf6cf` · 交接文档与只读审查脚本随后提交
+2026-12-24 · 本地修订 · 远端接手基线 `ad399601e5ad`
 
 ## 长期目标
 
@@ -9,7 +9,7 @@
 ## 版本与架构
 
 - 已发布基线 v1.8.1，Android 版本码 16。当前源码 v2.0.0-rc.1，版本码 17。本轮没有发布新版或改动正式签名。
-- 前端为 React 19、TypeScript 5.8、Vite 6、Tailwind CSS 4，单元测试为 Vitest 3。使用 npm 锁文件。Android 为 Capacitor 6、JDK 17、Gradle 8.10.2、SDK 35，最低 API 24。
+- 前端为 React 19、TypeScript 5.8、Vite 6、Tailwind CSS 4，单元测试为 Vitest 3。使用 npm 锁文件。Android 为 Capacitor 6、Gradle 8.10.2、SDK 35，最低 API 24。工程 Java 兼容级别 17，本次使用 JDK 21 构建。
 - 主要业务逻辑在本地 TypeScript 与 Android 原生桥中。仓库没有常驻应用服务器。远端 AI 接口由客户端按配置调用，测试使用模拟响应。
 
 ## 目录与职责
@@ -25,9 +25,11 @@ src/
   utils/__tests__/                单元与回归测试
 public/sw.js                      网页离线缓存模板
 vite.config.ts                    构建时写入实际资源路径与缓存版本
-android/app/                      主 Activity、备份桥、预览包标识
-scripts/                          浏览器复测与扩展库引用检查
+android/app/                      主 Activity、备份桥、计时调度与接收器、预览包标识
+scripts/                          扩展库审查、合成备份、跨版快照与浏览器复测
 docs/REGRESSION.md                两轮审查的旧编号、处理方式、验证边界
+docs/DATA_REVIEW.md               扩展配方逐条待核实清单
+docs/HANDOFF_QA.md                本地复现、环境与按证据分层的复测记录
 ```
 
 ## 数据流与关键接口
@@ -39,6 +41,15 @@ docs/REGRESSION.md                两轮审查的旧编号、处理方式、验�
 5. `FinishDetails → applyMeasurements → TweakLog.snapshot → 复刻这一炉` 保留实际参数，用户主动记录的数值优先。旧记录缺少明细，不能推断为真实称量结果。点击历史成功版本不会自动改写默认版本。
 6. `idbStorage.ts` 使用 `bakelite_kitchen_db` 的 `kv` 和 `media`。写入时比较 `revision`，冲突提示重新加载。旧 `localStorage` 键为 `bakelite_app_state_v2`。迁移后回读校验，异常时保留旧来源。备份格式版本 4 与 IndexedDB 数据库版本 1 分开管理。
 7. `storage.ts → nativeBackup.ts → MainActivity.java` 处理导出和恢复。备份移除服务密钥，保留用户照片等个人内容。导入先校验再确认，等待写成功才更新结果。分块时不能拆开 UTF-16 代理对。
+
+## 本轮新增的约束
+
+- `ingredientUseSteps` 按 ID 记录全部使用环节。跨步原料只记一份总量，分组优先顺序是当前、后续、过去。无引用时进入待核对组。旧自建记录缺单位用「单位待核对」。不要对正文中的每份用量、时间和尺寸统一换算。
+- `reviewNote` 解释配方疑点，`heatWarning` 在详情和制作页提示先核实工艺，阻止给出未经核实的整方温度建议。`heatSource: 'airFryer'` 跳过烤箱温差、慢预热和顶管提示。制作页、总表与计时改动要连同倒排、复刻、旧会话一起验证。
+- `formulaForCooking` 以步骤号和预设 ID 对齐当前顺序。已记录秒数优先，新增预设按当前配方补入。只有列入 `retiredTimerIds` 的建议会被移除。不要改动已启动的 `session.timers` 或直接覆盖原始快照。
+- `timerAlarmPayload → kitchenDevice → MainActivity → KitchenReminders` 以会话开工时间、计时 ID、截止时刻标识一次到期。原生端私有偏好仅保存调度所需的键、标签、截止时刻、通知标识和投递状态等，不搬运整份业务记录。只登记最近的闹钟，`KitchenTimerReceiver` 重新核对当下条目。前台与后台共享投递状态。设置入口见 `TimerReminders.tsx`，授权和调度状态不随业务备份迁移。
+- `idbStorage.inspectIdbState` 检查元数据与实际图片行的对应关系。损坏、缺行、孤立行或版本冲突时保护原存储并提示。恢复前 `hasIncompleteRecords` 校验数量、步骤、计时与快照关联。导出剔除服务密钥和带凭据、查询参数或片段的服务地址，恢复保留已配置的本机服务。
+- `generatedIngredients.ts` 是两条 AI 建方路径共用的数值、热源、步骤及配料归属校验。缺失的步骤映射用 0 表示待核对。缺少必要数量或单位时拒绝生成，烤温或烤时不完整时不生成默认烘烤建议。模拟响应通过后仍需独立验证外部服务。
 
 ## 使用边界
 

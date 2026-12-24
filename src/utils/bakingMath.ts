@@ -158,16 +158,19 @@ export function scaleIngredient(
   const product = base * safeFactor;
   const rawScaled = Number.isFinite(product) ? product || (base > 0 && safeFactor > 0 ? Number.MIN_VALUE : 0) : base;
   const roundAmount = (value: number) => Number(value.toFixed(2)) || (value > 0 ? Number(value.toPrecision(2)) : 0);
-  let finalAmount = ing.discrete && rawScaled > 0 ? Math.max(1, Math.round(rawScaled)) : roundAmount(rawScaled);
+  // 明确写了半个、半片的配方本来就允许分取。原倍数不应改变小数精度。
+  const wholeUnits = ing.discrete && Number.isInteger(base);
+  let finalAmount = safeFactor === 1 ? base :
+    wholeUnits && rawScaled > 0 ? Math.max(1, Math.round(rawScaled)) : roundAmount(rawScaled);
   let hint = ing.note ?? '';
   if (safeFactor !== 1 && /[0-9一二两三四五六七八九十半]\s*(?:个|枚|颗|片|条|勺|张|克|g|毫升|ml|只|根)/i.test(hint)) {
     hint = hint.split(/[，,；;。]/).filter(p => !/[0-9一二两三四五六七八九十半]\s*(?:个|枚|颗|片|条|勺|张|克|g|毫升|ml|只|根)/i.test(p)).join('，');
   }
   let tweakDeltaLabel: string | undefined;
 
-  if (ing.discrete && rawScaled > 0 && Math.abs(rawScaled - finalAmount) >= 0.15) {
+  if (wholeUnits && rawScaled > 0 && Math.abs(rawScaled - finalAmount) >= 0.15) {
     const eggWeightHint = /蛋清|蛋白|蛋黄/.test(ing.name) ? '分蛋单独取用，不按全蛋液折重' :
-      /^(鸡蛋|全蛋)$/.test(ing.name) && positive(rawScaled * 50) ? `或称 ${roundAmount(rawScaled * 50)}g 蛋液` : '';
+      /^(鸡蛋|全蛋)$/.test(ing.name) ? '按实际蛋重换算，分蛋做法请分别称取蛋白和蛋黄' : '';
     hint = `原算 ${rawScaled.toFixed(1)} → 取 ${finalAmount}${ing.unit}${eggWeightHint ? `（${eggWeightHint}）` : ''}`;
   }
 
@@ -207,6 +210,10 @@ export interface CalibratedBakeParams {
   explanation: string;
 }
 
+export function hasBakeSettings(r: Recipe) {
+  return !r.noOven && !r.heatWarning && validTemp(r.baseTemp) && (!r.isAiGenerated || positive(r.baseBakeMinutes));
+}
+
 /**
  * 计算实际建议烘烤温度与时长
  * 优先级：个人微调版实测温度 > 我的烤箱全局温差自动校准 > 原方标准温度
@@ -217,13 +224,15 @@ export function calculateRecommendedBakeParams(
   activeTweakLog?: TweakLog | null,
   useMyTweak = true
 ): CalibratedBakeParams | null {
-  if (recipe.noOven || !validTemp(recipe.baseTemp)) return null;
+  if (!hasBakeSettings(recipe) || !validTemp(recipe.baseTemp)) return null;
 
   const baseTemp = recipe.baseTemp;
   const baseMins = positiveOr(recipe.baseBakeMinutes, 30);
 
   if (useMyTweak && validTemp(activeTweakLog?.actualTemp) && activeTweakLog) {
-    const stageSec = activeTweakLog.snapshot?.timers.filter(t => t.role === 'stage').reduce((sum,t) => sum + t.seconds, 0) ?? 0;
+    const stageSec = activeTweakLog.snapshot?.timers
+      .filter(t => t.role === 'stage' && !recipe.retiredTimerIds?.includes(t.id))
+      .reduce((sum,t) => sum + t.seconds, 0) ?? 0;
     const mins = hasBakeStages(recipe) ? (stageSec ? Number((stageSec / 60).toFixed(2)) : baseMins) :
       positiveOr(activeTweakLog.actualMins, baseMins);
     const diff = activeTweakLog.actualTemp - baseTemp;
@@ -238,7 +247,7 @@ export function calculateRecommendedBakeParams(
     };
   }
 
-  if (oven.autoCalibrate && Number.isFinite(oven.offsetC) && oven.offsetC !== 0) {
+  if (recipe.heatSource !== 'airFryer' && oven.autoCalibrate && Number.isFinite(oven.offsetC) && oven.offsetC !== 0) {
     const calibrated = Math.max(80, Math.min(250, baseTemp - oven.offsetC));
     const offsetDesc = oven.offsetC > 0 ? `偏高 ${oven.offsetC}℃ 自动减温` : `偏低 ${Math.abs(oven.offsetC)}℃ 自动升温`;
     return {
@@ -295,7 +304,7 @@ export function computeMeasuredOvenOffset(dialTemp: number, measuredTemp: number
 export function detectOvenDriftSuggestion(
   recipe: Recipe, oven: OvenProfile, activeLog?: TweakLog | null, measuredTemp?: number
 ): number | null {
-  if (recipe.noOven || !validTemp(activeLog?.actualTemp) || !validTemp(measuredTemp)) return null;
+  if (recipe.noOven || recipe.heatSource === 'airFryer' || !validTemp(activeLog?.actualTemp) || !validTemp(measuredTemp)) return null;
   const offset = computeMeasuredOvenOffset(activeLog.actualTemp, measuredTemp);
   return offset === oven.offsetC ? null : offset;
 }

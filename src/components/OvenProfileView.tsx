@@ -1,4 +1,5 @@
 import React, { useMemo, useRef, useState } from 'react';
+import { TimerReminders } from './TimerReminders';
 import {
   Check,
   Download,
@@ -314,6 +315,8 @@ export const OvenProfileView: React.FC<OvenProfileViewProps> = ({
             高级
           </button>
         </section>
+
+        <TimerReminders />
 
         {/* 2. 烤箱温差校准卡 */}
         <section className="p-4 rounded-2xl bg-white border border-[#E8DDD0] space-y-3">

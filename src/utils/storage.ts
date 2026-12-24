@@ -1,6 +1,7 @@
 import { readPlans } from './mealPlan';
 import { readPantry } from './pantry';
-import type { FormulaSnapshot, TimerPreset } from '../types/baking';
+import type { FormulaSnapshot, Recipe, TimerPreset } from '../types/baking';
+import { matchesRecipe } from './formula';
 import { prepareRecipe } from './recipeModel';
 import type { AiServiceConfig, AppPersistedState, OvenProfile, RecipeTweakRecord } from '../types/baking';
 import { readTimers } from './timers';
@@ -112,31 +113,33 @@ const isTag = (value: unknown): value is typeof tags[number] => tags.some(tag =>
 
 function readPreset(raw: unknown, index: number, phase: string): TimerPreset | undefined {
   const t = record(raw);
-  if (!t || !pos(t.seconds)) return undefined;
+  if (!t || !pos(t.seconds) || !Number.isSafeInteger(t.seconds)) return undefined;
   return {
-    id: str(t.id) || String(index + 1), label: str(t.label) || phase, seconds: Math.max(1, Math.round(num(t.seconds, 0))),
+    id: str(t.id) || String(index + 1), label: str(t.label) || phase, seconds: num(t.seconds, 0),
     theme: t.theme === 'oven' ? 'oven' : 'rest',
     role: t.role === 'preheat' || t.role === 'main' || t.role === 'stage' ? t.role : 'step'
   };
 }
 
-function readSnapshot(value: unknown): FormulaSnapshot | undefined {
+function readSnapshot(value: unknown, recipe: Recipe | undefined): FormulaSnapshot | undefined {
   const s = record(value);
-  if (!s || !pos(s.scale) || !str(s.moldName) || !Array.isArray(s.quantities) || !Array.isArray(s.timers)) return;
+  if (!recipe || !s || !pos(s.scale) || !str(s.moldName) || !Array.isArray(s.quantities) || !Array.isArray(s.timers)) return;
   const quantities = rows(s.quantities).flatMap(i => {
     if (!str(i.id) || !str(i.name) || !str(i.unit) || num(i.amount, -1) < 0) return [];
     return [{ id: str(i.id), name: str(i.name), unit: str(i.unit), amount: num(i.amount, 0) }];
   });
   const timers = rows(s.timers).flatMap((t, index) => {
+    if (!Number.isSafeInteger(t.seconds)) return [];
     const preset = readPreset(t, index, '');
     return preset && pos(t.step) && Number.isInteger(t.step) && str(t.id) ? [{ ...preset, step: num(t.step, 1) }] : [];
   });
   if (!quantities.length || quantities.length !== s.quantities.length || timers.length !== s.timers.length ||
     new Set(quantities.map(i => i.id)).size !== quantities.length || new Set(timers.map(t => t.id)).size !== timers.length) return;
-  return { scale: num(s.scale, 1), moldName: str(s.moldName), quantities, timers,
+  const snapshot = { scale: num(s.scale, 1), moldName: str(s.moldName), quantities, timers,
     temperature: pos(s.temperature) ? num(s.temperature, 0) : undefined,
     minutes: pos(s.minutes) ? num(s.minutes, 0) : undefined,
     sugarDelta: num(s.sugarDelta, 0), workId: str(s.workId) || undefined };
+  return matchesRecipe(snapshot,recipe) ? snapshot : undefined;
 }
 
 function isImageDataUrl(value: string): boolean {
@@ -183,6 +186,7 @@ function normalizeState(data: Record<string, unknown>, oven: Record<string, unkn
   for (const r of rows(data.customRecipes)) {
     const id = str(r.id);
     const ingredientIds = new Set<string>();
+    const missingUnits: string[] = [];
     const ingredients = rows(r.ingredients).flatMap(i => {
       const ingredientId = str(i.id);
       if (!ingredientId.trim() || !str(i.name).trim() || !pos(i.amount)) return [];
@@ -190,13 +194,16 @@ function normalizeState(data: Record<string, unknown>, oven: Record<string, unkn
       let suffix = 2;
       while (ingredientIds.has(uniqueId)) uniqueId = ingredientId + '_' + suffix++;
       ingredientIds.add(uniqueId);
-      return [{ ...i, id: uniqueId, name: str(i.name), unit: str(i.unit, 'g'), amount: num(i.amount, 0) }];
+      const unit = str(i.unit);
+      if (!unit.trim()) missingUnits.push(str(i.name));
+      return [{ ...i, id: uniqueId, name: str(i.name), unit: unit.trim() ? unit : '单位待核对', amount: num(i.amount, 0) }];
     });
     const steps = rows(r.steps).filter(step => str(step.instruction).trim()).map((step, index) => {
       const visual = record(step.visual);
       const timer = record(step.timerPreset);
       const phase = str(step.phase) || String(index + 1);
       return { ...step, index: index + 1, phase, warn: str(step.warn) || undefined,
+        ovenTempBase: pos(step.ovenTempBase) ? num(step.ovenTempBase,0) : undefined,
         ingredientIds: strings(step.ingredientIds).filter(key => ingredientIds.has(key)),
         timerPreset: readPreset(timer, index, phase),
         additionalTimers: rows(step.additionalTimers).flatMap((t, n) => readPreset(t, n, phase) ?? []),
@@ -215,6 +222,12 @@ function normalizeState(data: Record<string, unknown>, oven: Record<string, unkn
     const defaultBaseMold = recipeKind === 'culinary' ? 'serving_2' : 'round_6';
     const baseMoldId = recipeMoldIds.has(str(r.baseMoldId)) ? str(r.baseMoldId) : defaultBaseMold;
     const recipe = { ...r, id, name: str(r.name), subtitle: str(r.subtitle), sourceNote: str(r.sourceNote) || undefined,
+      reviewNote: [str(r.reviewNote), missingUnits.length ? missingUnits.join('、') + '缺少单位，请先核对原方。' : '']
+        .filter(Boolean).join(' ') || undefined, heatWarning: str(r.heatWarning) || undefined,
+      baseTemp: pos(r.baseTemp) ? num(r.baseTemp,0) : undefined,
+      baseBakeMinutes: pos(r.baseBakeMinutes) ? num(r.baseBakeMinutes,0) : undefined,
+      retiredTimerIds: Array.isArray(r.retiredTimerIds) ? strings(r.retiredTimerIds) : undefined,
+      heatSource: r.heatSource === 'airFryer' ? 'airFryer' : undefined,
       category,
       ...(recipeKind ? { recipeKind } : {}),
       difficulty: r.difficulty === 2 || r.difficulty === 3 ? r.difficulty : 1, totalMinutes: pos(r.totalMinutes) ? r.totalMinutes : 45,
@@ -225,7 +238,7 @@ function normalizeState(data: Record<string, unknown>, oven: Record<string, unkn
       tools: strings(r.tools), baseMoldId, supportedMoldIds: [...new Set([baseMoldId, ...strings(r.supportedMoldIds).filter(key => recipeMoldIds.has(key))])],
       ingredients: ingredients.map(i => { const fields = i as Record<string, unknown>; return { ...i,
         note: str(fields.note) || undefined, discrete: bool(fields.discrete), isSugar: bool(fields.isSugar),
-        stepIndex: Math.min(steps.length, Math.max(1, Math.trunc(num(fields.stepIndex, 1)))) }; }), steps
+        stepIndex: fields.stepIndex === 0 ? 0 : Math.min(steps.length, Math.max(1, Math.trunc(num(fields.stepIndex, 1)))) }; }), steps
     } as AppPersistedState['customRecipes'][number];
     const prepared = prepareRecipe(recipe);
     recipes.set(id, prepared);
@@ -240,7 +253,7 @@ function normalizeState(data: Record<string, unknown>, oven: Record<string, unkn
       const logId = str(log.id);
       if (!logId.trim() || logIds.has(logId) || !isTag(log.statusTag)) return [];
       logIds.add(logId);
-      const snapshot = readSnapshot(log.snapshot);
+      const snapshot = readSnapshot(log.snapshot, recipes.get(id));
       return [{ id: logId, date: str(log.date), runNo: Math.max(1, Math.trunc(num(log.runNo, 1))),
         statusTag: log.statusTag, isPerfect: bool(log.isPerfect), moldId: (snapshot && str(log.moldId)) || recipeMoldIds.has(str(log.moldId)) ? str(log.moldId) : 'round_6',
         snapshot, sugarId: str(log.sugarId) || undefined, sugarScale: pos(log.sugarScale) ? num(log.sugarScale, 1) : undefined,
@@ -265,12 +278,12 @@ function normalizeState(data: Record<string, unknown>, oven: Record<string, unkn
   const savedSession = record(data.session);
   const recipe = recipes.get(str(savedSession?.recipeId));
   const stepIdx = num(savedSession?.stepIdx, -1);
-  const snapshot = readSnapshot(savedSession?.snapshot);
+  const snapshot = readSnapshot(savedSession?.snapshot, recipe);
   const session = recipe && savedSession && (recipeMoldIds.has(str(savedSession.moldId)) || (snapshot && str(savedSession.moldId))) &&
     Number.isInteger(stepIdx) && stepIdx >= 0 && stepIdx < recipe.steps.length ? {
       recipeId: recipe.id, moldId: str(savedSession.moldId), stepIdx, useMyTweak: bool(savedSession.useMyTweak),
       suspended: bool(savedSession.suspended), startedAt: str(savedSession.startedAt),
-    snapshot, sourceLogId: str(savedSession.sourceLogId) || undefined, replay: bool(savedSession.replay),
+      snapshot, sourceLogId: str(savedSession.sourceLogId) || undefined, replay: bool(savedSession.replay) && !!snapshot,
       timers: readTimers(savedSession.timers),
       checkedIngredientIds: strings(savedSession.checkedIngredientIds).filter(id => recipe.ingredients.some(i => i.id === id))
     } : null;
@@ -323,7 +336,8 @@ export function saveAppState(state: AppPersistedState): SaveAppStateResult {
 /** 如果规范化会跳过记录，禁止自动迁移覆盖原始数据。 */
 export function hasIncompleteRecords(raw: unknown, state: AppPersistedState): boolean {
   const data = record(raw);
-  if (!data || !record(data.oven)) return true;
+  if (!data || !record(data.oven) || (data.version != null &&
+      (!Number.isInteger(data.version) || num(data.version,0) < 1 || num(data.version,0) > CURRENT_SCHEMA_VERSION))) return true;
   const mismatch = (a: unknown, n: number) =>
     a != null && (!Array.isArray(a) || a.length !== n);
   const recipes = rows(data.customRecipes);
@@ -342,6 +356,7 @@ export function hasIncompleteRecords(raw: unknown, state: AppPersistedState): bo
         Object.keys(record(plan.minutes) ?? {}).length !== Object.keys(parsed.minutes).length;
     }))) return true;
   if (session && (mismatch(session.timers, state.session?.timers?.length ?? 0) ||
+    mismatch(session.checkedIngredientIds, state.session?.checkedIngredientIds.length ?? 0) ||
     (session.snapshot != null && !state.session?.snapshot))) return true;
   return mismatch(data.works, state.works.length) ||
     mismatch(data.customRecipes, state.customRecipes.length) ||
@@ -357,8 +372,21 @@ export function hasIncompleteRecords(raw: unknown, state: AppPersistedState): bo
     recipes.some((r, i) => {
       const target = state.customRecipes[i];
       return !target || mismatch(r.ingredients, target.ingredients.length) ||
+        (r.baseTemp != null && r.baseTemp !== target.baseTemp) ||
+        (r.baseBakeMinutes != null && r.baseBakeMinutes !== target.baseBakeMinutes) ||
+        rows(r.ingredients).some((item,n) => item.id !== target.ingredients[n]?.id ||
+          (data.version === CURRENT_SCHEMA_VERSION && !str(item.unit).trim())) ||
         mismatch(r.steps, target.steps.length) ||
-        (str(r.coverImage).startsWith('data:') && target.coverImage !== r.coverImage);
+        rows(r.steps).some((source,n) => {
+          const step = target.steps[n];
+          if (!step || mismatch(source.ingredientIds,step.ingredientIds.length) ||
+              (source.ovenTempBase != null && source.ovenTempBase !== step.ovenTempBase) ||
+              (source.timerPreset != null && !step.timerPreset) ||
+              mismatch(source.additionalTimers,step.additionalTimers?.length ?? 0)) return true;
+          const ids = [step.timerPreset, ...(step.additionalTimers ?? [])].flatMap(t => t ? [t.id] : []);
+          return ids.length !== new Set(ids).size;
+        }) ||
+        (/^(data:|idb-media:\/\/)/i.test(str(r.coverImage)) && target.coverImage !== r.coverImage);
     });
 }
 
@@ -369,10 +397,22 @@ export function restoreLocalServices(incoming: AppPersistedState, current: AiSer
   const imageBaseUrl = current.imageApiKey ? current.imageBaseUrl : saved.imageBaseUrl;
   return { ...incoming, aiConfig: mergeAiConfigWithDefaults({
     ...saved, baseUrl, imageBaseUrl,
+    enableWebSearch: current.apiKey ? current.enableWebSearch : saved.enableWebSearch,
     model: current.apiKey ? current.model : saved.model,
     imageModel: current.imageApiKey ? current.imageModel : saved.imageModel,
     apiKey: current.apiKey, imageApiKey: current.imageApiKey
   }) };
+}
+
+// 服务地址可能包含登录信息、临时签名或令牌。可疑地址整体省略，避免截断后指向另一接口。
+function backupEndpoint(raw: unknown): string {
+  const value = str(raw).trim();
+  if (!value) return '';
+  try {
+    const url = new URL(value);
+    if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password || url.search || url.hash) return '';
+    return value;
+  } catch { return ''; }
 }
 
 export function exportBackupJson(state: AppPersistedState): string {
@@ -380,7 +420,9 @@ export function exportBackupJson(state: AppPersistedState): string {
   const sanitized: AppPersistedState = {
     ...state,
     aiConfig: {
-      ...state.aiConfig,
+      baseUrl: backupEndpoint(state.aiConfig.baseUrl), model: state.aiConfig.model,
+      imageBaseUrl: backupEndpoint(state.aiConfig.imageBaseUrl), imageModel: state.aiConfig.imageModel,
+      enableWebSearch: state.aiConfig.enableWebSearch,
       apiKey: '',
       imageApiKey: ''
     }
@@ -418,7 +460,9 @@ export function parseBackupJson(
     }
     const oven = record(data?.oven);
     if (!data || !oven) return { ok: false, error: '备份文件格式不正确，缺少有效的烤箱档案字段' };
-    const state = normalizeState({ ...data, aiConfig: { ...record(data.aiConfig), apiKey: '', imageApiKey: '' }, onboardingDone: true }, oven);
+    const config = record(data.aiConfig);
+    const state = normalizeState({ ...data, aiConfig: { ...config, apiKey: '', imageApiKey: '',
+      baseUrl: backupEndpoint(config?.baseUrl), imageBaseUrl: backupEndpoint(config?.imageBaseUrl) }, onboardingDone: true }, oven);
     return { ok: true, state, incomplete: hasIncompleteRecords(data, state) };
   } catch {
     return { ok: false, error: 'JSON 解析失败，请确认选择的是甜帮帮导出的备份文件' };

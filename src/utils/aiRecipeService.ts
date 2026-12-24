@@ -1,4 +1,5 @@
 import { prepareRecipe } from './recipeModel';
+import { aiNumber as finiteNumber, alignGeneratedSteps, generatedHeat, generatedSteps, ingredientReferences, stepHint } from './generatedIngredients';
 import { Capacitor, CapacitorHttp } from '@capacitor/core';
 import type {
   AiServiceConfig,
@@ -143,19 +144,15 @@ export function normalizeAndAuditAiRecipe(
   userPrompt: string
 ): { recipe: Recipe; auditNotes: string[]; coverPromptEn: string } {
   const auditNotes: string[] = [];
-  const finiteNumber = (value: unknown, fallback: number) => {
-    const n = typeof value === 'number' || (typeof value === 'string' && value.trim()) ? Number(value) : NaN;
-    return Number.isFinite(n) ? n : fallback;
-  };
   const text = (value: unknown, fallback = '') => typeof value === 'string' ? value.trim() : fallback;
   const ids = new Set<string>();
   const aliases = new Map<string, string[]>();
   const name = text(rawObj.name, userPrompt).slice(0, 24) || 'AI 定制甜品';
-  const subtitle = text(rawObj.subtitle, 'AI 联网检索生成 · 已通过本地体检').slice(0, 32);
+  const subtitle = text(rawObj.subtitle, 'AI 生成 · 制作前请核对').slice(0, 32);
 
   const rawCat = text(rawObj.category) as RecipeCategory;
   const category: RecipeCategory = VALID_CATEGORIES.includes(rawCat) ? rawCat : '蛋糕';
-  const noOven = rawObj.noOven === true || category === '免烤箱';
+  const skipOven = rawObj.noOven === true || category === '免烤箱';
 
   const rawMold = text(rawObj.baseMoldId) as MoldId;
   const baseMoldId: MoldId = VALID_MOLDS.includes(rawMold) ? rawMold : 'round_6';
@@ -165,18 +162,9 @@ export function normalizeAndAuditAiRecipe(
 
   const totalMinutes = Math.max(10, Math.min(300, Math.round(finiteNumber(rawObj.totalMinutes, 45))));
 
-  let baseTemp = noOven ? undefined : Math.round(finiteNumber(rawObj.baseTemp, 170));
-  if (baseTemp !== undefined && (baseTemp < 90 || baseTemp > 240)) {
-    auditNotes.push(`烘烤温度 ${baseTemp}℃ 越界，已自动校准至 170℃`);
-    baseTemp = 170;
-  }
-
-  const baseBakeMinutes = noOven
-    ? undefined
-    : Math.max(5, Math.min(120, Math.round(finiteNumber(rawObj.baseBakeMinutes, 25))));
-
   const rawTools = Array.isArray(rawObj.tools) ? rawObj.tools.map((x) => text(x).slice(0, 40)).filter(Boolean) : [];
-  const tools = rawTools.length > 0 ? rawTools.slice(0, 4) : noOven ? ['免烤箱', '厨房秤'] : ['烤箱', '厨房秤'];
+  const tools = rawTools.length > 0 ? rawTools.slice(0, 4) : skipOven ? ['免烤箱', '厨房秤'] : ['烤箱', '厨房秤'];
+  const { noOven, heatSource, canUseHeat, baseTemp, baseBakeMinutes, heatNote } = generatedHeat(rawObj, rawTools, skipOven);
 
   const rawIngs = Array.isArray(rawObj.ingredients) ? rawObj.ingredients : [];
   const ingredients: Ingredient[] = rawIngs.slice(0, 100)
@@ -186,7 +174,8 @@ export function normalizeAndAuditAiRecipe(
       const ingName = text(o.name).slice(0, 80);
       const amount = finiteNumber(o.amount, 0);
       if (!ingName || !Number.isFinite(amount) || amount <= 0 || amount > 100000) return null;
-      const unit = text(o.unit, 'g').slice(0, 12) || 'g';
+      const unit = text(o.unit);
+      if (!unit || unit.length > 12) return null;
       const isSugar = o.isSugar === true || /糖/.test(ingName);
       const discrete = o.discrete === true || unit === '个' || unit === '根' || unit === '颗';
       const originalId = text(o.id);
@@ -203,39 +192,29 @@ export function normalizeAndAuditAiRecipe(
         discrete,
         isSugar,
         note: text(o.note).slice(0, 18) || undefined,
-        stepIndex: Math.max(1, Math.round(finiteNumber(o.stepIndex, 1)))
+        stepIndex: stepHint(o.stepIndex)
       };
     })
     .filter((x): x is Ingredient => Boolean(x));
 
-  if (ingredients.length < 2) {
-    throw new Error('生成的配方缺少有效配料克重，请再补充一下具体想做的甜品');
+  if (ingredients.length < 2 || ingredients.length !== rawIngs.length) {
+    throw new Error('生成的配方缺少有效配料、用量或单位，请核对后重新生成');
   }
 
-  const rawSteps = Array.isArray(rawObj.steps) ? rawObj.steps : [];
-  const steps: RecipeStep[] = rawSteps.slice(0, 100)
+  const steps: RecipeStep[] = generatedSteps(rawObj.steps)
     .map((item, idx): RecipeStep | null => {
       if (!item || typeof item !== 'object') return null;
       const o = item as Record<string, unknown>;
-      const instruction = text(o.instruction).slice(0, 3000);
+      const instruction = text(o.instruction);
       if (!instruction) return null;
       const phase = text(o.phase).slice(0, 14) || `第 ${idx + 1} 步`;
       const rawTerm = text(o.termKey) as TermKey;
       const termKey = VALID_TERMS.includes(rawTerm) ? rawTerm : undefined;
       const timerMins = finiteNumber(o.timerMinutes, 0);
       const temp = finiteNumber(o.ovenTempBase, 0);
-      const ovenTempStep = !noOven && temp >= 90 && temp <= 240 ? Math.round(temp) : undefined;
+      const ovenTempStep = canUseHeat && temp >= 90 && temp <= 240 ? Math.round(temp) : undefined;
 
-      const stepIngIds = Array.isArray(o.ingredientIds)
-        ? [...new Set(o.ingredientIds.slice(0, 100).flatMap((id) => (() => {
-            const key = text(id);
-            const matches = aliases.get(key);
-            if (matches && matches.length > 1) {
-              return matches.filter(match => ingredients.some(ing => ing.id === match && ing.stepIndex === idx + 1));
-            }
-            return matches ?? (ids.has(key) ? [key] : []);
-          })()))]
-        : [];
+      const stepIngIds = ingredientReferences(o.ingredientIds, idx + 1, aliases, ingredients);
 
       const illusMap: Record<string, string> = {
         dry_peak: 'peak_dry',
@@ -275,33 +254,26 @@ export function normalizeAndAuditAiRecipe(
     throw new Error('生成的步骤过少，未能组成完整教程');
   }
 
-  const oldStepIndices = steps.map((step) => step.index);
-  steps.forEach((step, index) => { step.index = index + 1; });
-  for (const ing of ingredients) {
-    const explicit = steps.findIndex((step) => step.ingredientIds.includes(ing.id));
-    const nearest = oldStepIndices.findIndex((index) => index >= ing.stepIndex);
-    const index = explicit >= 0 ? explicit : nearest >= 0 ? nearest : steps.length - 1;
-    ing.stepIndex = index + 1;
-    if (explicit < 0) steps[index].ingredientIds.push(ing.id);
-  }
+  const reviewNote = [alignGeneratedSteps(ingredients, steps),heatNote].filter(Boolean).join(' ') || undefined;
+  if (reviewNote) auditNotes.push(reviewNote);
 
   // 本地专业烘焙规则兜底体检
   const fullText = `${name} ${steps.map((s) => s.instruction).join(' ')}`;
   if (name.includes('戚风') && !fullText.includes('倒扣')) {
     steps[steps.length - 1].warn =
       (steps[steps.length - 1].warn ? `${steps[steps.length - 1].warn} ` : '') +
-      '【本地科学校验补充】戚风出炉 10 秒内务必倒扣晾凉防塌腰，且模具严禁刷油。';
+      '【制作提醒】请核对所用模具是否适合倒扣，常规戚风出炉后应及时倒扣晾凉。';
     auditNotes.push('检测到戚风配方缺少倒扣提醒，已自动补全防塌腰警告');
   }
   if ((fullText.includes('菠萝') || fullText.includes('猕猴桃')) && fullText.includes('吉利丁')) {
     steps[0].warn =
       (steps[0].warn ? `${steps[0].warn} ` : '') +
-      '【本地科学校验补充】鲜菠萝/猕猴桃含蛋白酶，务必先煮沸 1 分钟灭活再加吉利丁防不凝固。';
+      '【制作提醒】鲜菠萝、猕猴桃中的蛋白酶可能影响吉利丁凝固，加入前请核对原方的水果热处理要求。';
     auditNotes.push('检测到鲜果与吉利丁组合，已补充蛋白酶灭活提醒');
   }
 
   if (auditNotes.length === 0) {
-    auditNotes.push('配料克重、温控范围与步骤结构已通过本地烘焙科学校验');
+    auditNotes.push('已检查配料格式和步骤结构。实际配比、火候与熟度仍需核对。');
   }
 
   const fallback = pickFallbackCover(category, name);
@@ -320,6 +292,7 @@ export function normalizeAndAuditAiRecipe(
     difficulty,
     totalMinutes,
     noOven,
+    heatSource,
     tools,
     baseMoldId,
     supportedMoldIds,
@@ -328,7 +301,8 @@ export function normalizeAndAuditAiRecipe(
     coverImage: fallback.coverImage,
     coverKey: fallback.coverKey,
     isAiGenerated: true,
-    sourceNote: 'AI 主厨结合本地智库生成 · 已通过甜帮帮校验',
+    sourceNote: 'AI 生成 · 配比和火候未实测',
+    reviewNote,
     ingredients,
     steps
   };
@@ -1244,11 +1218,13 @@ export async function diagnoseBakingWithDeepSeek(
 
   // 自动将本地智库作为 DeepSeek 的 RAG 检索库
   const ragCtx = buildRagContextForDeepSeek(cleanQ, 3);
-  const validRecipeIds = new Set(availableRecipes.map((r) => r.id));
+  // 目录输入和返回的可点击链接使用同一个范围，避免模型重新推荐熟制步骤存疑的教程。
+  const recommendable = availableRecipes.filter(r => !r.heatWarning);
+  const validRecipeIds = new Set(recommendable.map((r) => r.id));
 
   const systemPrompt = buildRagExpertSystemPrompt({
     ragContextText: ragCtx.contextText,
-    recipeCatalogText: buildBuiltinRecipeCatalogSummary(availableRecipes, cleanQ)
+    recipeCatalogText: buildBuiltinRecipeCatalogSummary(recommendable, cleanQ)
   });
 
   logger.info(

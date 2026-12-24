@@ -63,7 +63,7 @@ describe('aiRecipeService 结构化规范与烘焙科学体检', () => {
     expect(auditNotes.some((n) => n.includes('倒扣'))).toBe(true);
   });
 
-  it('检测到鲜菠萝与吉利丁组合时自动补充蛋白酶灭活提醒，并对越界温度进行安全校准', () => {
+  it('检测到鲜菠萝与吉利丁时提醒处理水果，越界温度不可改写成未经验证的建议', () => {
     const { recipe, auditNotes } = normalizeAndAuditAiRecipe(
       {
         name: '菠萝酸奶慕斯',
@@ -83,7 +83,9 @@ describe('aiRecipeService 结构化规范与烘焙科学体检', () => {
       '菠萝慕斯'
     );
 
-    expect(recipe.baseTemp).toBe(170);
+    expect(recipe.baseTemp).toBeUndefined();
+    expect(recipe.baseBakeMinutes).toBe(20);
+    expect(recipe.reviewNote).toContain('温度缺失或越界');
     expect(recipe.steps[0].warn).toContain('蛋白酶');
     expect(auditNotes.some((n) => n.includes('越界'))).toBe(true);
   });
@@ -186,6 +188,18 @@ describe('AI 响应与图片边界', () => {
     imageModel: ''
   };
   const chat = (content: string) => Response.json({ choices: [{ message: { content } }] });
+
+  it('熟制步骤存疑的配方既不放进推荐目录，也不接受模型强行返回的链接', async () => {
+    const request = vi.fn().mockResolvedValue(chat(JSON.stringify({
+      summary: '检查原配方', recommendedRecipeIds: ['lib_488', 'basque']
+    })));
+    vi.stubGlobal('fetch', request);
+    const result = await diagnoseBakingWithDeepSeek('能推荐抹茶白巧松露球吗？', config);
+    const prompt = JSON.parse(request.mock.calls[0][1].body).messages[0].content;
+    expect(prompt).not.toContain('[lib_488]');
+    expect(result.recommendedRecipeIds).not.toContain('lib_488');
+    expect(result.recommendedRecipeIds).toContain('basque');
+  });
   afterEach(() => {
     nativeMocks.isNative = false;
     nativeMocks.request.mockReset();
@@ -206,7 +220,7 @@ describe('AI 响应与图片边界', () => {
   });
 
   it('拒绝超长 base64，解码器不会被调用', async () => {
-    const recipe = { ingredients: [{ name: '牛奶', amount: 100 }, { name: '鸡蛋', amount: 1 }], steps: [{ instruction: '拌匀' }, { instruction: '烤制' }] };
+    const recipe = { ingredients: [{ name: '牛奶', amount: 100, unit:'ml' }, { name: '鸡蛋', amount: 1, unit:'个' }], steps: [{ instruction: '拌匀' }, { instruction: '烤制' }] };
     const decode = vi.spyOn(globalThis, 'atob');
     vi.stubGlobal('fetch', vi.fn()
       .mockResolvedValueOnce(chat(JSON.stringify({ mode: 'recipe', recipe })))
@@ -214,6 +228,7 @@ describe('AI 响应与图片边界', () => {
     const result = await consultOrGenerateDessertWithAi([{ role: 'user', content: '布丁' }],
       { ...config, imageBaseUrl: config.baseUrl, imageApiKey: config.apiKey });
     expect(result.mode === 'recipe' && result.result.imageStatus).toBe('fallback');
+    expect(fetch).toHaveBeenCalledTimes(2);
     expect(decode).not.toHaveBeenCalled();
   });
 

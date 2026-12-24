@@ -1,11 +1,14 @@
 package com.bakelite.kitchen;
 
+import android.Manifest;
+
 import android.app.Activity;
 import android.content.ClipData;
 import android.content.ContentResolver;
 import android.content.ContentValues;
 import android.content.Context;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.database.Cursor;
 import android.graphics.Canvas;
 import android.graphics.Color;
@@ -30,6 +33,7 @@ import android.os.Vibrator;
 import android.os.VibratorManager;
 import android.provider.MediaStore;
 import android.provider.OpenableColumns;
+import android.provider.Settings;
 import android.view.KeyEvent;
 import android.view.View;
 import android.view.Window;
@@ -80,6 +84,7 @@ public class MainActivity extends BridgeActivity {
     private final ConcurrentHashMap<String, BackupExportSession> backupSessions = new ConcurrentHashMap<>();
     private final ExecutorService backupIoExecutor = Executors.newSingleThreadExecutor();
     private ActivityResultLauncher<Intent> createBackupDocLauncher;
+    private ActivityResultLauncher<String> requestNotifications;
     private volatile File pendingSafBackupFile = null;
     private volatile String pendingSafFileName = null;
 
@@ -100,6 +105,11 @@ public class MainActivity extends BridgeActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         configureSafeAreaAndStatusBar();
+
+        requestNotifications = registerForActivityResult(new ActivityResultContracts.RequestPermission(), granted -> {
+            KitchenReminders.refresh(this);
+            dispatchReminderState();
+        });
 
         // Android 7~9 (API 24~28) 导出备份兜底：使用系统 SAF 文件创建器，无需申请存储权限
         createBackupDocLauncher = registerForActivityResult(
@@ -132,6 +142,58 @@ public class MainActivity extends BridgeActivity {
                 }
             }
         });
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        KitchenReminders.visibility(this, true);
+        dispatchReminderState();
+    }
+
+    @Override
+    public void onPause() {
+        KitchenReminders.visibility(this, false);
+        super.onPause();
+    }
+
+    private void dispatchReminderState() {
+        runOnUiThread(() -> {
+            WebView view = getLiveWebView();
+            if (view != null) view.evaluateJavascript(
+                    "window.dispatchEvent(new Event('bakelite-reminders-changed'));", null);
+        });
+    }
+
+    private void configureReminders(String action) {
+        if (closing || isFinishing() || isDestroyed()) return;
+        Uri app = Uri.fromParts("package", getPackageName(), null);
+        try {
+            if ("disable".equals(action)) {
+                KitchenReminders.setEnabled(this, false);
+            } else if ("enable".equals(action)) {
+                KitchenReminders.setEnabled(this, true);
+                if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)
+                        != PackageManager.PERMISSION_GRANTED) {
+                    requestNotifications.launch(Manifest.permission.POST_NOTIFICATIONS);
+                }
+            } else if ("accuracy".equals(action) && Build.VERSION.SDK_INT >= 31) {
+                startActivity(new Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, app));
+            } else if ("notifications".equals(action)) {
+                if (Build.VERSION.SDK_INT >= 26) {
+                    startActivity(new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                            .putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName()));
+                } else {
+                    startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, app));
+                }
+            }
+        } catch (RuntimeException unavailable) {
+            // 定制系统可能没有分项设置入口，仍然保留前台计时。
+            try {
+                startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, app));
+            } catch (RuntimeException ignored) { }
+        }
+        dispatchReminderState();
     }
 
     @Override
@@ -636,6 +698,28 @@ public class MainActivity extends BridgeActivity {
     }
 
     private class BakeLiteNativeBridge {
+        @JavascriptInterface
+        public String kitchenReminderMode() {
+            return KitchenReminders.mode(MainActivity.this);
+        }
+
+        @JavascriptInterface
+        public void configureKitchenReminders(String action) {
+            runOnUiThread(() -> configureReminders(action));
+        }
+
+        @JavascriptInterface
+        public void syncKitchenTimers(String payload) {
+            if (closing || payload == null) return;
+            KitchenReminders.sync(MainActivity.this, payload);
+            dispatchReminderState();
+        }
+
+        @JavascriptInterface
+        public String claimKitchenAlarm(String key) {
+            return closing ? "wait" : KitchenReminders.claim(MainActivity.this, key);
+        }
+
         @JavascriptInterface
         public void setKeepScreenOn(final boolean enabled) {
             runOnUiThread(() -> {

@@ -9,7 +9,7 @@ import type {
   RecipeTweakRecord,
   TweakStatusTag
 } from '../types/baking';
-import { getMoldOption, getMoldScaleFactor, getAllMoldCatalog, isPortionRecipe, sugarAtScale, SERVING_IDS } from '../utils/bakingMath';
+import { getMoldOption, getMoldScaleFactor, getAllMoldCatalog, hasBakeSettings, isPortionRecipe, sugarAtScale, SERVING_IDS } from '../utils/bakingMath';
 import { presetText } from '../utils/timers';
 import { BottomSheet } from './BottomSheet';
 import { RecipeCover } from './RecipeCover';
@@ -102,7 +102,7 @@ export const TweaksView: React.FC<TweaksViewProps> = ({
     setDraftTemp(
       active?.actualTemp ??
         (recipe.baseTemp
-          ? oven.autoCalibrate
+          ? oven.autoCalibrate && recipe.heatSource !== 'airFryer'
             ? recipe.baseTemp - oven.offsetC
             : recipe.baseTemp
           : 150)
@@ -123,11 +123,11 @@ export const TweaksView: React.FC<TweaksViewProps> = ({
       statusTag: draftTag,
       moldId: draftMoldId,
       sugarDelta: draftSugar ? draftSugarDelta : 0,
-      actualTemp: r.noOven ? undefined : draftTemp,
-      actualMins: r.noOven ? undefined : draftMins,
+      actualTemp: hasBakeSettings(r) ? draftTemp : undefined,
+      actualMins: hasBakeSettings(r) ? draftMins : undefined,
       note:
         draftNote.trim() ||
-        `${draftTag}${r.noOven ? '' : ` · ${draftTemp}℃ · ${draftMins}分`}`,
+        `${draftTag}${hasBakeSettings(r) ? ` · ${draftTemp}℃ · ${draftMins}分` : ''}`,
       setAsDefault: draftDefault
     });
     setRecordOpen(false);
@@ -410,7 +410,7 @@ export const TweaksView: React.FC<TweaksViewProps> = ({
               </div>
             </div>)}
 
-            {!draftRecipe.noOven && (
+            {hasBakeSettings(draftRecipe) && (
               <>
                 <div className="flex items-center justify-between pt-2 border-t border-[#F0E7DB]">
                   <span className="font-bold">实设温度</span>

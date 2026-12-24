@@ -1,4 +1,4 @@
-import { hasBakeStages } from '../utils/recipeModel';
+import { hasBakeStages, ingredientUseSteps } from '../utils/recipeModel';
 import { MealPlanner, type PlanProps } from './MealPlanner';
 import { createFormula } from '../utils/formula';
 import { ShoppingBasket } from 'lucide-react';
@@ -18,6 +18,7 @@ import { AiAbortError, generateCoverForRecipe } from '../utils/aiRecipeService';
 import { compressImageFileToDataUrl, formatTodayYMD } from '../utils/imageUtils';
 import { BottomSheet } from './BottomSheet';
 import { RecipeCover } from './RecipeCover';
+import { RecipeNotice } from './RecipeNotice';
 
 interface RecipeDetailViewProps extends PlanProps {
   recipe: Recipe;
@@ -56,6 +57,7 @@ export const RecipeDetailView: React.FC<RecipeDetailViewProps> = ({
 
   const [useMyTweak, setUseMyTweak] = useState<boolean>(Boolean(activeTweakLog));
   const [uploadOpen, setUploadOpen] = useState(false);
+  const [reviewOpen, setReviewOpen] = useState(false);
   const [photoDataUrl, setPhotoDataUrl] = useState('');
   const [workRating, setWorkRating] = useState<1 | 2 | 3 | 4 | 5>(5);
   const [workNote, setWorkNote] = useState('');
@@ -137,6 +139,7 @@ export const RecipeDetailView: React.FC<RecipeDetailViewProps> = ({
 
   const [selectedMoldId, setSelectedMoldId] = useState<MoldId>(initialMold);
   const [checkedIds, setCheckedIds] = useState<string[]>([]);
+  const uses = useMemo(() => ingredientUseSteps(recipe), [recipe]);
 
   const formula = useMemo(() => createFormula(recipe, selectedMoldId, oven, useMyTweak ? activeTweakLog : null),
     [recipe, selectedMoldId, oven, useMyTweak, activeTweakLog]);
@@ -253,6 +256,7 @@ export const RecipeDetailView: React.FC<RecipeDetailViewProps> = ({
         </div>
 
         <div className="px-4 py-3.5 space-y-3">
+          <RecipeNotice recipe={recipe} />
           {/* 原版 vs 微调版切换 */}
           {activeTweakLog && (
             <div className="p-1 rounded-2xl bg-[#F3EAE0] grid grid-cols-2 gap-1 text-xs font-bold">
@@ -288,7 +292,7 @@ export const RecipeDetailView: React.FC<RecipeDetailViewProps> = ({
                     ? '微调温控'
                     : bakeParams.source === 'oven'
                       ? '已校准温差'
-                      : '参考烘烤'}
+                      : recipe.heatSource === 'airFryer' ? '空气炸锅' : '参考烘烤'}
                 </span>
               </span>
               <span className="text-base font-black text-[#C45D22] tabular-nums">
@@ -357,12 +361,14 @@ export const RecipeDetailView: React.FC<RecipeDetailViewProps> = ({
             <div className="divide-y divide-[#F0E7DB]">
               {scaledIngredients.map((item) => {
                 const checked = checkedIds.includes(item.ingredient.id);
+                const indices = uses.get(item.ingredient.id) ?? [];
                 return (
                   <button
                     key={item.ingredient.id}
                     type="button"
+                    aria-pressed={checked}
                     onClick={() => toggleCheck(item.ingredient.id)}
-                    className="w-full py-2.5 flex items-center justify-between gap-2 text-left cursor-pointer"
+                    className="w-full py-2.5 flex items-center justify-between gap-2 text-left [overflow-wrap:anywhere] cursor-pointer"
                   >
                     <div className="flex items-start gap-2.5 min-w-0">
                       <span
@@ -387,17 +393,20 @@ export const RecipeDetailView: React.FC<RecipeDetailViewProps> = ({
                             </span>
                           )}
                         </div>
+                        <div className="text-xs text-[#854019] mt-0.5">
+                          {!indices.length ? '步骤未指明，请核对' : '第 ' + indices.join('、') + ' 步' + (indices.length > 1 ? ' · 共用一份' : '')}
+                        </div>
                         {item.hint && (
                           <div className="text-xs text-[#6E5E52] mt-0.5">{item.hint}</div>
                         )}
                       </div>
                     </div>
                     <span
-                      className={`text-base font-extrabold tabular-nums shrink-0 ${
+                      className={`text-base font-extrabold tabular-nums shrink-0 max-w-[45%] ${
                         checked ? 'text-[#9A8A7D]' : 'text-[#2B1F17]'
                       }`}
                     >
-                      {item.display}
+                      {indices.length > 1 && '总量'}{item.display}
                     </span>
                   </button>
                 );
@@ -538,15 +547,30 @@ export const RecipeDetailView: React.FC<RecipeDetailViewProps> = ({
         </div>
       </BottomSheet>
 
+      {/* 查看有疑问的原文不会覆盖已有的制作进度或计时。 */}
+      {recipe.heatWarning && <BottomSheet open={reviewOpen} title="原步骤仅供核对"
+        onClose={() => setReviewOpen(false)}>
+        <RecipeNotice recipe={recipe} />
+        <ol className="space-y-3 py-4 text-sm leading-relaxed">
+          {recipe.steps.map(step => <li key={step.index}>
+            <strong>第 {step.index} 步 · {step.phase}</strong>
+            <p>{step.instruction}</p>
+          </li>)}
+        </ol>
+        <button type="button" className="w-full min-h-12 px-3 py-2 rounded-xl bg-[#2B1F17] font-bold text-white"
+          onClick={() => { setReviewOpen(false); onStartCooking(selectedMoldId, useMyTweak, checkedIds); }}>
+          已另行核实安全做法，进入制作
+        </button>
+      </BottomSheet>}
       {/* 底部极简大按钮 */}
       <div className="fixed bottom-0 inset-x-0 z-20 flex justify-center pointer-events-none">
         <div className="w-full max-w-[480px] px-4 pt-2.5 pb-safe bg-white/95 border-t border-[#E8DDD0] pointer-events-auto">
           <button
             type="button"
-            onClick={() => onStartCooking(selectedMoldId, useMyTweak, checkedIds)}
+            onClick={() => recipe.heatWarning ? setReviewOpen(true) : onStartCooking(selectedMoldId, useMyTweak, checkedIds)}
             className="w-full h-[54px] rounded-2xl bg-[#9E4615] text-white font-extrabold text-base shadow-md cursor-pointer active:scale-[0.98]"
           >
-            开始制作 →
+            {recipe.heatWarning ? '查看原步骤 · 请勿直接照做' : '开始制作 →'}
           </button>
         </div>
       </div>

@@ -159,7 +159,7 @@ export const BottomSheet: React.FC<BottomSheetProps> = ({
       >
         <header className="px-5 pt-4 pb-3 border-b border-bake-border flex items-start justify-between gap-3 shrink-0">
           <div className="min-w-0">
-            <h2 id={titleId} className="text-lg font-extrabold leading-snug text-bake-ink">
+            <h2 id={titleId} className="text-lg font-extrabold leading-snug text-bake-ink break-all line-clamp-3">
               {title}
             </h2>
             {subtitle && (

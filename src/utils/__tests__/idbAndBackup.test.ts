@@ -290,6 +290,39 @@ describe('IndexedDB 媒体分离存储与无损迁移', () => {
     expect(secondBoot.state.works[0].photoDataUrl).toBe(legacy.works[0].photoDataUrl);
   });
 
+  it.each(['封面格式损坏','图片长度不一致','封面错用成品图','成品错用封面','遗留无引用图片','缺少图片'])(
+    '%s 时禁止自动覆盖，明确恢复完整备份后可再次正常读写', async kind => {
+      const idb = createMockIndexedDb();
+      vi.stubGlobal('localStorage', createMemoryLocalStorage().storage);
+      vi.stubGlobal('indexedDB', idb.factory);
+      await hydrateAppState();
+      const original = makeStateWithMedia();
+      expect(await persistAppState(original)).toMatchObject({ok:true});
+      const kv = idb.stores.get(IDB_KV_STORE)!;
+      const media = idb.stores.get(IDB_MEDIA_STORE)!;
+      const meta = kv.get(IDB_STATE_KEY) as typeof original;
+      const cover = media.get('cover:ai_custom_1') as {id:string;dataUrl:string;sizeBytes:number};
+      if (kind === '封面格式损坏') cover.dataUrl = '-'.repeat(cover.sizeBytes);
+      if (kind === '图片长度不一致') cover.sizeBytes++;
+      if (kind === '封面错用成品图') meta.customRecipes[0].coverImage = meta.works[0].photoDataUrl;
+      if (kind === '成品错用封面') meta.works[0].photoDataUrl = meta.customRecipes[0].coverImage!;
+      if (kind === '遗留无引用图片') media.set('cover:orphan',{...cover,id:'cover:orphan'});
+      if (kind === '缺少图片') media.delete(cover.id);
+      const raw = structuredClone(idb.stores);
+      resetIdbStorageForTests();
+      const result = await hydrateAppState();
+      expect(result.warning).toContain('原数据已保留');
+      expect(await persistAppState(result.state)).toMatchObject({ok:false,reason:'conflict'});
+      expect(idb.stores).toEqual(raw);
+      expect(await persistAppState(original,true)).toMatchObject({ok:true});
+      resetIdbStorageForTests();
+      const recovered = await hydrateAppState();
+      expect(recovered.warning).toBeUndefined();
+      expect(recovered.state.customRecipes[0].coverImage).toBe(original.customRecipes[0].coverImage);
+      expect(recovered.state.works[0].photoDataUrl).toBe(original.works[0].photoDataUrl);
+      expect(await persistAppState(recovered.state)).toMatchObject({ok:true});
+    });
+
   it('增量写盘跳过未变图片，修改同长度图片能识别变化，删除作品自动回收孤儿图片', async () => {
     const ls = createMemoryLocalStorage();
     const idb = createMockIndexedDb();

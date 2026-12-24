@@ -63,7 +63,7 @@ it('P1 tomato sauce alone should not satisfy the requirement for fresh tomatoes'
 })
 it('A1 normalize AI recipes in every category introduced in v1.8',()=>{
   const cats=['中式糖水','中式糕点','糖果小吃']
-  expect(cats.map(category=>normalizeAndAuditAiRecipe({category,name:'样例',ingredients:[{name:'牛奶',amount:150},{name:'糖',amount:20}],steps:[{instruction:'搅拌'},{instruction:'冷却'}]},'测试').recipe.category)).toEqual(cats)
+  expect(cats.map(category=>normalizeAndAuditAiRecipe({category,name:'样例',ingredients:[{name:'牛奶',amount:150,unit:'ml'},{name:'糖',amount:20,unit:'g'}],steps:[{instruction:'搅拌'},{instruction:'冷却'}]},'测试').recipe.category)).toEqual(cats)
 })
 it('A2 generation does not return the title excluded in the previous batch',async()=>{
   const model={ideas:[{title:'番茄炒蛋',coreIngredients:['鸡蛋','番茄']},{title:'蒸水蛋',coreIngredients:['鸡蛋']}]}

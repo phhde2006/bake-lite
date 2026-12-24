@@ -10,7 +10,7 @@ export function timerForStep(
   const recorded = preset.role === 'stage' ? tweak?.snapshot?.timers.find(t =>
     t.role === 'stage' && t.id === step + ':' + preset.id) : undefined;
   const seconds = recorded ? recorded.seconds : bake?.source === 'tweak' ? bake.recommendedMins * 60 :
-    preset.seconds + (preset.role === 'preheat' && oven.traits.includes('slow_preheat') ? 300 : 0);
+    preset.seconds + (preset.role === 'preheat' && recipe.heatSource !== 'airFryer' && oven.traits.includes('slow_preheat') ? 300 : 0);
   return { ...preset, id: step + ':' + preset.id, step, seconds: Math.max(1, Math.round(seconds)) };
 }
 
@@ -36,10 +36,10 @@ export function adjust(timers: ActiveTimer[], id: string, action: TimerAction, n
     if (saved.id !== id) return saved;
     const t = tick(saved, now);
     if (t.remaining === 0 && action !== 'add60') return t;
-    const running = action === 'toggle' ? !t.running : action === 'fast3' || t.running;
+    const running = action === 'toggle' ? !t.running : action === 'fast3' || t.running || t.remaining === 0;
     const remaining = action === 'fast3' ? 3 : action === 'add60' ? t.remaining + 60 : t.remaining;
     return { ...t, remaining, total: Math.max(remaining, t.total), running,
-      endsAt: running ? (action === 'add60' && t.endsAt ? t.endsAt + 60_000 : now + remaining * 1000) : undefined };
+      endsAt: running ? (action === 'add60' && t.running && t.endsAt ? t.endsAt + 60_000 : now + remaining * 1000) : undefined };
   });
 }
 
@@ -50,9 +50,20 @@ export function readTimers(raw: unknown): NonNullable<CookingSession['timers']> 
     if (!t || typeof t.id !== 'string' || !t.id || ids.has(t.id) || typeof t.label !== 'string' ||
         !['rest','oven'].includes(t.theme) || !Number.isSafeInteger(t.total) || t.total <= 0 ||
         !Number.isSafeInteger(t.remaining) || t.remaining < 0 || t.remaining > t.total ||
-        typeof t.running !== 'boolean' || (t.running && !Number.isSafeInteger(t.endsAt))) return false;
+        typeof t.running !== 'boolean' || (t.running && (!Number.isSafeInteger(t.endsAt) || t.endsAt <= 0))) return false;
     ids.add(t.id);
     return true;
   }).map(({id, label, total, remaining, theme, running, endsAt}) =>
-    ({ id, label, total, remaining, theme, running, endsAt: running ? endsAt : undefined }));
+    ({ id, label, total, remaining, theme, running: running && remaining > 0,
+      endsAt: (running || remaining === 0) && Number.isSafeInteger(endsAt) && endsAt > 0 ? endsAt : undefined }));
+}
+
+// 同名计时器可反复启动。仅用不可变字段标识本次到期，页面读秒不触发重新调度。
+export function timerAlarmKey(startedAt: string | undefined, timer: ActiveTimer): string {
+  return JSON.stringify([startedAt, timer.id, timer.endsAt]);
+}
+
+export function timerAlarmPayload(startedAt?: string, timers?: ActiveTimer[]): string {
+  return JSON.stringify((timers ?? []).filter(t => t.endsAt && (t.running || t.remaining === 0))
+    .map(t => ({ key:timerAlarmKey(startedAt,t), label:t.label, at:t.endsAt })));
 }

@@ -77,10 +77,10 @@ def serve(dist):
 
 
 @contextlib.contextmanager
-def session(browser, origin, active=None):
+def session(browser, origin, active=None, *, init_script=None, service_workers='block'):
     context = browser.new_context(
         viewport={'width': 390, 'height': 844}, locale='zh-CN',
-        timezone_id='Asia/Shanghai', service_workers='block',
+        timezone_id='Asia/Shanghai', service_workers=service_workers,
     )
     context.set_default_timeout(9500)
     external = []
@@ -97,6 +97,8 @@ def session(browser, origin, active=None):
                 works=[], tweaks={}, customRecipes=[], session=active)
     try:
         page = context.new_page()
+        if init_script:
+            page.add_init_script(init_script)
         page.goto(origin + '/manifest.webmanifest')
         page.evaluate('(v) => localStorage.setItem("bakelite_app_state_v2", v)', json.dumps(seed))
         page.goto(origin + '/')
@@ -194,10 +196,13 @@ def check_timers(browser, origin):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--timers', action='store_true')
+    parser.add_argument('--channel', help='使用已安装的浏览器，例如 msedge-beta')
     args = parser.parse_args()
+    if not __debug__:
+        parser.error('不能使用 -O 跳过断言')
     dist = Path(__file__).resolve().parents[1] / 'dist'
     with serve(dist) as origin, sync_playwright() as playwright:
-        browser = playwright.chromium.launch(headless=True)
+        browser = playwright.chromium.launch(headless=True, channel=args.channel)
         try:
             check_preview(browser, origin)
             check_stock(browser, origin)

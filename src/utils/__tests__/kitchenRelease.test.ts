@@ -70,9 +70,12 @@ describe('配方库的制作约束', () => {
     const keys = new Set(RECIPES.flatMap(r => r.steps.map(s => s.visual.illustrationKey)));
     for (const key of keys) if (key !== 'split_egg') expect(render(key)).not.toContain('蛋清蛋黄分开');
   });
-  it('54 份分段烘烤逐段取时，总时长累加，翻面不会重复套用整段时长', () => {
-    const recipes = RECIPES.filter(r=>r.steps.some(s=>s.timerPreset?.role === 'stage'));
-    expect(recipes).toHaveLength(54);
+  it('57 份分段烘烤逐段取时，总时长累加，翻面不会重复套用整段时长', () => {
+    const recipes = RECIPES.filter(r=>r.steps.some(s=>[s.timerPreset,...s.additionalTimers??[]].some(t=>t?.role === 'stage')));
+    expect(recipes).toHaveLength(57);
+    expect(recipes.filter(r=>!['lib_072','lib_111','lib_433'].includes(r.id))).toHaveLength(54);
+    expect(createFormula(recipe('lib_072'),'round_6',oven).timers.filter(t=>t.role==='stage').map(t=>t.seconds))
+      .toEqual([720,600]);
     for (const r of recipes) {
       const times = createFormula(r,r.baseMoldId,oven).timers.filter(t=>t.role==='stage');
       expect(times.length,r.id).toBeGreaterThanOrEqual(2);

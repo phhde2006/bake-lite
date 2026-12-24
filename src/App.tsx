@@ -22,6 +22,9 @@ import type {
 import { createDefaultAiConfig, createInitialState } from './utils/storage';
 import { hydrateAppState, persistAppState, type StorageBackend } from './utils/idbStorage';
 import {
+  REMINDERS_CHANGED,
+  claimKitchenAlarm,
+  syncKitchenTimers,
   playKitchenAlarmSound,
   primeKitchenAudio,
   setNativeCanHandleBack,
@@ -29,7 +32,7 @@ import {
   stopKitchenAlarmSound
 } from './utils/kitchenDevice';
 import { logger } from './utils/logger';
-import { adjust, begin, tick, type TimerAction } from './utils/timers';
+import { adjust, begin, tick, timerAlarmKey, timerAlarmPayload, type TimerAction } from './utils/timers';
 import { BottomSheet } from './components/BottomSheet';
 import { RecipeListView, type RecipeListPosition } from './components/RecipeListView';
 import { RecipeDetailView } from './components/RecipeDetailView';
@@ -135,6 +138,13 @@ export const App: React.FC = () => {
   // 同步通知安卓原生壳当前是否处于深层页面/抽屉（用于接管系统边缘侧滑返回）
   const activeSession = persisted.session;
   const isCookingFullscreen = Boolean(activeSession && !activeSession.suspended);
+  const startedAt = activeSession?.startedAt;
+  const alarmPayload = useMemo(() => timerAlarmPayload(startedAt, savedTimers), [startedAt, savedTimers]);
+
+  useEffect(() => {
+    // 读取失败时不能用临时空状态清除系统已登记的提醒。
+    if (hydrated && !storageWarning) syncKitchenTimers(alarmPayload);
+  }, [hydrated, storageWarning, alarmPayload]);
 
   const canHandleBack = Boolean(
     !persisted.onboardingDone ||
@@ -202,12 +212,27 @@ export const App: React.FC = () => {
       announcedAlarm.current = null;
       return;
     }
-    if (announcedAlarm.current === alarmTimer.id) return;
-    announcedAlarm.current = alarmTimer.id;
-    playKitchenAlarmSound(alarmTimer.label);
-    speakKitchenFeedback(alarmTimer.label + '时间到');
-    logger.info('Timer', '计时器到期：' + alarmTimer.label);
-  }, [alarmTimer]);
+    const key = timerAlarmKey(startedAt, alarmTimer);
+    const announce = () => {
+      if (announcedAlarm.current === key) return;
+      const claim = claimKitchenAlarm(key);
+      if (claim === 'wait') return;
+      if (announcedAlarm.current) stopKitchenAlarmSound();
+      announcedAlarm.current = key;
+      if (claim === 'delivered') return;
+      playKitchenAlarmSound(alarmTimer.label);
+      speakKitchenFeedback(alarmTimer.label + '时间到');
+      logger.info('Timer', '计时器到期：' + alarmTimer.label);
+    };
+    announce();
+    // 所有计时都结束后读秒循环已经停止，单独监听从后台返回的时刻。
+    document.addEventListener('visibilitychange', announce);
+    window.addEventListener(REMINDERS_CHANGED, announce);
+    return () => {
+      document.removeEventListener('visibilitychange', announce);
+      window.removeEventListener(REMINDERS_CHANGED, announce);
+    };
+  }, [alarmTimer, startedAt]);
 
   const importState = async (state: AppPersistedState) => {
     if (restoring) return false;
@@ -507,7 +532,7 @@ export const App: React.FC = () => {
           <div className="shrink-0 z-40 mx-3 mt-3 p-3.5 rounded-2xl bg-[#2B1F17] text-[#FFF8F0] border-2 border-[#F59E0B] shadow-xl timer-alert-pulse flex items-center justify-between gap-2">
             <div>
               <div className="text-xs font-bold text-[#FCD34D]">⏰ 计时器到期</div>
-              <div className="text-sm font-extrabold">{alarmTimer.label}</div>
+              <div className="text-sm font-extrabold line-clamp-2 break-all">{alarmTimer.label}</div>
             </div>
             <button
               type="button"
@@ -544,7 +569,10 @@ export const App: React.FC = () => {
             onUpdateSession={updateSession}
             onStartTimer={handleStartTimer}
             onAdjustTimer={handleAdjustTimer}
-            onFreezeAllTimers={() => updateTimers((list, time) => list.map(t => ({ ...tick(t, time), running: false, endsAt: undefined })))}
+            onFreezeAllTimers={() => updateTimers((list, time) => list.map(saved => {
+              const t = tick(saved, time);
+              return t.running ? { ...t, running:false, endsAt:undefined } : t;
+            }))}
             onDismissAlarm={handleDismissAlarm}
             onSuspendKeepTimers={() => {
               updateSession({ suspended: true });

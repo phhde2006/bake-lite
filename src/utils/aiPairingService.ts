@@ -19,6 +19,7 @@ import {
   tryGenerateCoverImage
 } from './aiRecipeService';
 import { logger } from './logger';
+import { aiNumber, alignGeneratedSteps, generatedHeat, generatedSteps, ingredientReferences, stepHint } from './generatedIngredients';
 
 const COOKER_LABEL_MAP: Record<Exclude<PairingToolFilter, 'any'>, string> = {
   wok: '炒锅',
@@ -251,22 +252,18 @@ export function normalizeCulinaryAiRecipe(
       const rec = item as Record<string, unknown>;
       const ingName = typeof rec.name === 'string' ? rec.name.trim().slice(0, 18) : '';
       if (!ingName) return null;
-      const rawAmount = Number(rec.amount);
+      const rawAmount = aiNumber(rec.amount);
       if (!Number.isFinite(rawAmount) || rawAmount <= 0 || rawAmount > 100000) return null;
       const amount = rawAmount;
-      const unit =
-        typeof rec.unit === 'string' && rec.unit.trim()
-          ? rec.unit.trim().slice(0, 6)
-          : '克';
-      const stepIndex = Number.isInteger(Number(rec.stepIndex))
-        ? Math.max(1, Number(rec.stepIndex))
-        : 1;
+      const unit = typeof rec.unit === 'string' ? rec.unit.trim() : '';
+      if (!unit || unit.length > 12) return null;
+      const stepIndex = stepHint(rec.stepIndex);
       return {
         id: typeof rec.id === 'string' && rec.id.trim() ? rec.id.trim() : `ing_${idx + 1}`,
         name: ingName,
         amount,
         unit,
-        discrete: Boolean(rec.discrete) || ['个', '颗', '块', '片', '包', '根', '盒'].includes(unit),
+        discrete: rec.discrete === true || ['个', '颗', '块', '片', '包', '根', '盒'].includes(unit),
         isSugar: false,
         note: typeof rec.note === 'string' && rec.note.trim() ? rec.note.trim().slice(0, 24) : undefined,
         stepIndex
@@ -285,8 +282,11 @@ export function normalizeCulinaryAiRecipe(
     used.add(i.id);
     aliases.set(original, [...(aliases.get(original) ?? []), i.id]);
   }
-  const rawSteps = Array.isArray(raw.steps) ? raw.steps : [];
-  const steps: RecipeStep[] = rawSteps
+  const tools = sanitizeStringList(raw.tools, 6);
+  if (tools.length === 0) tools.push(idea.cookerLabel);
+  const skipOven = raw.noOven === true || (idea.cooker !== 'oven' && raw.noOven !== false);
+  const { noOven, heatSource, canUseHeat, baseTemp, baseBakeMinutes, heatNote } = generatedHeat(raw, tools, skipOven, true);
+  const steps: RecipeStep[] = generatedSteps(raw.steps)
     .map((step, idx): RecipeStep | null => {
       if (!step || typeof step !== 'object') return null;
       const rec = step as Record<string, unknown>;
@@ -301,23 +301,21 @@ export function normalizeCulinaryAiRecipe(
         typeof rec.cue === 'string' && rec.cue.trim()
           ? rec.cue.trim().slice(0, 36)
           : '炒香熟透、色泽均匀即可进入下一步';
-      const rawStepIngs = Array.isArray(rec.ingredientIds) ? rec.ingredientIds : [];
-      const ingredientIds = [...new Set(rawStepIngs.flatMap(id =>
-        typeof id === 'string' ? aliases.get(id.trim()) ?? [] : []))];
-      const timerMinutes = Number(rec.timerMinutes);
+      const ingredientIds = ingredientReferences(rec.ingredientIds, idx + 1, aliases, ingredients);
+      const timerMinutes = aiNumber(rec.timerMinutes);
       const timerPreset =
         Number.isFinite(timerMinutes) && timerMinutes > 0 && timerMinutes <= 180
           ? {
               id: `timer_pair_${idx + 1}`,
               label: phase,
-            seconds: Math.max(1, Math.round(timerMinutes * 60)),
+              seconds: Math.max(1, Math.round(timerMinutes * 60)),
               theme: (idea.cooker === 'oven' || idea.cooker === 'airfryer' ? 'oven' : 'rest') as 'oven' | 'rest'
             }
           : undefined;
 
-      const rawOvenTemp = Number(rec.ovenTempBase);
+      const rawOvenTemp = aiNumber(rec.ovenTempBase);
       const ovenTempBase =
-        Number.isFinite(rawOvenTemp) && rawOvenTemp >= 80 && rawOvenTemp <= 250
+        canUseHeat && Number.isFinite(rawOvenTemp) && rawOvenTemp >= 80 && rawOvenTemp <= 250
           ? Math.round(rawOvenTemp)
           : undefined;
 
@@ -342,28 +340,9 @@ export function normalizeCulinaryAiRecipe(
     throw new Error('教程步骤生成不完整，请点重试再试一次');
   }
 
-  for (const ing of ingredients) {
-    const ref = steps.find(s => s.ingredientIds.includes(ing.id));
-    ing.stepIndex = ref?.index ?? Math.min(ing.stepIndex, steps.length);
-    if (!ref) steps[ing.stepIndex - 1].ingredientIds.push(ing.id);
-  }
+  const reviewNote = [alignGeneratedSteps(ingredients, steps),heatNote].filter(Boolean).join(' ') || undefined;
 
-  const tools = sanitizeStringList(raw.tools, 6);
-  if (tools.length === 0) tools.push(idea.cookerLabel);
-
-  const noOven = idea.cooker !== 'oven' && raw.noOven !== false;
-  const rawBaseTemp = Number(raw.baseTemp);
-  const baseTemp =
-    !noOven && Number.isFinite(rawBaseTemp) && rawBaseTemp >= 80 && rawBaseTemp <= 250
-      ? Math.round(rawBaseTemp)
-      : undefined;
-  const rawBaseMins = Number(raw.baseBakeMinutes);
-  const baseBakeMinutes =
-    !noOven && Number.isFinite(rawBaseMins) && rawBaseMins > 0
-      ? Math.round(rawBaseMins)
-      : undefined;
-
-  const rawTotal = Number(raw.totalMinutes);
+  const rawTotal = aiNumber(raw.totalMinutes);
   const totalMinutes =
     Number.isFinite(rawTotal) && rawTotal >= 5 && rawTotal <= 240
       ? Math.round(rawTotal)
@@ -380,6 +359,7 @@ export function normalizeCulinaryAiRecipe(
     difficulty,
     totalMinutes,
     noOven,
+    heatSource,
     tools,
     baseMoldId: 'serving_2',
     supportedMoldIds: ['serving_1', 'serving_2', 'serving_4'],
@@ -389,6 +369,7 @@ export function normalizeCulinaryAiRecipe(
     coverKey: 'savory',
     isAiGenerated: true,
     sourceNote: `搭一搭现配 · 2人份基准`,
+    reviewNote,
     ingredients,
     steps
   };

@@ -73,9 +73,10 @@ export function MealPlanner({ recipe, formula, plan, onPlan, compact }: PlanProp
               setDraft({ ...draft, target: minuteString(new Date(next.earliest!)) });
             }}>从现在重排 · 预计 {stamp(resolved.earliest!)} 完成</button>}
         </div>
-        {tasks.some(t => t.kind === '预热') && <label className="flex gap-2 items-center py-1">
+        {tasks.some(t => t.kind === '预热' || t.parallelGroup) && <label className="flex gap-2 items-center py-1">
           <input type="checkbox" className="w-5 h-5 accent-[#98451b]" checked={draft.parallel}
-            onChange={e => setDraft({ ...draft, parallel: e.target.checked })}/>预热与接下来的备料同时进行
+            onChange={e => setDraft({ ...draft, parallel: e.target.checked })}/>
+          {tasks.some(t=>t.parallelGroup) ? '分开浸泡的食材同时开始计时' : '预热与接下来的备料同时进行'}
         </label>}
         <p className="plan-note">勾选已完成的环节。操作预留可改，未写明用时的步骤请补充分钟数。无需额外时间可填 0。这里只调整计划，制作时的计时器保持原时长。</p>
         <div className="plan-card">

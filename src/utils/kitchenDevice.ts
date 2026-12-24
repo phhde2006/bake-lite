@@ -6,11 +6,46 @@ interface BakeLiteNativeBridge {
   setCanHandleBack?: (canHandle: boolean) => void;
   triggerKitchenAlarm?: (label: string) => void;
   stopKitchenAlarm?: () => void;
+  syncKitchenTimers?: (payload: string) => void;
+  claimKitchenAlarm?: (key: string) => string;
+  kitchenReminderMode?: () => string;
+  configureKitchenReminders?: (action: string) => void;
 }
 
 function getNativeBridge(): BakeLiteNativeBridge | undefined {
   if (typeof window === 'undefined') return undefined;
   return (window as unknown as { BakeLiteNative?: BakeLiteNativeBridge }).BakeLiteNative;
+}
+
+export const REMINDERS_CHANGED = 'bakelite-reminders-changed';
+export type ReminderMode = 'off' | 'blocked' | 'exact' | 'inexact' | 'failed';
+
+export function kitchenReminderMode(): ReminderMode | undefined {
+  try {
+    const mode = getNativeBridge()?.kitchenReminderMode?.();
+    if (mode === 'off' || mode === 'blocked' || mode === 'exact' || mode === 'inexact' || mode === 'failed') return mode;
+  } catch { /* 旧版壳或窗口正在关闭。 */ }
+}
+
+export function configureKitchenReminders(action: 'enable' | 'disable' | 'accuracy' | 'notifications') {
+  try { getNativeBridge()?.configureKitchenReminders?.(action); }
+  catch { logger.warn('Timer', '无法打开安卓提醒设置'); }
+}
+
+export function syncKitchenTimers(payload: string) {
+  try { getNativeBridge()?.syncKitchenTimers?.(payload); }
+  catch { logger.warn('Timer', '后台计时同步失败，前台计时仍然有效'); }
+}
+
+export function claimKitchenAlarm(key: string): 'play' | 'delivered' | 'wait' {
+  try {
+    const bridge = getNativeBridge();
+    if (!bridge?.claimKitchenAlarm) return 'play';
+    if (document.hidden) return 'wait';
+    const result = bridge.claimKitchenAlarm(key);
+    if (result === 'delivered' || result === 'wait') return result;
+  } catch { /* 原生桥不可用时，仍然允许前台提醒。 */ }
+  return 'play';
 }
 
 let activeWakeLock: WakeLockSentinel | null = null;

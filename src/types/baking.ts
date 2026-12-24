@@ -26,7 +26,7 @@ export interface Ingredient {
   isSugar?: boolean;
   /** 备注（如“分3次加入”“提前过筛”） */
   note?: string;
-  /** 首次使用该配料的步骤序号（1-based） */
+  /** 首次使用该配料的步骤序号，从 1 开始。生成结果未指明时为 0。 */
   stepIndex: number;
 }
 
@@ -91,6 +91,14 @@ export interface Recipe {
   difficulty: 1 | 2 | 3;
   totalMinutes: number;
   noOven?: boolean;
+  /** 仅明确使用空气炸锅时标注，避免套用家用烤箱的温差和预热设置。 */
+  heatSource?: 'airFryer';
+  /** 原方存在未确认的配比或操作时，制作前和续做时均需提示。 */
+  reviewNote?: string;
+  /** 缺少必要熟制依据或存在其他原料安全疑点时，原文仅供核对，排除在自动推荐之外。 */
+  heatWarning?: string;
+  /** 旧版已撤销的计时建议。保留历史记录与正在运行的倒计时。 */
+  retiredTimerIds?: string[];
   tools: string[];
   baseMoldId: MoldId;
   supportedMoldIds: MoldId[];
