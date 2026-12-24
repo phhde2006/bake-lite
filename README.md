@@ -18,7 +18,7 @@
 
 ## 当前开发版 v2.0.0-rc.1
 
-本轮 DATA-01 修订位于 `fix/data-01-handoff` 分支，应用代码见 [9b7f32c](https://github.com/phhde2006/bake-lite/commit/9b7f32cc3a748353af91ae302cbee1ea46d8e6da)。公开下载仍指向 v1.8.1。接手开发请先读 [本轮交接](./HANDOFF.md)、[架构说明](./PROJECT_CONTEXT.md)、[待办与验收标准](./TODO.md) 和 [审查问题对照表](./docs/REGRESSION.md)。
+本轮 DATA-01 修订已合入 `main`，应用代码见 [9b7f32c](https://github.com/phhde2006/bake-lite/commit/9b7f32cc3a748353af91ae302cbee1ea46d8e6da)。公开下载仍指向 v1.8.1。接手开发请先读 [本轮交接](./HANDOFF.md)、[架构说明](./PROJECT_CONTEXT.md)、[待办与验收标准](./TODO.md) 和 [审查问题对照表](./docs/REGRESSION.md)。
 
 - **搭一搭 → 备料试算** 支持 30 款精选配方。输入库存，查看能做的模具和采购缺口。空白表示尚未盘点，填 0 表示没有。勾选采购单只记录进度。
 - **配方详情或制作中 → 几点能吃** 可从上桌时间倒排开工时间，确认放凉等空缺时长，勾选完成项后重排。

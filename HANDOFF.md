@@ -1,10 +1,10 @@
 # 甜帮帮开发交接
 
-2026-12-24 · 工作分支 `fix/data-01-handoff` · 远端接手基线 `ad399601e5ad3b3e96216e74226df03268ecd317`
+2026-12-24 · 已合入 `main` · 远端接手基线 `ad399601e5ad3b3e96216e74226df03268ecd317`
 
 ## 当前目标
 
-继续维护 v2.0.0-rc.1 预览版，版本码 17。本轮代码、测试和配方见 [9b7f32c](https://github.com/phhde2006/bake-lite/commit/9b7f32cc3a748353af91ae302cbee1ea46d8e6da)。本次仅推送工作分支，未合并到 `main`，未签正式包或发布新版。公开正式版仍是 v1.8.1。保留 [LICENSE](LICENSE) 的版权、许可及排除条款，预览包包含相同的许可文本。交接顺序见 [NEXT_AI](docs/NEXT_AI.md)，历史 44 项见[回归对照](docs/REGRESSION.md)。
+继续维护 v2.0.0-rc.1 预览版，版本码 17。`main` 已快进合并 `fix/data-01-handoff` 的两个提交，分别为[代码、测试和配方](https://github.com/phhde2006/bake-lite/commit/9b7f32cc3a748353af91ae302cbee1ea46d8e6da)及[分支交接记录](https://github.com/phhde2006/bake-lite/commit/0b9a266899b9574e7a764bc5dacd75dc8cac98e8)。本次未签正式包或发布新版。公开正式版仍是 v1.8.1。保留 [LICENSE](LICENSE) 的版权、许可及排除条款，预览包包含相同的许可文本。交接顺序见 [NEXT_AI](docs/NEXT_AI.md)，历史 44 项见[回归对照](docs/REGRESSION.md)。
 
 ## 本轮修订和验收
 
