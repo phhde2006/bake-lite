@@ -1,12 +1,22 @@
 # 甜帮帮开发交接
 
-2026-12-24 · 已合入 `main` · 远端接手基线 `ad399601e5ad3b3e96216e74226df03268ecd317`
+2026-12-25 · 基于 `d857e465` 完成预发布阻断项清零 · 尚未提交或发版
 
 ## 当前目标
 
-继续维护 v2.0.0-rc.1 预览版，版本码 17。`main` 已快进合并 `fix/data-01-handoff` 的两个提交，分别为[代码、测试和配方](https://github.com/phhde2006/bake-lite/commit/9b7f32cc3a748353af91ae302cbee1ea46d8e6da)及[分支交接记录](https://github.com/phhde2006/bake-lite/commit/0b9a266899b9574e7a764bc5dacd75dc8cac98e8)。本次未签正式包或发布新版。公开正式版仍是 v1.8.1。保留 [LICENSE](LICENSE) 的版权、许可及排除条款，预览包包含相同的许可文本。交接顺序见 [NEXT_AI](docs/NEXT_AI.md)，历史 44 项见[回归对照](docs/REGRESSION.md)。
+继续维护 `v2.0.0-rc.1` 预览版（`versionCode=17`），公开正式版仍为 `v1.8.1`。本轮已完成发布前评审识别的全部 P0/P1/P2 工程缺陷修复与 500 款扩展库剩余数据安全清零（`LICENSE` 与 `dist/LICENSE.txt` 按用户要求保持不动）。尚未执行 `git commit` / `git push` 及正式 APK 签名发布，待用户指令后再推进。
 
-## 本轮修订和验收
+## 本轮修订和验收（2026-12-25）
+
+| 范围 | 可复现的原因与处理 | 验证结果 |
+|---|---|---|
+| DATA-01 全量清零 | 修复全部 41 款缺引用 + 94 款 `heatWarning` 配方（并集 126 款）及 `lib_451`、`lib_381`，另顺手清除全库扫描检出的 6 款隐性生低粉与 4 款漏网未熟免烤配方，合计升级 **138 款** | `node scripts/audit_recipe_steps.mjs` 输出 **0 缺口、0 无效引用、0 结构错、0 安全告警、0 烤时冲突、0 未匹配时长**；`recipeReview.test.ts` 新增全库零缺口与免烤箱熟制守卫断言 |
+| P0 升级防锁死 | `v1.8.1` 删自建配方未清孤儿 `tweaks`、`aiPairingService` 重名配料 ID、以及内置配方清理后旧会话勾选/步骤索引会在 Schema v4 迁移时触发 `hasIncompleteRecords` 永久锁死只读 | 在 `storage.ts` 针对 `version < 4` 旧数据做精准兼容（Schema v4 仍维持严格校验）；`backupIntegrity.test.ts` 与 `idbAndBackup.test.ts` 新增 `v1.8.1` IndexedDB 与备份恢复回归测试通过 |
+| P1 安卓后台提醒 | 解决 `allowBackup="true"` 恢复后缺失 `kitchen_timers` 通道导致静默丢通知、锁屏隐私隐藏文案、以及升级/重启后闹钟丢失 | `KitchenReminders.java` 增加幂等 `ensureChannel()` 并切为 `VISIBILITY_PUBLIC`；`AndroidManifest.xml` 增加 `MY_PACKAGE_REPLACED`、`BOOT_COMPLETED` 与 `RECEIVE_BOOT_COMPLETED`；Gradle Preview/Release Java 编译与 `lintVitalPreview` 通过 |
+| P2 缓存与版本隔离 | 避免发版壳更新清空已缓存的离线食谱配图；避免 Release 误带 `-rc.1`；避免无预置密钥时「恢复默认」误清用户密钥 | `public/sw.js` 拆出独立 `bakelite-recipes-media-v1` 桶；`android/app/build.gradle` 将 `-rc.1` 移入 `preview` 的 `versionNameSuffix`；`OvenProfileView.tsx` 在无默认密钥时显示「重置地址」保留密钥 |
+| 自动化回归 | 同步 `recipeReview`、`timingReview`、`aiRecipeService`（改用合成风险配方继续覆盖过滤防线）与 `scripts/preview_smoke.py` | Vitest **16 文件 547/547 通过**；`npm run build:preview` 零报错；Gradle `:app:compilePreviewJavaWithJavac` / `:app:compileReleaseJavaWithJavac` / `:app:lintVitalPreview` 全部 `BUILD SUCCESSFUL` |
+
+## 上一阶段修订和验收（2026-12-24，已合入 `d857e465`）
 
 | 范围 | 可复现的原因与处理 | 验证或限制 |
 |---|---|---|
@@ -70,9 +80,9 @@
 
 ## 尚未解决的问题与优先顺序
 
-1. **DATA-01** 优先核实 `lib_329` 熟制、`lib_198` 碱水、`lib_179` 冷藏、`lib_047` 淋面，再补 `lib_022` 与 `lib_146` 的夹馅及装饰依据。发糕粉种和泡芙脆皮仍未定。
-2. **AND-01** 跨 Android 版本、真机省电与声音震动。**DATA-02** 经授权后单独验证正式签名升级链路。
-3. **AI-01** 真实外部服务、语音及异常联调。**UX-01** 扩展库存范围与状态图。明确验收条件见 [TODO](TODO.md)。
+1. **DATA-02**：在独立测试设备（勿用个人现网数据）用正式签名证书实机验证 `v1.8.1` → `v2.0.0` 原地覆盖升级链路。
+2. **AND-01**：在真实厂商机型（一加 / iQOO / 多 Android 版本）验证升级后闹钟恢复、锁屏显示、渠道关闭与深度省电表现。
+3. **AI-01 / UX-01**：真实外部 AI 服务与生图联调、扩展库存试算至更多配方与补全状态插画。明确验收条件见 [TODO](TODO.md)。
 
 ## 尝试失败的方案、修复与重试条件
 

@@ -1,4 +1,5 @@
 const CACHE_NAME = 'bakelite-shell-__BUILD__';
+const MEDIA_CACHE_NAME = 'bakelite-recipes-media-v1';
 const STATIC_ASSETS = ['/index.html', '/manifest.webmanifest', '/icon.svg', '/icon-192.png', '/icon-512.png', /* __ASSETS__ */];
 
 self.addEventListener('install', event => {
@@ -12,6 +13,7 @@ self.addEventListener('install', event => {
 self.addEventListener('activate', event => {
   event.waitUntil((async () => {
     const keys = await caches.keys();
+    // 仅清理旧版本壳缓存，保留独立的配方图片缓存，避免发版后丢失离线食谱配图
     await Promise.all(keys.filter(k => (k === 'bakelite-v1' || k.startsWith('bakelite-shell-')) &&
       k !== CACHE_NAME).map(k => caches.delete(k)));
     await self.clients.claim();
@@ -33,9 +35,11 @@ self.addEventListener('fetch', event => {
     })());
     return;
   }
-  if (STATIC_ASSETS.includes(url.pathname) || url.pathname.startsWith('/recipes/')) {
+  const isMedia = url.pathname.startsWith('/recipes/');
+  if (STATIC_ASSETS.includes(url.pathname) || isMedia) {
     event.respondWith((async () => {
-      const cache = await caches.open(CACHE_NAME);
+      const bucket = isMedia ? MEDIA_CACHE_NAME : CACHE_NAME;
+      const cache = await caches.open(bucket);
       const cached = await cache.match(req);
       if (cached) return cached;
       const res = await fetch(req);

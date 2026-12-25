@@ -276,8 +276,15 @@ function normalizeState(data: Record<string, unknown>, oven: Record<string, unkn
       moldName: str(work.moldName) || undefined, statusTag: isTag(work.statusTag) ? work.statusTag : undefined }];
   });
   const savedSession = record(data.session);
+  const isLegacyVersion = typeof data.version === 'number' && Number.isInteger(data.version) &&
+    data.version >= 1 && data.version < CURRENT_SCHEMA_VERSION;
+  const builtinRecipeIds = new Set(RECIPES.map(r => r.id));
   const recipe = recipes.get(str(savedSession?.recipeId));
-  const stepIdx = num(savedSession?.stepIdx, -1);
+  const rawStepIdx = num(savedSession?.stepIdx, -1);
+  const stepIdx = recipe && isLegacyVersion && builtinRecipeIds.has(recipe.id) &&
+    Number.isInteger(rawStepIdx) && rawStepIdx >= recipe.steps.length
+    ? recipe.steps.length - 1
+    : rawStepIdx;
   const snapshot = readSnapshot(savedSession?.snapshot, recipe);
   const session = recipe && savedSession && (recipeMoldIds.has(str(savedSession.moldId)) || (snapshot && str(savedSession.moldId))) &&
     Number.isInteger(stepIdx) && stepIdx >= 0 && stepIdx < recipe.steps.length ? {
@@ -338,6 +345,9 @@ export function hasIncompleteRecords(raw: unknown, state: AppPersistedState): bo
   const data = record(raw);
   if (!data || !record(data.oven) || (data.version != null &&
       (!Number.isInteger(data.version) || num(data.version,0) < 1 || num(data.version,0) > CURRENT_SCHEMA_VERSION))) return true;
+  const isLegacy = typeof data.version === 'number' && data.version < CURRENT_SCHEMA_VERSION;
+  const builtinIds = new Set(RECIPES.map(r => r.id));
+  const knownRecipeIds = new Set([...builtinIds, ...state.customRecipes.map(r => r.id)]);
   const mismatch = (a: unknown, n: number) =>
     a != null && (!Array.isArray(a) || a.length !== n);
   const recipes = rows(data.customRecipes);
@@ -355,8 +365,13 @@ export function hasIncompleteRecords(raw: unknown, state: AppPersistedState): bo
       return !plan || !parsed || !record(plan.minutes) || mismatch(plan.done, parsed.done.length) ||
         Object.keys(record(plan.minutes) ?? {}).length !== Object.keys(parsed.minutes).length;
     }))) return true;
+  // v1.8.1 等旧版本（version < 4）升级时，内置配方已清理无效生料（如低筋面粉），允许勾选列表中安全忽略已移除的旧配料 ID
+  const legacyCheckedOk = isLegacy && !!state.session && builtinIds.has(state.session.recipeId) &&
+    (session?.checkedIngredientIds == null ||
+      (Array.isArray(session.checkedIngredientIds) &&
+        session.checkedIngredientIds.every(item => typeof item === 'string' && !!item.trim())));
   if (session && (mismatch(session.timers, state.session?.timers?.length ?? 0) ||
-    mismatch(session.checkedIngredientIds, state.session?.checkedIngredientIds.length ?? 0) ||
+    (!legacyCheckedOk && mismatch(session.checkedIngredientIds, state.session?.checkedIngredientIds.length ?? 0)) ||
     (session.snapshot != null && !state.session?.snapshot))) return true;
   return mismatch(data.works, state.works.length) ||
     mismatch(data.customRecipes, state.customRecipes.length) ||
@@ -364,8 +379,12 @@ export function hasIncompleteRecords(raw: unknown, state: AppPersistedState): bo
     Boolean(data.session && !state.session) ||
     Boolean(data.tweaks != null && !logs) ||
     Object.entries(logs ?? {}).some(([id, t]) => {
-      const saved = record(t)?.logs;
-      return !record(t) || mismatch(saved, state.tweaks[id]?.logs?.length ?? 0) ||
+      const entry = record(t);
+      const saved = entry?.logs;
+      if (!entry) return true;
+      // v1.8.1 删除自建配方时未同步清理 tweaks[id]，升级旧版本时允许丢弃已删配方的孤儿微调记录，避免永久锁死只读
+      if (isLegacy && !knownRecipeIds.has(id) && (saved == null || Array.isArray(saved))) return false;
+      return mismatch(saved, state.tweaks[id]?.logs?.length ?? 0) ||
         rows(saved).some((l, i) => l.snapshot != null && !state.tweaks[id]?.logs[i]?.snapshot);
     }) ||
     rows(data.works).some((w, i) => w.photoDataUrl !== state.works[i]?.photoDataUrl) ||
@@ -374,12 +393,21 @@ export function hasIncompleteRecords(raw: unknown, state: AppPersistedState): bo
       return !target || mismatch(r.ingredients, target.ingredients.length) ||
         (r.baseTemp != null && r.baseTemp !== target.baseTemp) ||
         (r.baseBakeMinutes != null && r.baseBakeMinutes !== target.baseBakeMinutes) ||
-        rows(r.ingredients).some((item,n) => item.id !== target.ingredients[n]?.id ||
-          (data.version === CURRENT_SCHEMA_VERSION && !str(item.unit).trim())) ||
+        rows(r.ingredients).some((item,n) => {
+          const actualId = target.ingredients[n]?.id;
+          const legacyDedupRename = isLegacy && typeof item.id === 'string' && !!item.id.trim() &&
+            typeof actualId === 'string' && actualId.startsWith(item.id + '_');
+          return (item.id !== actualId && !legacyDedupRename) ||
+            (data.version === CURRENT_SCHEMA_VERSION && !str(item.unit).trim());
+        }) ||
         mismatch(r.steps, target.steps.length) ||
         rows(r.steps).some((source,n) => {
           const step = target.steps[n];
-          if (!step || mismatch(source.ingredientIds,step.ingredientIds.length) ||
+          if (!step) return true;
+          const legacyStepIdsOk = isLegacy && Array.isArray(source.ingredientIds) &&
+            source.ingredientIds.every(item => typeof item === 'string' && !!item.trim()) &&
+            strings(source.ingredientIds).length === step.ingredientIds.length;
+          if ((!legacyStepIdsOk && mismatch(source.ingredientIds,step.ingredientIds.length)) ||
               (source.ovenTempBase != null && source.ovenTempBase !== step.ovenTempBase) ||
               (source.timerPreset != null && !step.timerPreset) ||
               mismatch(source.additionalTimers,step.additionalTimers?.length ?? 0)) return true;

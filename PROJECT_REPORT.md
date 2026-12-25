@@ -1,6 +1,6 @@
-# 甜帮帮 项目汇报文档（v1.8.1）
+# 甜帮帮 项目汇报文档（v2.0.0-rc.1 预发布修复版）
 
-> **项目定位**：面向烘焙新手与居家料理爱好者的轻量化实用工具（独立安卓 APK + PWA，兼容一加 ColorOS、iQOO OriginOS 及 Android 7.0~15 全机型）。在甜品烘焙主线基础上新增独立**「搭一搭」**全品类食材搭配专区（不限甜品，火锅底料/剩菜/烘焙余料均支持单品找搭档、清冰箱与一键生成分步教程）。**内置默认智谱大模型（优先 `glm-5.3-flash` 深度思考联网，额度耗尽/限流/超时自动无缝切换免费模型 `glm-4-flash-250414` → `glm-4-flash`）与封面生图接口，任何人下载即用**。  
+> **项目定位**：面向烘焙新手与居家料理爱好者的轻量化实用工具（独立安卓 APK + PWA，兼容一加 ColorOS、iQOO OriginOS 及 Android 7.0~15 全机型）。公开正式版基线仍为 `v1.8.1`，当前开发预览版为 `v2.0.0-rc.1`（预览包名 `com.bakelite.kitchen.preview`，`versionCode=17`；Release 正式配置已隔离为 `versionName="2.0.0"`）。支持 530 款全离线实拍甜品教程、独立「搭一搭」食材搭配专区、30 款精选备料反算与采购单、上桌时间倒排计划、历史成功复刻快照、以及可选 Android 原生后台计时通知。
 > **视觉风格**：温暖治愈奶油日系风（`#FBF6EE` 鲜奶油暖纸底 + `#2B1F17` 深烘浓缩主字，对比度 14.3:1 AAA，深焦糖主按钮 `#9E4615` 对比度 ~6.3:1）。
 
 ---
@@ -9,7 +9,7 @@
 
 ```mermaid
 flowchart TD
-  AndroidShell["安卓原生壳 MainActivity.java (WindowInsets避让 / 侧滑返回 / 音量键翻页 / 常亮 / 闹钟响铃震动 / 分块备份导出与FileProvider系统分享)"] --> WebView["Capacitor 6 本地离线 WebView"]
+  AndroidShell["安卓原生壳 MainActivity.java + KitchenReminders.java + KitchenTimerReceiver.java (WindowInsets避让 / 后台精确闹钟与锁屏可见通知 / 升级与重启恢复 / 音量键翻页 / 分块备份导出)"] --> WebView["Capacitor 6 本地离线 WebView"]
   WebView --> App["全局状态与 5 Tab 导航容器 App.tsx"]
 
   subgraph UI["精简界面层 src/components/"]
@@ -29,13 +29,15 @@ flowchart TD
     PairEng["离线食材搭配打分引擎 src/utils/pairingEngine.ts"]
     AiPair["AI实时搭配与家常教程生成 src/utils/aiPairingService.ts"]
     AiSvc["AI主厨暖暖/专家陈师傅引擎 src/utils/aiRecipeService.ts (自动调用本地RAG)"]
-    Math["模具/家常人份与温差引擎 src/utils/bakingMath.ts"]
+    Math["模具/家常人份与温差引擎 src/utils/bakingMath.ts + formula.ts + recipeModel.ts + timers.ts"]
+    Plan["库存盘点与倒排计划 src/utils/pantry.ts + mealPlan.ts"]
     Rag["本地离线RAG与上下文构建 src/utils/ragEngine.ts"]
     ImgUtil["前端轻量照片压缩 src/utils/imageUtils.ts"]
     Device["原生闹钟响铃震动与设备桥接 src/utils/kitchenDevice.ts"]
-    Storage["脱敏序列化与兼容校验 src/utils/storage.ts (Schema v3)"]
+    Storage["脱敏序列化与兼容校验 src/utils/storage.ts (Schema v4 / v1.8.1 平滑升级)"]
     IdbStore["大容量分离持久化 src/utils/idbStorage.ts (IndexedDB kv+media / 无损迁移)"]
     NativeBk["跨端分块导出与系统分享 src/utils/nativeBackup.ts"]
+    SwCache["PWA 离线双桶缓存 public/sw.js (壳缓存 + 独立食谱配图缓存)"]
     Logger["运行日志 src/utils/logger.ts"]
   end
 
@@ -56,8 +58,10 @@ flowchart TD
   Overlays --> AiSvc
   AiSvc --> Rag
   Detail --> Math
+  Detail --> Plan
   Detail --> ImgUtil
   Cook --> Math
+  Cook --> Plan
   Cook --> Device
   Cook --> ImgUtil
   Tab3 --> ImgUtil
@@ -86,7 +90,10 @@ flowchart TD
 | `src/utils/aiPairingService.ts` | 独立 AI 食材搭配与一键生成完整教程服务（默认免多余联网检索提速、支持换一批去重、`AbortController` 取消、大白话错误映射，并按甜品/家常料理自动区分模具与 `1/2/4人份` 归一化） |
 | `src/components/PairingView.tsx` & `src/components/RecordsView.tsx` | 独立一级「搭一搭」页面（离线可逛、轻盈吃法卡片、吸底悬浮加载/报错条、一键生成/直达教程）及「记录」单顶栏合并容器（顶部切换成品相册与微调本，老数据零迁移） |
 | `release/TianBangBang-v1.8.1-universal-release.apk` | 已签名通用安卓 Release 安装包（`versionCode=16 / v1.8.1`，`30.46 MB`，含 530 款全离线高清实拍成品图与全量计量审计修正后的完整教程，已通过 `apksigner verify` v2 验签，与历史正式版同一证书，支持无损覆盖升级） |
-| `src/data/recipes_500.json` & `public/recipes/library_singles/dessert_001..500.webp` | 扩充 500 款常见中西日式甜品纯中文结构化教程（1,453 KB，Vite 独立拆包 `recipes-library`，gzip `232.68 KB`）与对应 500 张统一暖奶油日系自然光 `720×450` 实拍单图（`23.45 MB`，零文字水印白边） |
+| `src/data/recipes_500.json` & `public/recipes/library_singles/dessert_001..500.webp` | 扩充 500 款常见中西日式甜品纯中文结构化教程（`recipes-library` 独立拆包，已实现全库 0 配料缺口、0 食品安全告警、0 烤时冲突、0 未匹配定时）与对应 500 张暖奶油日系自然光 `720×450` 实拍单图 |
+| `src/utils/formula.ts`、`recipeModel.ts`、`timers.ts`、`pantry.ts`、`mealPlan.ts` | 配方快照（支持历史成功复刻）、分步配料归组与总量提示、按截止时刻运行的计时器与停用旧预设隔离、30 款精选库存反算/采购单、以及上桌倒排计划 |
+| `android/app/src/main/java/com/bakelite/kitchen/KitchenReminders.java` & `KitchenTimerReceiver.java` | Android 后台厨房计时通知引擎（幂等重建 `kitchen_timers` 通道、锁屏公开显示 `VISIBILITY_PUBLIC`、精确闹钟与回退调度、以及 `MY_PACKAGE_REPLACED`/`BOOT_COMPLETED` 自动重建） |
+| `public/sw.js` | PWA 离线 Service Worker：分离 `bakelite-shell-__BUILD__` 应用壳缓存与 `bakelite-recipes-media-v1` 独立配方配图缓存，发版更新不清空已缓存离线食谱图 |
 | `docs/甜帮帮_500种常见甜品素材库.xlsx` | 500 款新增甜品全量台账（含总览公式统计、500 种甜品清单、125 张四宫格生图计划、原 30 款去重基准，全量同步 `500/500 已出图` 与 `500/500 已完成教程`） |
 | `src/utils/idbStorage.ts` | IndexedDB 大容量持久化引擎（`bakelite_kitchen_db`：`kv` 轻量元数据表 + `media` 独立图片表），支持旧版 `localStorage` 回读校验后无损自动迁移、双 32 位指纹增量写盘、删除成品自动清理孤儿图片与串行合并写队列，突破 5 MB 上限 |
 | `src/utils/nativeBackup.ts` | 跨平台备份导出封装：安卓端通过 `BakeLiteNative` 按 256 KB 分块流式写入（低内存支持百兆级备份），支持免权限直存 `下载/甜帮帮`、Android 7~9 SAF 兜底与系统分享面板；Web 端回退 Web Share / Blob 下载 |
@@ -131,25 +138,28 @@ flowchart TD
 
 ---
 
-## 4. 测试用例与 APK 校验结果
+## 4. 测试用例与校验结果
 
 ### 执行命令
 ```powershell
-npm test
-npm run build
-npx cap sync android
-gradle assembleDebug --no-daemon
+node scripts/audit_recipe_steps.mjs
+npm test -- --maxWorkers=2
+npm run build:preview
+gradle :app:compilePreviewJavaWithJavac :app:compileReleaseJavaWithJavac :app:lintVitalPreview --no-daemon
 ```
 
-### 实测结果
-- **单元测试（Vitest：9 个测试文件，73 / 73 全部通过）**：
-  - `src/utils/__tests__/bakingMath.test.ts`（13/13 通过）：**全部 530 款内置配方完整性校验 + 新增全量计量合理性自动化防线**（拦截蛋类离散 > 8 个、吉利丁 > 4 片、盐用勺、离散单位 > 24、模糊单位、非食材混入及步骤内部编号泄露）、内置与自定义模具换算、家常料理 `1/2/4人份` 换算与类型识别、小克重保位、三级温控优先级、测温反推与漂移检测。
-  - `src/utils/__tests__/recipeSearch.test.ts`（3/3 通过）：验证 530 款大库中搜索 `"焦糖"` 只返回焦糖相关配方（58 款精准命中）、跨分类不受旧筛选胶囊干扰、无搜索词正常按分类筛选。
-  - 其余 7 组测试（`idbAndBackup` 9/9、`pairingEngine` 6/6、`aiPairingService` 6/6、`ragEngine` 5/5、`aiRecipeService` 15/15、`storage` 12/12、`batchB` 4/4）全部通过。
-- **前端构建与 v1.8.1 正式 APK 校验**：
-  - 封面与计量审计：原 30 款 + 新增 500 款全部实拍 WebP 封面 0 缺失，530 款计量合理性复核 0 异常。
-  - 前端构建：`tsc -b && vite build` 零报错通过（3.28s，`recipes-library` 独立分包 gzip `232.93 KB`）。
-  - 安卓编译：`npx cap sync android` + `gradle assembleRelease --no-daemon` 打包成功，正式包 `release/TianBangBang-v1.8.1-universal-release.apk`（`31,939,873` 字节 / `30.46 MB`，SHA-256 `402da519c6656fee9cd2cf77bd1274797eec647617882a40e0a78f64e588e7c7`）通过 `apksigner verify` v2 正式验签（证书 SHA-256 `96b8eacebe539c0f1557ea7b2eb6adb2873bebd7cd3ea66de7af4032e85b2e94`，与历史正式版完全一致）。
+### 实测结果（2026-12-25）
+- **500 款扩展库全量结构与安全审计（`audit_recipe_steps.mjs`）**：
+  - `recipes: 500`、`steps: 2,156`、`timerPresets: 1,516`、`explicitTimes: 1,097`
+  - **`recipesWithGaps: 0`**（由 41 清零）、**`ingredientsWithoutStep: 0`**（由 56 清零）、**`invalidReferences: 0`**、**`structuralErrors: 0`**、**`safetyWarnings: 0`**（由 94 清零）、**`unmatchedTimes: 0`**、**`bakeConflicts: 0`**（由 1 清零）。
+- **单元测试（Vitest：16 个测试文件，547 / 547 全部通过）**：
+  - `recipeReview.test.ts`（208/208 通过）：覆盖全库 500 款零未分配配料、零食品安全告警、全免烤箱食谱生料熟制断言、全部带烤温配方主烤秒数零冲突、分步用量提示、冷却排程与旧泡芙快照向后兼容。
+  - `timingReview.test.ts`（157/157 通过）：逐条锁定扩展库步骤计时顺序、分段烘烤累加、旧快照补齐与空气炸锅独立温控。
+  - `backupIntegrity.test.ts`（17/17 通过）与 `idbAndBackup.test.ts`（16/16 通过）：含新增的 **`v1.8.1`（Schema v3）覆盖升级回归用例**（验证已删自建配方孤儿微调、AI 搭菜重名配料 ID 及优化后内置配方会话均无损平滑升级且不锁死只读，同时 Schema v4 仍维持严格防损拦截）。
+  - 其余 12 组测试（`generatedRecipeIntegrity` 47、`kitchenRelease` 19、`aiRecipeService` 16、`review` 13、`bakingMath` 13、`storage` 12、`aiPairingService` 6、`pairingEngine` 6、`ragEngine` 5、`timerDelivery` 5、`batchB` 4、`recipeSearch` 3）全部通过。
+- **前端构建与 Android 原生校验**：
+  - `npm run build:preview`（`tsc -b && vite build --mode preview`）：零报错通过（3.73s，`recipes-library` 独立分包 gzip `295.37 KB`，`dist/sw.js` 正确注入 `MEDIA_CACHE_NAME`）。
+  - Android Gradle（JDK 17 / SDK 35 / Gradle 8.10.2）：`:app:compilePreviewJavaWithJavac`、`:app:compileReleaseJavaWithJavac` 与 `:app:lintVitalPreview` 均 `BUILD SUCCESSFUL`（本次未签发正式 Release APK，公开正式版仍以 `v1.8.1` 为准）。
 
 ---
 
@@ -170,6 +180,7 @@ gradle assembleDebug --no-daemon
 
 | 日期 | 改动内容 | 涉及文件 | 变更原因 |
 | :--- | :--- | :--- | :--- |
+| 2026-12-25 | **v2.0.0-rc.1 预发布评审阻断项全量清零（138 款食谱安全闭环 + 存储升级防锁死 + Android 后台提醒与 SW 缓存加固）**：1) **配方数据全量清零（共升级 138 款）**：修复 41 款缺引用与 94 款 `heatWarning` 配方（并集 126 款 + `lib_451`/`lib_381`），另顺手清除全库扫描发现的 6 款隐性生低粉（`lib_050/051/053/262/406/417`）与 4 款漏网未熟制免烤配方（`lib_170/264/402/462`）；剔除冷食中错误混入的生低粉与生鸡蛋、补齐糯米糍/冰皮/团子/烤大福/发糕/柠檬凝乳/卡仕达/巴斯克的蒸煮煎烤熟制步骤、将不明碱水替换为安全食用小苏打沸水烫煮；`audit_recipe_steps.mjs` 实现 **0 缺口、0 食品安全告警、0 烤时冲突、0 未匹配定时**；2) **修复 P0 `v1.8.1` 升级只读锁死 Bug**：更新 `storage.ts`（`normalizeState` 与 `hasIncompleteRecords`），在升级 `version < 4` 旧数据时平滑兼容 `v1.8.1` 已删自建配方遗留的孤儿 `tweaks`、`aiPairingService` 重名配料 ID/步骤重复引用及内置配方升级后的会话步骤与勾选列表，避免升级后锁死只读或拒收合法旧备份（同时保持 Schema v4 严格校验不变）；3) **修复 P1 Android 后台计时缺陷**：`KitchenReminders.java` 抽取 `ensureChannel()` 在 `setEnabled`/`refresh`/`notifyDue` 幂等建通道防备份恢复静默丢通知，将锁屏可见性改为 `VISIBILITY_PUBLIC`；`AndroidManifest.xml` 为 `KitchenTimerReceiver` 增加 `MY_PACKAGE_REPLACED` 与 `BOOT_COMPLETED`（含 `RECEIVE_BOOT_COMPLETED` 权限）实现升级/重启自动重排闹钟；4) **修复 P2 缓存/版本/设置细节**：`public/sw.js` 拆分独立 `bakelite-recipes-media-v1` 图片缓存防止壳更新清空离线食谱图；`android/app/build.gradle` 将 `-rc.1` 移入 `preview` 的 `versionNameSuffix`，保证 Release `versionName` 为 `2.0.0`；`OvenProfileView.tsx` 在未预置密钥时改显示「重置地址」（保留已填密钥）防误清；5) 同步强化全部测试至 **16 文件 547/547 通过**，并通过 `build:preview` 与 Android Preview/Release Java 编译及 `lintVitalPreview` 校验 | `src/data/recipes_500.json`, `src/utils/storage.ts`, `src/components/OvenProfileView.tsx`, `public/sw.js`, `android/app/build.gradle`, `android/app/src/main/AndroidManifest.xml`, `android/app/src/main/java/com/bakelite/kitchen/KitchenReminders.java`, `src/utils/__tests__/recipeReview.test.ts`, `src/utils/__tests__/timingReview.test.ts`, `src/utils/__tests__/aiRecipeService.test.ts`, `src/utils/__tests__/backupIntegrity.test.ts`, `src/utils/__tests__/idbAndBackup.test.ts`, `scripts/preview_smoke.py`, `PROJECT_REPORT.md`, `docs/DATA_REVIEW.md`, `HANDOFF.md`, `TODO.md`, `CHANGELOG.md` | 落地发布前只读审查识别的全部高优数据安全缺口与 P0/P1/P2 工程缺陷，扫清 `v2.0.0` 正式发版前阻断项 |
 | 2026-12-22 | **v1.8.1 全量 500 份新增食谱计量深度审计热修 + 自动化防线**：1) 逐条核对原方与步骤，精准修正 **44 张蛋类离散异常**（36 张全蛋液 `50/100个` → `50g/100g` + 新手颗数备注，3 张分蛋配方 `lib_005/136/315` → `2个`，2 张蛋黄 `lib_040/059` → `100g`，2 张咸蛋黄 `lib_069/445` → `50g/30g`，移除 `lib_330` 步骤未使用的多余鸡蛋）；2) 同步清零同源“克重误标为离散单位”隐患：127 处吉利丁片 `5/10/15片` → `5/10/15g`、90 处盐/香草精/炼乳等 `勺` 异常 → `g/ml`、16 处奥利奥/栗子/草莓/棉花糖等 `个/颗` → `g`、9 处模糊单位修正、14 处非食材工具移入 `tools`、5 处步骤正文内部编号（`i1..i8`）泄露与 9 处步骤数量描述同步修正；3) 在 `bakingMath.test.ts` 新增全量 530 款配方计量合理性单测防线（73/73 全绿）；4) 升级 `versionCode=16 / v1.8.1`，签发验签 `TianBangBang-v1.8.1-universal-release.apk` 并发布 GitHub Release | `src/data/recipes_500.json`, `src/utils/__tests__/bakingMath.test.ts`, `android/app/build.gradle`, `README.md`, `CHANGELOG.md`, `PROJECT_REPORT.md`, `release/TianBangBang-v1.8.1-universal-release.apk` | 响应用户发现新增 500 份食谱中 42 张鸡蛋写为 50/100 个的问题，顺藤摸瓜根治全部同源离散单位误标与步骤残留，杜绝误导烘焙新手 |
 | 2026-12-22 | **v1.8.0 530 款全离线实拍甜品大全集正式发布**：1) 在首批 300 款基础上再扩充 200 款常见甜品，形成总计 **500 款新增常见甜品**（10 大类 × 50 款，与原 30 款零重复、全库零重名，合计 **530 款全离线内置配方**），完成 125 张四宫格与 **500/500 张 `720×450` 实拍单图 WebP**（`23.45 MB`，零水印、零白边，四宫格原图仅归档 D 盘不占安装包体积）及 4 表联动 Excel 台账同步；2) 为全部 500 款甜品生成并通过全量体检审计的纯中文结构化教程 `src/data/recipes_500.json`（含模具基准、克重原料、步骤温度计时与防翻车要点）；3) 扩展 `中式糕点 / 中式糖水 / 糖果小吃` 三大分类与持久化白名单，配方画册接入渐进分页（36 款/页）并移除卡片 `AI` 角标，优化专家陈师傅动态检索 40 款相关配方摘要，Vite 将大配方库拆分为独立 `recipes-library` chunk；4) 升级至 `versionCode=15 / v1.8.0`，72/72 单测全绿，签发并通过 `apksigner` v2 验签 `release/TianBangBang-v1.8.0-universal-release.apk`（`30.46 MB`），更新文档并发布 GitHub Release `v1.8.0` | `src/data/recipes_500.json`, `src/data/recipes.ts`, `src/types/baking.ts`, `src/utils/storage.ts`, `src/utils/aiRecipeService.ts`, `src/components/RecipeListView.tsx`, `src/components/GuideSheet.tsx`, `src/components/AiRecipeCreatorSheet.tsx`, `vite.config.ts`, `public/recipes/library_singles/dessert_001.webp..dessert_500.webp`, `docs/甜帮帮_500种常见甜品素材库.xlsx`, `android/app/build.gradle`, `src/utils/__tests__/bakingMath.test.ts`, `src/utils/__tests__/recipeSearch.test.ts`, `README.md`, `CHANGELOG.md`, `PROJECT_REPORT.md`, `release/TianBangBang-v1.8.0-universal-release.apk` | 满足用户扩充 500 款常见甜品实拍图与对应完整教程、打包新版本安卓正式安装包并发布至 GitHub 的需求 |
 | 2026-12-22 | **移除配方卡片右上角 `AI` 提示角标 + 扩充 300 种常见甜品素材库（75 张四宫格 + 300 张单图）**：1) 修改 `RecipeListView.tsx` 移除卡片右上角黑底 `AI` 角标（同时所有已微调配方正常显示「已微调」），通过 `tsc --noEmit` 与 72/72 单元测试；2) 梳理与现有 30 款零重复的 300 种常见甜品（10 大类 × 30 款），生成带动态统计公式的 Excel 记录表并双份存档；3) 按甜帮帮暖奶油日系自然光实拍风与无文字无水印规范，通过 `gpt-image-2.6-flare` 分批（每批 ≤ 10 次请求）完成全部 75 张 2×2 四宫格 WebP（`1536×1024`，共 19.41 MB）双份落盘并回写 Excel 出图状态；4) 智能检测中缝白线并去白边，将 75 张四宫格无损裁切为 300 张 `720×450` 单图 WebP（共 15.02 MB，0 白边告警）并附带 `单图索引.csv` 双份归档 | `src/components/RecipeListView.tsx`, `docs/甜帮帮_300种常见甜品素材库.xlsx`, `public/recipes/library_grid/grid_01.webp..grid_75.webp`, `public/recipes/library_singles/dessert_001.webp..dessert_300.webp`, `PROJECT_REPORT.md` | 满足用户扩充 300 种常见甜品统一风格视觉素材库、切回单图并去除界面 `AI` 提示角标的需求 |

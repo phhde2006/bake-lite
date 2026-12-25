@@ -413,6 +413,55 @@ describe('IndexedDB 媒体分离存储与无损迁移', () => {
     expect(stats.customRecipeCount).toBe(2);
     expect(stats.estimatedBytes).toBeGreaterThan(100);
   });
+
+  it('v1.8.1 IndexedDB 已有数据包含已删自建配方孤儿微调与重名配料 ID 时，覆盖升级不锁死且可正常写入', async () => {
+    const idb = createMockIndexedDb();
+    vi.stubGlobal('localStorage', createMemoryLocalStorage().storage);
+    vi.stubGlobal('indexedDB', idb.factory);
+
+    // 模拟 v1.8.1 直接留在 IndexedDB 中的 schema version 3 状态
+    idb.stores.set(IDB_KV_STORE, new Map<string, unknown>([
+      [IDB_STATE_KEY, {
+        version: 3,
+        onboardingDone: true,
+        oven: { name: 'v1.8.1 烤箱', offsetC: 10 },
+        customRecipes: [
+          {
+            id: 'pair_old_1',
+            name: '旧版干锅',
+            category: '家常料理',
+            recipeKind: 'culinary',
+            ingredients: [
+              { id: 'i1', name: '土豆', amount: 200, unit: '克' },
+              { id: 'i1', name: '青椒', amount: 80, unit: '克' }
+            ],
+            steps: [{ instruction: '大火爆炒', ingredientIds: ['i1', 'i1'] }]
+          }
+        ],
+        tweaks: {
+          deleted_custom_old: {
+            recipeId: 'deleted_custom_old',
+            status: 'tuning',
+            activeLogId: 'l1',
+            logs: [{ id: 'l1', date: '12-18', runNo: 1, statusTag: '略甜', isPerfect: false, moldId: 'round_6', sugarDelta: -5, note: '旧记录' }]
+          }
+        },
+        works: [],
+        session: null
+      }]
+    ]));
+    idb.stores.set(IDB_MEDIA_STORE, new Map());
+
+    const boot = await hydrateAppState();
+    expect(boot.backend).toBe('indexeddb');
+    expect(boot.warning).toBeUndefined();
+    expect(boot.state.tweaks.deleted_custom_old).toBeUndefined();
+    expect(boot.state.customRecipes[0].ingredients.map(i => i.id)).toEqual(['i1', 'i1_2']);
+
+    // 升级后可以正常落盘写入新状态（未陷入只读锁死）
+    const next = { ...boot.state, oven: { ...boot.state.oven, offsetC: 15 } };
+    expect(await persistAppState(next)).toMatchObject({ ok: true });
+  });
 });
 
 describe('安卓原生分块备份导出与系统分享', () => {

@@ -6,6 +6,14 @@
 
 ## [未发布]
 
+### v2.0.0-rc.1 · 2026-12-25 · 扩展库全量清零与预发布工程加固
+
+- **500 款扩展配方数据与食品安全全量清零（共升级 138 款）**：补齐全部 41 款缺引用与 94 款 `heatWarning` 配方，并额外清除全库扫描发现的 10 款隐性生低粉或未熟免烤配方；剔除冷食中误加的生面粉/生鸡蛋，补齐雪媚娘、冰皮月饼、糯米糍、三色团子、烤大福、巴斯克、发糕与柠檬凝乳的蒸煮煎烤熟制步骤，碱水面包统一改用安全食用小苏打沸水烫面；`audit_recipe_steps.mjs` 实现 0 缺口、0 安全告警、0 烤时冲突、0 未匹配时长，新增全库免烤箱生料熟制自动化单测防线。
+- **修复 `v1.8.1` 覆盖升级与备份恢复只读锁死 Bug（P0）**：`storage.ts` 针对 `version < 4` 历史数据平滑兼容已删自建配方孤儿微调、旧版 AI 搭菜重名配料 ID/步骤重复引用及内置配方优化后的会话进度，不再在升级后误锁只读或拒收合法旧备份（Schema v4 仍维持严格防损校验）。
+- **加固 Android 后台计时通知（P1）**：`KitchenReminders.java` 增加幂等 `ensureChannel()` 防止备份恢复后丢失通知通道，并将锁屏可见性提升为 `VISIBILITY_PUBLIC`；`AndroidManifest.xml` 为 `KitchenTimerReceiver` 增加 `MY_PACKAGE_REPLACED` 与 `BOOT_COMPLETED` 自动重建闹钟。
+- **离线图片缓存与构建细节优化（P2）**：`public/sw.js` 拆出独立 `bakelite-recipes-media-v1` 持久化图缓存，发版更新壳不再清空离线食谱照片；`android/app/build.gradle` 将 `-rc.1` 隔离至 `preview` 的 `versionNameSuffix`（Release 保持 `2.0.0`）；`OvenProfileView.tsx` 在未预置密钥时改提供「重置地址」防止误清空用户已填密钥。
+- **验证**：Vitest 16 文件 **547/547 通过**，`npm run build:preview` 零报错，Gradle `:app:compilePreviewJavaWithJavac` / `:app:compileReleaseJavaWithJavac` / `:app:lintVitalPreview` 全部 `BUILD SUCCESSFUL`。
+
 ### v2.0.0-rc.1 · 2026-12-24 · DATA-01 与制作流程修订
 
 - 修正空气炸锅焦糖烤香蕉、玉米面黄金发糕、开心果脆皮泡芙等配方的步骤、食材归属和计时。纠正两处与配料表冲突的「无糖」「无油」名称。保留原配料 ID、数量和单位。扩展库剩余 41 款、56 项缺口均有[逐项说明](docs/DATA_REVIEW.md)。

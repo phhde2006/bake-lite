@@ -71,14 +71,20 @@ final class KitchenReminders {
         return !inexact && exact(c.getSystemService(AlarmManager.class)) ? "exact" : "inexact";
     }
 
+    private static void ensureChannel(Context c) {
+        if (Build.VERSION.SDK_INT < 26) return;
+        NotificationManager nm = c.getSystemService(NotificationManager.class);
+        if (nm == null) return;
+        NotificationChannel channel = new NotificationChannel(CHANNEL, "厨房计时到期",
+                NotificationManager.IMPORTANCE_HIGH);
+        channel.enableVibration(true);
+        channel.setLockscreenVisibility(NotificationCompat.VISIBILITY_PUBLIC);
+        nm.createNotificationChannel(channel);
+    }
+
     static synchronized void setEnabled(Context c, boolean enabled) {
         store(c).edit().putBoolean(ENABLED, enabled).apply();
-        if (enabled && Build.VERSION.SDK_INT >= 26) {
-            NotificationChannel channel = new NotificationChannel(CHANNEL, "厨房计时到期",
-                    NotificationManager.IMPORTANCE_HIGH);
-            channel.enableVibration(true);
-            c.getSystemService(NotificationManager.class).createNotificationChannel(channel);
-        }
+        if (enabled) ensureChannel(c);
         refresh(c);
     }
 
@@ -137,6 +143,7 @@ final class KitchenReminders {
         try {
             JSONObject entries = load(c);
             boolean enabled = store(c).getBoolean(ENABLED, false);
+            if (enabled) ensureChannel(c);
             boolean allowed = enabled && canNotify(c);
             long now = System.currentTimeMillis();
             long next = Long.MAX_VALUE;
@@ -191,6 +198,7 @@ final class KitchenReminders {
     }
 
     private static void notifyDue(Context c, JSONObject entry) throws JSONException {
+        ensureChannel(c);
         Intent open = new Intent(c, MainActivity.class)
                 .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
         PendingIntent tap = PendingIntent.getActivity(c, 0, open,
@@ -201,7 +209,7 @@ final class KitchenReminders {
                 .setContentText(entry.getString("label"))
                 .setCategory(NotificationCompat.CATEGORY_ALARM)
                 .setPriority(NotificationCompat.PRIORITY_HIGH)
-                .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+                .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
                 .setDefaults(NotificationCompat.DEFAULT_ALL)
                 .setWhen(entry.getLong("at"))
                 .setOnlyAlertOnce(true)

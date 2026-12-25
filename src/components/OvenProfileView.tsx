@@ -727,16 +727,36 @@ export const OvenProfileView: React.FC<OvenProfileViewProps> = ({
         <div className="space-y-3 text-xs">
           <div className="p-3 rounded-2xl bg-[#E7F4ED] border border-[#A8D7BE] text-[#2D7452] flex items-center justify-between gap-2">
             <span className="font-bold">{hasDefaultChat ? '可选择默认服务，也可填写自己的配置' : '当前版本未预置对话密钥，离线配方和本地智库可直接使用'}</span>
-            <button
-              type="button"
-              onClick={() => {
-                setAiDraft(createDefaultAiConfig());
-                onToast('已填入默认设置，保存配置后生效');
-              }}
-              className="px-2.5 py-1 rounded-xl bg-[#2D7452] text-white font-bold shrink-0 cursor-pointer"
-            >
-              恢复默认
-            </button>
+            {hasDefaultChat ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setAiDraft(createDefaultAiConfig());
+                  onToast('已填入默认设置，保存配置后生效');
+                }}
+                className="px-2.5 py-1 rounded-xl bg-[#2D7452] text-white font-bold shrink-0 cursor-pointer"
+              >
+                恢复默认
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => {
+                  const base = createDefaultAiConfig();
+                  setAiDraft({
+                    ...aiDraft,
+                    baseUrl: base.baseUrl,
+                    model: base.model,
+                    imageBaseUrl: base.imageBaseUrl,
+                    imageModel: base.imageModel
+                  });
+                  onToast('已重置默认接口地址（保留已填密钥），保存后生效');
+                }}
+                className="px-2.5 py-1 rounded-xl bg-white border border-[#A8D7BE] text-[#2D7452] font-bold shrink-0 cursor-pointer"
+              >
+                重置地址
+              </button>
+            )}
           </div>
 
           <div className="p-3.5 rounded-2xl bg-white border border-[#E8DDD0] space-y-2.5">

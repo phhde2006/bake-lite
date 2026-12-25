@@ -107,4 +107,68 @@ describe('备份数据关联检查', () => {
     state.aiConfig.enableWebSearch = true;
     expect(restoreLocalServices(state,current).aiConfig).toEqual(current);
   });
+
+  it('v1.8.1 覆盖升级：兼容已删自建配方的孤儿微调、AI 搭菜重名配料 ID 与已优化内置配方会话，不锁死只读', () => {
+    const legacyV3 = {
+      app: '甜帮帮',
+      schemaVersion: 3,
+      data: {
+        version: 3,
+        oven: { name: '老烤箱', offsetC: 10 },
+        customRecipes: [
+          {
+            id: 'pair_legacy_1',
+            name: '旧版香锅',
+            category: '家常料理',
+            recipeKind: 'culinary',
+            ingredients: [
+              { id: 'ing_1', name: '土豆', amount: 200, unit: '克' },
+              { id: 'ing_1', name: '莲藕', amount: 150, unit: '克' }
+            ],
+            steps: [{ instruction: '翻炒均匀', ingredientIds: ['ing_1', 'ing_1'] }]
+          }
+        ],
+        tweaks: {
+          chiffon: {
+            recipeId: 'chiffon',
+            status: 'finalized',
+            activeLogId: 'l1',
+            logs: [{ id: 'l1', date: '12-20', runNo: 1, statusTag: '完美定版', isPerfect: true, moldId: 'round_6', sugarDelta: -5, note: '正好' }]
+          },
+          deleted_custom_v181: {
+            recipeId: 'deleted_custom_v181',
+            status: 'tuning',
+            activeLogId: 'old_l1',
+            logs: [{ id: 'old_l1', date: '12-19', runNo: 1, statusTag: '略甜', isPerfect: false, moldId: 'round_6', sugarDelta: 0, note: '历史孤儿' }]
+          }
+        },
+        session: {
+          recipeId: 'lib_037',
+          moldId: 'round_6',
+          stepIdx: 4, // v1.8.1 时 lib_037 有 5 步，优化后为 4 步
+          useMyTweak: false,
+          suspended: true,
+          startedAt: '2026-12-20',
+          checkedIngredientIds: ['i1', 'i3'] // i3 低筋面粉已在 v2.0.0 中移除
+        },
+        works: []
+      }
+    };
+    const parsed = check(legacyV3);
+    expect(parsed.incomplete).toBe(false);
+    expect(parsed.state.tweaks.chiffon?.logs).toHaveLength(1);
+    expect(parsed.state.tweaks.deleted_custom_v181).toBeUndefined();
+    expect(parsed.state.customRecipes[0].ingredients.map(i => i.id)).toEqual(['ing_1', 'ing_1_2']);
+    expect(parsed.state.customRecipes[0].steps[0].ingredientIds).toEqual(['ing_1']);
+    expect(parsed.state.session?.stepIdx).toBe(3);
+    expect(parsed.state.session?.checkedIngredientIds).toEqual(['i1']);
+
+    // 同样的异常如果出现在当前 Schema v4 备份中仍应严格拦截，防止掩盖新版本损坏
+    const corruptV4 = check({
+      ...legacyV3.data,
+      version: 4,
+      session: null
+    });
+    expect(corruptV4.incomplete).toBe(true);
+  });
 });
