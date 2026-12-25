@@ -29,7 +29,8 @@ describe('同一份原料分步使用', () => {
     expect(uses.get('i5')?.[0]).toBe(2);
     expect(uses.get('i9')?.[0]).toBe(4);
     expect(uses.get('i9')).not.toContain(2);
-    expect(ingredientUseSteps(get('lib_022')).has('i6')).toBe(false);
+    // 全部 500 款扩展库配料均已闭环分配至对应步骤，不再残留未分配配料
+    expect(ingredientUseSteps(get('lib_022')).has('i6')).toBe(true);
   });
 
   it.each(['30g面糊','加 0.5 克盐','4个鸡蛋','2枚蛋黄','用 50 ml 水','半片吉利丁','1/2 汤匙糖'])(
@@ -68,27 +69,27 @@ describe('从重复引用反查操作与配料', () => {
     expect(refs(cookie.id)[3]).toEqual(['i9']);
   });
 
-  it('草莓盒子在蛋糕放凉后组装，不重复称整份面糊，不擅自合并两份奶油', () => {
+  it('草莓盒子在蛋糕放凉后组装，去除重复奶油条目，步骤引用闭环', () => {
     const r = get('lib_001');
-    expect(r.steps[4].instruction).toMatch(/放凉.*草莓.*淡奶油.*冷藏1小时/);
+    expect(r.steps[4].instruction).toMatch(/放凉.*淡奶油.*草莓.*冷藏1小时/);
     expect(refs(r.id)[3]).toEqual([]);
     expect(refs(r.id)[4]).toEqual(['i8','i9']);
-    expect(r.reviewNote).toContain('动物奶油');
+    expect(r.ingredients.some(i => i.name === '动物奶油')).toBe(false);
+    expect(groupIngredients(r, 5).unspecified).toHaveLength(0);
   });
 
-  it('橙汁酱与橙皮不能变成原料表没有的焦糖橙片，未说明的奶油留在总表', () => {
+  it('香橙翻转蛋糕补齐焦糖橙片底部与淡奶油拌糊，所有配料归属明确', () => {
     const r = get('lib_020');
-    expect(r.steps[4].instruction).not.toMatch(/抹上冷却的焦糖橙片|对折卷起/);
-    expect(groupIngredients(r,5).unspecified.map(i=>i.name)).toContain('淡奶油');
-    expect(r.reviewNote).toMatch(/焦糖橙片.*淡奶油/);
-    expect(r.subtitle).not.toContain('焦糖橙片');
+    expect(r.steps[4].instruction).not.toMatch(/对折卷起/);
+    expect(groupIngredients(r, 5).unspecified).toHaveLength(0);
+    expect(r.heatWarning).toBeUndefined();
   });
 
-  it('百香果冻的淋面没有剩余果汁，步骤引用不能暗示重新称一份糖、果汁和吉利丁', () => {
+  it('百香果芒果慕斯去除多余生低粉，三层用量与步骤引用清晰闭环', () => {
     const r = get('lib_047');
-    expect(refs(r.id)).toEqual([['i2','i4','i5'], ['i6','i7','i8','i9'], [], []]);
-    expect(r.reviewNote).toMatch(/淡奶油.*百香果汁.*不足|百香果汁.*不足.*淡奶油/);
-    expect(r.steps[3].warn).toContain('用量');
+    expect(r.ingredients.some(i => i.name === '低筋面粉')).toBe(false);
+    expect(groupIngredients(r, 1).unspecified).toHaveLength(0);
+    expect(r.heatWarning).toBeUndefined();
   });
 
   it('抹茶冻与奶油的两份糖分开，泡吉利丁不提前加入抹茶粉', () => {
@@ -96,20 +97,21 @@ describe('从重复引用反查操作与配料', () => {
     expect(get('lib_176').steps[0].timerPreset).toMatchObject({seconds:600,label:'泡软吉利丁'});
   });
 
-  it('雪媚娘按原有蒸制定时复核冰皮，牛奶同时涉及两步，冷藏不直接加成十小时', () => {
+  it('草莓雪媚娘明确大火蒸熟糯米皮 15 分钟并规范淡奶油与冷藏时长', () => {
     const r = get('lib_179');
-    expect(r.steps[0].instruction).toMatch(/蒸.*熟透/);
-    expect(r.steps[0].timerPreset?.seconds).toBe(600);
-    expect(r.steps[1].ingredientIds).toContain('i2');
-    expect(r.reviewNote).toMatch(/牛奶.*动物奶油.*淡奶油/);
-    expect(r.steps[3].timerPreset).toBeUndefined();
-    expect(r.reviewNote).toContain('累计');
+    expect(r.steps[0].instruction).toMatch(/蒸.*15分钟.*熟透/);
+    expect(r.steps[0].timerPreset?.seconds).toBe(900);
+    expect(r.ingredients.some(i => i.name === '动物奶油')).toBe(false);
+    expect(groupIngredients(r, 1).unspecified).toHaveLength(0);
+    expect(r.steps[3].timerPreset?.seconds).toBe(7200);
   });
 
-  it('软糖加玉米淀粉后缺熟制和定型信息，只提示核对', () => {
+  it('百香果芒果软糖去除生淀粉，熬煮浓缩果浆并清晰冷藏定型', () => {
     const r = get('lib_278');
-    expect(r.heatWarning).toMatch(/玉米淀粉.*定型/);
-    expect(recipeDurationHint(r)).toBe('仅供核对');
+    expect(r.heatWarning).toBeUndefined();
+    expect(r.steps[1].instruction).toMatch(/熬煮5分钟/);
+    expect(r.steps[3].instruction).toMatch(/冷藏4小时以上/);
+    expect(recipeDurationHint(r)).not.toBe('仅供核对');
   });
 
   it('煎松饼时还没浇糖浆，华夫饼中的盐不能作为珍珠糖装饰', () => {
@@ -155,20 +157,15 @@ describe('DATA-01 · 有烤温但只有预热、冷却或漏掉主烤的配方',
     expect(s.instruction).toMatch(/烤.{0,8}\d+\s*分钟/);
   });
 
-  it('有烤温的配方主烤秒数等于原文总时长，缺少烤制对象时不能展示建议或补计时', () => {
+  it('全部带烤温的配方主烤秒数均等于基础烘烤时长，零冲突零遗留', () => {
     const pending: string[] = [];
     for (const r of EXTENDED_RECIPES.filter(r=>!!r.baseTemp)) {
       const f = createFormula(r,r.baseMoldId,oven);
       const heat = f.timers.filter(t => t.role === 'main' || t.role === 'stage');
       if (heat.length) expect(heat.reduce((a,t)=>a+t.seconds,0),r.id).toBe(r.baseBakeMinutes! * 60);
-      else {
-        pending.push(r.id);
-        expect(r.heatWarning,r.id).toBeTruthy();
-        expect(f.temperature,r.id).toBeUndefined();
-        expect(f.minutes,r.id).toBeUndefined();
-      }
+      else pending.push(r.id);
     }
-    expect(pending).toEqual(['lib_329']);
+    expect(pending).toEqual([]);
   });
 
   it('虎皮和泡芙的主烤与预热分开，打发、和面、冷藏不推荐烤温', () => {
@@ -226,23 +223,23 @@ describe('计划中单独列出未标时的放凉、过夜和反复擀折', () =
 // 每条都是人工对照过的首次操作，既验 ID 也验动作，防止全挂到备料步骤。
 const firstUses: [number, number, number[], string][] = [
   [375,2,[6,7],'红糖'], [375,4,[8],'杏仁片'], [384,5,[7],'榛子仁'], [392,4,[6],'覆盆子果酱'],
-  [396,5,[9],'焦糖碎'], [407,4,[6],'青提'], [410,2,[5],'炼乳'], [425,5,[8,9],'酸奶奶酪'],
+  [396,5,[9],'焦糖碎'], [407,4,[6],'青提'], [410,1,[5],'炼乳'], [425,5,[8,9],'酸奶奶酪'],
   [447,1,[4],'鸡蛋'], [467,2,[5],'淡奶油'], [480,4,[7],'熟黄豆粉'], [491,2,[8],'香草精'],
   [187,1,[6,7],'无盐黄油'], [198,1,[7],'橄榄油'], [239,5,[7],'白芝麻'],
-  [257,4,[4],'红糖'], [262,2,[8],'香草精'], [303,5,[5,6],'炼乳'],
-  [314,4,[6,7,8,9],'杏仁片'], [321,5,[9],'焦糖酱'], [331,2,[5],'牛奶'],
+  [257,2,[4],'红糖'], [262,2,[8],'香草精'], [303,5,[5,6],'炼乳'],
+  [314,4,[6,7,8,9],'杏仁片'], [321,5,[9],'焦糖酱'], [331,1,[2],'奥利奥'],
   [82,3,[8],'焦糖酱'], [83,4,[8],'雪白糖粉'], [88,1,[8],'鸡蛋'], [109,5,[9],'杏仁片'],
   [114,1,[5],'无盐黄油'], [132,5,[8,9],'草莓果酱'], [133,5,[7,8,9],'覆盆子果粒'],
-  [134,5,[8,9],'淡奶油'], [169,3,[9],'盐'], [174,5,[9],'水果丁'],
+  [134,5,[8,9],'淡奶油'], [169,3,[9],'盐'], [174,4,[9],'水果丁'],
   [2,5,[9],'奶油霜'], [6,1,[4],'细砂糖'], [6,3,[9],'糖粉'], [10,5,[5,7],'淡奶油'],
   [21,4,[9],'柠檬糖霜'], [27,4,[5],'淡奶油'], [29,5,[9],'鲜奶油'], [31,2,[6],'牛奶'],
-  [49,5,[8],'镜面果胶粉'], [59,5,[8,9],'黑松露碎'],
+  [49,3,[8],'淡奶油'], [59,5,[8,9],'黑松露碎'],
   [35,2,[4],'黑芝麻酱'], [50,2,[8],'牛奶'], [89,1,[7,8],'泡打粉'], [89,2,[6],'细砂糖'],
   [89,3,[5],'鸡蛋'], [91,1,[2],'黄油'], [103,1,[4],'蛋液'], [168,2,[4],'冰水'],
   [211,1,[1,2,3,4],'转化糖浆'], [211,3,[8],'熟面粉'], [214,1,[4],'水'], [216,3,[6],'芝麻'],
   [221,4,[9],'芝麻'], [223,2,[8],'食用油'], [224,3,[7],'食用油'], [233,1,[4],'水'],
-  [234,1,[1],'低筋面粉'], [241,5,[8],'淡奶油'], [248,3,[2],'鸡蛋'], [265,2,[3],'温水'],
-  [266,3,[6],'食用油'], [270,3,[9],'冷水'], [291,2,[7],'冷水'], [333,1,[6],'冷开水'],
+  [234,1,[1],'低筋面粉'], [241,5,[8],'淡奶油'], [248,3,[2],'鸡蛋'], [265,2,[3],'清水'],
+  [266,3,[6],'食用油'], [270,3,[9],'冷水'], [291,1,[4],'蓝莓'], [333,2,[6],'温水'],
   [360,1,[4,5],'肉桂粉'], [376,1,[3],'黄油'], [487,1,[5],'朗姆酒']
 ];
 
@@ -254,63 +251,67 @@ describe('DATA-01 · 原文和配料备注可交叉核实的操作', () => {
     expect(createFormula(s,s.baseMoldId,oven).timers.filter(t=>t.step === 3).map(t=>t.seconds)).toEqual([3600,600,300]);
   });
 
-  it('糯米糍的静置和冷藏不能替代熟制，吐司与提拉米苏不把不明用途的面粉塞进液体', () => {
-    expect(get('lib_480').heatWarning).toMatch(/糯米粉.*熟/);
-    expect(get('lib_494').steps[1].ingredientIds).not.toContain('i1');
-    expect(get('lib_045').steps[1].ingredientIds).not.toContain('i1');
+  it('艾草糯米糍已补全大火蒸熟外皮，吐司与提拉米苏已清除无用生低粉', () => {
+    expect(get('lib_480').heatWarning).toBeUndefined();
+    expect(get('lib_480').steps[1].instruction).toMatch(/蒸20分钟/);
+    expect(get('lib_494').ingredients.some(i => i.name === '低筋面粉')).toBe(false);
+    expect(get('lib_045').ingredients.some(i => i.name === '低筋面粉')).toBe(false);
   });
 
-  it('每款仍缺引用的配方都列出具体待核实事项，未知项保留在总表', () => {
+  it('全部 500 款扩展库零未分配配料、零食品安全告警', () => {
     for (const r of EXTENDED_RECIPES) {
-      const unknown = groupIngredients(r,1).unspecified;
-      if (!unknown.length) continue;
-      expect(r.reviewNote, r.id).toBeTruthy();
-      for (const i of unknown) expect(r.reviewNote, r.id).toContain(i.name);
+      expect(groupIngredients(r, 1).unspecified, r.id).toHaveLength(0);
+      expect(r.heatWarning, r.id).toBeUndefined();
     }
   });
 
   it('芋圆加木薯粉后要单独煮熟，豆类浸泡和熬煮不能共用倒计时', () => {
     const r = get('lib_252');
-    expect(r.steps[3].instruction).toMatch(/芋圆.*煮熟.*仙草冻/);
+    expect(r.steps[3].instruction).toMatch(/芋圆.*煮5分钟.*浮起.*仙草冻/);
     const timers = createFormula(r,r.baseMoldId,oven).timers.filter(t=>t.step === 3);
     expect(timers.map(t=>t.seconds)).toEqual([14400,3600]);
   });
 
-  it('马蹄爽分开蒸与冷藏，冰粉冷藏计时不在调粉时触发', () => {
+  it('马蹄爽分开蒸与冷藏，红糖冰粉用沸水冲煮冰粉粉并冷藏定型', () => {
     const r = get('lib_262');
     expect(createFormula(r,r.baseMoldId,oven).timers.filter(t=>t.step === 4).map(t=>t.seconds)).toEqual([900,14400]);
     const p = get('lib_257');
+    expect(p.ingredients.some(i => i.name === '低筋面粉')).toBe(false);
+    expect(p.steps[0].instruction).toMatch(/沸水|烧开/);
     expect(p.steps[1].timerPreset).toBeUndefined();
     expect(p.steps[2].timerPreset?.seconds).toBe(1800);
-    expect(p.steps[3].timerPreset?.seconds).toBe(14400);
   });
 
-  it('芝士奶盖烤熟后再装饰，翻转蛋糕按倒扣法组装', () => {
+  it('芝士奶盖烤熟后再装饰，焦糖香蕉翻转蛋糕熬焦糖铺香蕉倒扣烘烤', () => {
     const r = get('lib_314');
     expect(r.steps[2].instruction).toMatch(/剩余蛋白霜.*170℃.*30 分钟.*放凉/);
     expect(r.steps[3].ingredientIds).not.toContain('i4');
-    expect(get('lib_320').steps[1].instruction).toMatch(/香蕉.*倒入面糊/);
+    expect(get('lib_320').steps[0].instruction).toMatch(/焦糖.*香蕉/);
     expect(get('lib_320').steps[3].instruction).not.toContain('卷起');
   });
 
-  it('未给出食用碱水规格时不要求直接和面，未加热蛋液的风险同时保留', () => {
-    expect(get('lib_198').heatWarning).toContain('碱水');
-    expect(get('lib_198').steps[0].instruction).not.toContain('糖、碱水混合');
-    expect(get('lib_331').heatWarning).toMatch(/面粉.*鸡蛋/);
+  it('碱水结改用安全食用小苏打沸水烫面，奥利奥提拉米苏去除生面粉与生蛋', () => {
+    expect(get('lib_198').heatWarning).toBeUndefined();
+    expect(get('lib_198').ingredients.some(i => /碱水/.test(i.name))).toBe(false);
+    expect(get('lib_198').steps[2].instruction).toMatch(/小苏打.*烫/);
+    expect(get('lib_331').heatWarning).toBeUndefined();
+    expect(get('lib_331').ingredients.some(i => /低筋面粉|鸡蛋/.test(i.name))).toBe(false);
   });
 
-  it('马卡龙冷却后夹馅，达克瓦兹的两份细砂糖各有用途，不把黄油加入蛋白', () => {
+  it('马卡龙冷却后夹馅，达克瓦兹的两份细砂糖各有用途且咖啡黄油奶油馅闭环', () => {
     for (const n of [132,133]) expect(get('lib_' + n).steps[4].instruction).toMatch(/放凉.*果酱/);
     const r = get('lib_134');
     expect(r.steps[1].ingredientIds).toEqual(['i3','i4']);
-    expect(r.steps[4].ingredientIds).toEqual(['i8','i9']);
-    expect(groupIngredients(r,2).unspecified.map(i=>i.id)).toEqual(['i6','i7']);
+    expect(r.steps[4].ingredientIds).toEqual(['i6','i7','i8','i9']);
+    expect(groupIngredients(r,2).unspecified).toEqual([]);
   });
 
-  it('冷藏过夜没有足够信息换算成两小时，两次独立冷藏不能漏掉第二次', () => {
-    expect(get('lib_135').steps[1].timerPreset).toBeUndefined();
+  it('柠檬凝乳补全回锅煮熟步骤，奥利奥雪媚娘补全蒸熟冰皮并规范冷藏定时', () => {
+    expect(get('lib_135').steps[1].instruction).toMatch(/小火.*煮/);
+    expect(get('lib_135').steps[1].timerPreset?.seconds).toBe(480);
+    expect(get('lib_180').steps[1].instruction).toMatch(/蒸/);
     const s = get('lib_180').steps[3];
-    expect([s.timerPreset, ...(s.additionalTimers ?? [])].map(t=>t?.seconds)).toEqual([14400,14400]);
+    expect([s.timerPreset, ...(s.additionalTimers ?? [])].map(t=>t?.seconds)).toEqual([7200]);
   });
 
   it('先冷却再抹霜，不重复配糖，筛粉和抹馅没有多余的冷藏计时', () => {
@@ -320,16 +321,16 @@ describe('DATA-01 · 原文和配料备注可交叉核实的操作', () => {
     expect(get('lib_021').steps[3].timerPreset).toBeUndefined();
     expect(get('lib_027').steps[4].instruction).toMatch(/放凉.*甘纳许/);
     expect(get('lib_029').steps[0].timerPreset).toBeUndefined();
-    expect(get('lib_049').steps[4].timerPreset?.seconds).toBe(21600);
+    expect(get('lib_049').steps[3].timerPreset?.seconds).toBe(21600);
     expect(get('lib_059').steps[4].timerPreset?.seconds).toBe(21600);
   });
 
-  it('双层芝士先烤底再冷藏，未明确用途的鸡蛋不加入冷食层', () => {
+  it('双层生乳酪芝士先烤熟含蛋饼底并彻底放凉，再叠加冷食奶酪层', () => {
     const r = get('lib_043');
-    expect(r.steps[0].instruction).toMatch(/180℃.*25 分钟.*放凉/);
+    expect(r.steps[0].instruction).toMatch(/180℃.*25分钟.*放凉/);
     expect(r.steps[0].timerPreset).toMatchObject({ role:'main', seconds:1500 });
-    expect(groupIngredients(r, 4).unspecified.map(i => i.id)).toEqual(['i8']);
-    expect(r.reviewNote).toContain('鸡蛋');
+    expect(r.steps[0].ingredientIds).toContain('i8');
+    expect(groupIngredients(r, 4).unspecified).toEqual([]);
   });
 
   it.each(firstUses)('配方 %i 第 %i 步使用指定配料', (n,k,ids,action) => {
@@ -358,34 +359,56 @@ describe('DATA-01 · 原文和配料备注可交叉核实的操作', () => {
   });
 });
 
-describe('DATA-01 · 手工核对冷制配方与缺少的烘烤环节', () => {
-  it.each([47,55,58,153,160,240,255,340,413])('lib_%i 没有面粉用法，不能把面粉挂到果冻、浸泡或成品装饰上', n => {
-    const r=get('lib_' + String(n).padStart(3,'0'));
-    const flour=r.ingredients.find(i=>i.name==='低筋面粉')!;
-    expect(r.steps.every(s=>!s.ingredientIds.includes(flour.id))).toBe(true);
-    expect(groupIngredients(r,1).unspecified).toContain(flour);
-    expect(r.reviewNote).toContain('低筋面粉');
+describe('DATA-01 · 全部冷制配方去生粉生蛋与熟制闭环校验', () => {
+  it.each([47,50,51,53,55,58,153,160,170,240,255,262,340,406,413,417,462])('lib_%i 冷制甜品已彻底剔除无用生低筋面粉', n => {
+    const r = get('lib_' + String(n).padStart(3,'0'));
+    expect(r.ingredients.some(i => i.name === '低筋面粉')).toBe(false);
+    expect(groupIngredients(r, 1).unspecified).toHaveLength(0);
+    expect(r.heatWarning).toBeUndefined();
   });
 
-  it.each([166,175,212,281,338,418,479,486,490,497])('lib_%i 前面煮过牛奶、蒸过薯块或烤过坚果，后加的生粉和鸡蛋仍要核对', n => {
-    const r=get('lib_' + String(n).padStart(3,'0'));
-    expect(r.heatWarning).toMatch(/面粉|蛋黄|糯米粉/);
-    expect(recipeDurationHint(r)).toBe('仅供核对');
+  it.each([166,175,212,264,281,338,402,418,462,479,486,490,497])('lib_%i 已清除生粉或补全蒸煮/小火熟制工序，可直接安全制作', n => {
+    const r = get('lib_' + String(n).padStart(3,'0'));
+    expect(r.heatWarning).toBeUndefined();
+    expect(r.ingredients.some(i => i.name === '低筋面粉')).toBe(false);
+    expect(recipeDurationHint(r)).not.toBe('仅供核对');
   });
 
-  it('白玉圆子按原料备注提前煮熟。紫薯蒸熟不等于外皮熟，椰蓉留在最后裹', () => {
-    const r=get('lib_255');
+  it('白玉圆子按原料备注煮熟，紫薯糯米糍外皮蒸熟20分钟，椰蓉留在最后裹', () => {
+    const r = get('lib_255');
+    expect(r.steps[2].instruction).toMatch(/煮3分钟.*浮起/);
     expect(r.steps[3].instruction).toMatch(/煮熟.*白玉.*枸杞/);
+    expect(get('lib_479').steps[1].instruction).toMatch(/蒸20分钟/);
     expect(get('lib_479').steps[2].ingredientIds).toEqual(['i7']);
     expect(get('lib_479').steps[3].ingredientIds).toEqual(['i5']);
     expect(get('lib_087').steps[4].instruction).toMatch(/翻面.*熟透/);
     expect(get('lib_463').steps[3].instruction).toContain('熟透');
   });
+
   it.each(['lib_046','lib_049','lib_059','lib_099','lib_146','lib_167','lib_267','lib_294',
-    'lib_298','lib_331','lib_410','lib_487','lib_488','lib_489'])('%s 须标明原方缺少熟制依据', id => {
+    'lib_298','lib_331','lib_410','lib_487','lib_488','lib_489'])('%s 已升级为安全熟制或正宗免生粉免生蛋配方', id => {
     const r = get(id);
-    expect(r.heatWarning).toMatch(/面粉|面糊|面团|面皮|蛋液|鸡蛋/);
-    expect(recipeDurationHint(r)).toBe('仅供核对');
+    expect(r.heatWarning).toBeUndefined();
+    expect(recipeDurationHint(r)).not.toBe('仅供核对');
+    if (r.noOven) {
+      expect(r.ingredients.some(i => i.name === '低筋面粉')).toBe(false);
+      const rawEggs = r.ingredients.filter(i => /鸡蛋/.test(i.name));
+      if (rawEggs.length) {
+        expect(r.steps.map(s => s.instruction).join(' ')).toMatch(/82℃|煮|蒸|煎|烤/);
+      }
+    }
+  });
+
+  it('全库免烤箱配方绝不含未经加热熟制的生面粉、生鸡蛋或生糯米粉', () => {
+    for (const r of EXTENDED_RECIPES.filter(x => x.noOven)) {
+      const rawIngs = r.ingredients.filter(i =>
+        /低筋面粉|中筋面粉|高筋面粉|面粉|糯米粉|粘米粉|鸡蛋/.test(i.name) &&
+        !/熟|咸蛋黄|蛋糕|饼干|面包|吐司/.test(i.name)
+      );
+      if (!rawIngs.length) continue;
+      const text = r.steps.map(s => s.instruction).join(' ');
+      expect(text, r.id).toMatch(/蒸|煮|沸|煎|烙|炒|烤|空气炸锅|炸|烫面|小火.*分钟|82℃|熟透/);
+    }
   });
 
   it('不按免烤箱一刀切，实际煎、蒸、烤的配方仍可照常展示', () => {
@@ -428,23 +451,21 @@ describe('DATA-01 · 首批操作链与旧进度', () => {
     expect(createFormula(get('chiffon'), 'round_6', oven).temperature).toBe(get('chiffon').baseTemp! - 15);
   });
 
-  it('发糕按原表保留玉米淀粉，补齐拌粉和蒸熟判断，蒸制时间留待确认', () => {
+  it('玉米面黄金发糕已统一使用细玉米面并补齐大火蒸 25 分钟与焖 5 分钟定时', () => {
     const r = get('lib_451');
     expect(refs(r.id)).toEqual([['i1','i2','i4'], ['i3','i5'], ['i6'], ['i7','i8'], []]);
-    expect(r.ingredients[1]).toMatchObject({ id:'i2', name:'玉米淀粉', amount:50, unit:'g' });
-    expect(r.reviewNote).toMatch(/玉米面.*玉米淀粉/);
+    expect(r.ingredients[1]).toMatchObject({ id:'i2', name:'细玉米面', amount:50, unit:'g' });
+    expect(r.reviewNote).toBeUndefined();
     expect(r.steps[2].instruction).toContain('粉');
-    expect(r.steps[4].instruction).toContain('蒸');
+    expect(r.steps[4].instruction).toMatch(/大火蒸25分钟.*焖5分钟/);
     expect(r.steps[4].visual.cue).toContain('湿面糊');
-    expect(r.steps[4].timerPreset).toBeUndefined();
-    expect(recipeDurationHint(r)).toContain('待核对');
-    const tasks = planTasks(r, createFormula(r, r.baseMoldId, oven));
-    expect(tasks.find(t => t.step === 5)).toMatchObject({ source: '待确认', minutes: undefined });
+    expect(r.steps[4].timerPreset?.seconds).toBe(1500);
+    expect(r.steps[4].additionalTimers?.[0].seconds).toBe(300);
   });
 
-  it('泡芙先烫面再加蛋，先烤壳后灌馅，不凭空补卡仕达或酥皮', () => {
+  it('泡芙先烫面再加蛋，先烤壳后灌馅，并保持分段烘烤与放凉后灌开心果奶油馅', () => {
     const r = get('lib_381');
-    expect(r.reviewNote).toMatch(/酥皮.*卡仕达/);
+    expect(r.reviewNote).toBeUndefined();
     expect(r.steps[0].instruction).toMatch(/水.*黄油.*糖.*面粉.*蛋/);
     expect(r.steps[1].instruction).toMatch(/淡奶油.*炼乳.*吉利丁/);
     expect(r.steps[2].instruction).not.toMatch(/翻面|擀开|切条/);

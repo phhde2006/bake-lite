@@ -190,14 +190,22 @@ describe('AI 响应与图片边界', () => {
   const chat = (content: string) => Response.json({ choices: [{ message: { content } }] });
 
   it('熟制步骤存疑的配方既不放进推荐目录，也不接受模型强行返回的链接', async () => {
+    const { RECIPES } = await import('../../data/recipes');
+    const basque = RECIPES.find((r) => r.id === 'basque')!;
+    const unsafeMock = {
+      ...basque,
+      id: 'mock_unsafe_raw_flour',
+      name: '未熟制生粉测试球',
+      heatWarning: '原方缺少面粉熟制步骤，禁止推荐给新手。'
+    };
     const request = vi.fn().mockResolvedValue(chat(JSON.stringify({
-      summary: '检查原配方', recommendedRecipeIds: ['lib_488', 'basque']
+      summary: '检查原配方', recommendedRecipeIds: ['mock_unsafe_raw_flour', 'basque']
     })));
     vi.stubGlobal('fetch', request);
-    const result = await diagnoseBakingWithDeepSeek('能推荐抹茶白巧松露球吗？', config);
+    const result = await diagnoseBakingWithDeepSeek('能推荐未熟制生粉测试球吗？', config, [unsafeMock, basque]);
     const prompt = JSON.parse(request.mock.calls[0][1].body).messages[0].content;
-    expect(prompt).not.toContain('[lib_488]');
-    expect(result.recommendedRecipeIds).not.toContain('lib_488');
+    expect(prompt).not.toContain('[mock_unsafe_raw_flour]');
+    expect(result.recommendedRecipeIds).not.toContain('mock_unsafe_raw_flour');
     expect(result.recommendedRecipeIds).toContain('basque');
   });
   afterEach(() => {
