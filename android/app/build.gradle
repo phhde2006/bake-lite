@@ -81,3 +81,14 @@ try {
 } catch(Exception e) {
     logger.info("google-services.json not found, google-services plugin not applied. Push Notifications won't work")
 }
+
+gradle.taskGraph.whenReady { taskGraph ->
+    def packagingRelease = taskGraph.allTasks.any { t ->
+        t.path == ':app:packageRelease' || t.path == ':app:assembleRelease' || t.path == ':app:bundleRelease'
+    }
+    if (packagingRelease && !keystorePropsFile.exists()) {
+        throw new GradleException(
+            '禁止打包未签名的正式 Release 安装包：请先复制 android/keystore.properties.example 为 android/keystore.properties 并配置正式签名库。'
+        )
+    }
+}

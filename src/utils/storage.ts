@@ -348,6 +348,7 @@ export function hasIncompleteRecords(raw: unknown, state: AppPersistedState): bo
   const isLegacy = typeof data.version === 'number' && data.version < CURRENT_SCHEMA_VERSION;
   const builtinIds = new Set(RECIPES.map(r => r.id));
   const knownRecipeIds = new Set([...builtinIds, ...state.customRecipes.map(r => r.id)]);
+  const knownMoldIds = new Set<string>([...BUILTIN_MOLD_IDS, ...SERVING_IDS, ...state.oven.customMolds.map(m => m.id)]);
   const mismatch = (a: unknown, n: number) =>
     a != null && (!Array.isArray(a) || a.length !== n);
   const recipes = rows(data.customRecipes);
@@ -370,13 +371,24 @@ export function hasIncompleteRecords(raw: unknown, state: AppPersistedState): bo
     (session?.checkedIngredientIds == null ||
       (Array.isArray(session.checkedIngredientIds) &&
         session.checkedIngredientIds.every(item => typeof item === 'string' && !!item.trim())));
-  if (session && (mismatch(session.timers, state.session?.timers?.length ?? 0) ||
+  // v1.8.1 删除自建配方或自建模具时未同步清理挂起会话；旧版本升级时若悬空 session 结构合法、
+  // 仅因对应配方或模具已被删而置空，允许平滑丢弃，避免覆盖升级后永久锁死只读。
+  const legacyOrphanSession = isLegacy && !!session && !state.session &&
+    !!str(session.recipeId).trim() && !!str(session.moldId).trim() &&
+    Number.isInteger(session.stepIdx) && num(session.stepIdx, -1) >= 0 &&
+    session.snapshot == null &&
+    (session.timers == null || Array.isArray(session.timers)) &&
+    (session.checkedIngredientIds == null ||
+      (Array.isArray(session.checkedIngredientIds) &&
+        session.checkedIngredientIds.every(item => typeof item === 'string' && !!item.trim()))) &&
+    (!knownRecipeIds.has(str(session.recipeId)) || !knownMoldIds.has(str(session.moldId)));
+  if (session && !legacyOrphanSession && (mismatch(session.timers, state.session?.timers?.length ?? 0) ||
     (!legacyCheckedOk && mismatch(session.checkedIngredientIds, state.session?.checkedIngredientIds.length ?? 0)) ||
     (session.snapshot != null && !state.session?.snapshot))) return true;
   return mismatch(data.works, state.works.length) ||
     mismatch(data.customRecipes, state.customRecipes.length) ||
     mismatch(record(data.oven)?.customMolds, state.oven.customMolds.length) ||
-    Boolean(data.session && !state.session) ||
+    Boolean(data.session && !state.session && !legacyOrphanSession) ||
     Boolean(data.tweaks != null && !logs) ||
     Object.entries(logs ?? {}).some(([id, t]) => {
       const entry = record(t);

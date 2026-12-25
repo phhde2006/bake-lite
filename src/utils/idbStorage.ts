@@ -481,7 +481,7 @@ export function hydrateAppState(): Promise<HydrateAppStateResult> {
 }
 
 async function writeSnapshot(state: AppPersistedState, explicitRestore: boolean): Promise<SaveAppStateResult> {
-  if (locked && !(explicitRestore && locked === incomplete && activeBackend === 'indexeddb'))
+  if (locked && !(explicitRestore && locked === incomplete))
     return { ok: false, reason: 'conflict', error: locked };
   if (activeBackend === 'indexeddb') {
     const db = await openDatabase();
@@ -495,7 +495,10 @@ async function writeSnapshot(state: AppPersistedState, explicitRestore: boolean)
     return { ok: false, reason: 'conflict', error: conflict };
   }
   const result = saveAppState(state);
-  if (result.ok) localSnapshot = JSON.stringify(state);
+  if (result.ok) {
+    localSnapshot = JSON.stringify(state);
+    if (explicitRestore) locked = null;
+  }
   return result;
 }
 

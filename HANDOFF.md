@@ -1,20 +1,19 @@
 # 甜帮帮开发交接
 
-2026-12-25 · 基于 `d857e465` 完成预发布阻断项清零 · 尚未提交或发版
+2026-12-25 · 已完成两轮预发布只读审查全部代码阻断项修复、双 APK 打包验签与 Android 15 模拟器覆盖升级实测
 
 ## 当前目标
 
-继续维护 `v2.0.0-rc.1` 预览版（`versionCode=17`），公开正式版仍为 `v1.8.1`。本轮已完成发布前评审识别的全部 P0/P1/P2 工程缺陷修复与 500 款扩展库剩余数据安全清零（`LICENSE` 与 `dist/LICENSE.txt` 按用户要求保持不动）。尚未执行 `git commit` / `git push` 及正式 APK 签名发布，待用户指令后再推进。
+继续维护 `v2.0.0-rc.1` 预览版（`versionCode=17`），公开正式版仍为 `v1.8.1`。本轮已完成 500 款扩展库全量清零（138 款升级）及两轮预发布审查检出的全部确定性 P0/P1/P2 代码与构建防护修复（`LICENSE` 与 `vite.config.ts` 按用户要求保持不动），并在 Android 15 隔离模拟器完成 `v1.8.1 → v2.0.0` 同签名原地覆盖升级实测。后续待用户确认是否正式收口 `v2.0.0` 版本号与公开发布策略（私发带受控密钥包 vs 公开零密钥包）。
 
 ## 本轮修订和验收（2026-12-25）
 
 | 范围 | 可复现的原因与处理 | 验证结果 |
 |---|---|---|
-| DATA-01 全量清零 | 修复全部 41 款缺引用 + 94 款 `heatWarning` 配方（并集 126 款）及 `lib_451`、`lib_381`，另顺手清除全库扫描检出的 6 款隐性生低粉与 4 款漏网未熟免烤配方，合计升级 **138 款** | `node scripts/audit_recipe_steps.mjs` 输出 **0 缺口、0 无效引用、0 结构错、0 安全告警、0 烤时冲突、0 未匹配时长**；`recipeReview.test.ts` 新增全库零缺口与免烤箱熟制守卫断言 |
-| P0 升级防锁死 | `v1.8.1` 删自建配方未清孤儿 `tweaks`、`aiPairingService` 重名配料 ID、以及内置配方清理后旧会话勾选/步骤索引会在 Schema v4 迁移时触发 `hasIncompleteRecords` 永久锁死只读 | 在 `storage.ts` 针对 `version < 4` 旧数据做精准兼容（Schema v4 仍维持严格校验）；`backupIntegrity.test.ts` 与 `idbAndBackup.test.ts` 新增 `v1.8.1` IndexedDB 与备份恢复回归测试通过 |
-| P1 安卓后台提醒 | 解决 `allowBackup="true"` 恢复后缺失 `kitchen_timers` 通道导致静默丢通知、锁屏隐私隐藏文案、以及升级/重启后闹钟丢失 | `KitchenReminders.java` 增加幂等 `ensureChannel()` 并切为 `VISIBILITY_PUBLIC`；`AndroidManifest.xml` 增加 `MY_PACKAGE_REPLACED`、`BOOT_COMPLETED` 与 `RECEIVE_BOOT_COMPLETED`；Gradle Preview/Release Java 编译与 `lintVitalPreview` 通过 |
-| P2 缓存与版本隔离 | 避免发版壳更新清空已缓存的离线食谱配图；避免 Release 误带 `-rc.1`；避免无预置密钥时「恢复默认」误清用户密钥 | `public/sw.js` 拆出独立 `bakelite-recipes-media-v1` 桶；`android/app/build.gradle` 将 `-rc.1` 移入 `preview` 的 `versionNameSuffix`；`OvenProfileView.tsx` 在无默认密钥时显示「重置地址」保留密钥 |
-| 自动化回归 | 同步 `recipeReview`、`timingReview`、`aiRecipeService`（改用合成风险配方继续覆盖过滤防线）与 `scripts/preview_smoke.py` | Vitest **16 文件 547/547 通过**；`npm run build:preview` 零报错；Gradle `:app:compilePreviewJavaWithJavac` / `:app:compileReleaseJavaWithJavac` / `:app:lintVitalPreview` 全部 `BUILD SUCCESSFUL` |
+| DATA-01 全量清零 | 修复全部 41 款缺引用 + 94 款 `heatWarning` 配方（并集 126 款）及 `lib_451`、`lib_381`，另清除全库扫描检出的 6 款隐性生低粉与 4 款漏网未熟免烤配方，合计升级 **138 款** | `node scripts/audit_recipe_steps.mjs` 输出 **0 缺口、0 无效引用、0 结构错、0 安全告警、0 烤时冲突、0 未匹配时长**；`recipeReview.test.ts` 新增全库零缺口与免烤箱熟制守卫断言 |
+| P0 升级防锁死与降级恢复 | 修复 `v1.8.1` 遗留孤儿 `tweaks`、重名配料 ID、内置配方变化会话及**删自建配方/模具后悬空 `session`** 在 Schema v4 迁移时锁死只读的问题；同步修复 `idbStorage.ts` 在 `localStorage` 降级模式下导入合法备份无法解除 `incomplete` 只读锁的问题（Schema v4 仍维持严格校验） | `backupIntegrity.test.ts`（18/18）与 `idbAndBackup.test.ts`（18/18）全绿；Android 15 模拟器 `v1.8.1 → v2.0.0` 同证书覆盖升级零崩溃、零白屏、零只读锁死 |
+| P1 安卓后台提醒 | 解决 `allowBackup="true"` 恢复后缺失 `kitchen_timers` 通道导致静默丢通知、锁屏隐私隐藏文案、以及升级/重启后闹钟丢失 | `KitchenReminders.java` 增加幂等 `ensureChannel()` 并切为 `VISIBILITY_PUBLIC`；`AndroidManifest.xml` 增加 `MY_PACKAGE_REPLACED`、`BOOT_COMPLETED` 与 `RECEIVE_BOOT_COMPLETED`；模拟器覆盖升级瞬间 logcat 实测触发 `KitchenTimerReceiver` |
+| P2 排程、缓存与签名门禁 | 清除 `mealPlan.ts` 中 `lib_381` S2 重复冷藏与 `lib_135` 过时「冷藏过夜」硬编码；`public/sw.js` 拆出独立 `bakelite-recipes-media-v1` 桶；`android/app/build.gradle` 将 `-rc.1` 隔离至 `preview` 并新增缺失 `keystore.properties` 阻断无签名 Release 门禁；`OvenProfileView.tsx` 无默认密钥时显示「重置地址」；同步修正 `README.md` 过时缺口描述 | Vitest **16 文件 551/551 通过**；Playwright `preview_smoke.py --timers` **39/39 通过**；Preview 与 Release 双 APK 打包与 `apksigner verify` 通过 |
 
 ## 上一阶段修订和验收（2026-12-24，已合入 `d857e465`）
 

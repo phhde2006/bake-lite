@@ -27,8 +27,8 @@ const after: Record<string, [number, string][]> = {
   basque: [[4,'出炉放凉']], matcha_basque: [[3,'出炉放凉']], pudding: [[3,'放凉冷藏']],
   japanese_cheesecake: [[3,'出炉放凉']], ny_cheesecake: [[3,'冷藏过夜']], swiss_roll: [[3,'晾至温热']],
   danish_butter_cookie: [[3,'放凉']], brownie: [[3,'彻底放凉']], palmier: [[2,'彻底放凉']],
-  choux_puff: [[3,'泡芙壳放凉']], lib_381: [[2,'馅料冷藏定型'], [3,'泡芙壳放凉']],
-  lib_135: [[2,'冷藏过夜']], lib_403: [[4,'蒸好后放凉']], lib_420: [[4,'抹茶糊冷却后再加馅']],
+  choux_puff: [[3,'泡芙壳放凉']], lib_381: [[3,'泡芙壳放凉']],
+  lib_403: [[4,'蒸好后放凉']], lib_420: [[4,'抹茶糊冷却后再加馅']],
   lib_433: [[3,'第一次烤后放凉']], lib_478: [[3,'其余各层蒸制与冷却（核对轮次）']],
   lib_451: [[5,'蒸好后稍放凉']],
   milk_toast: [[3,'脱模晾凉']], snow_crisp: [[2,'冷却定型']]

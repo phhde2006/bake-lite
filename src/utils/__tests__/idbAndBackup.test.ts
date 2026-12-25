@@ -462,6 +462,62 @@ describe('IndexedDB 媒体分离存储与无损迁移', () => {
     const next = { ...boot.state, oven: { ...boot.state.oven, offsetC: 15 } };
     expect(await persistAppState(next)).toMatchObject({ ok: true });
   });
+
+  it('v1.8.1 IndexedDB 残留已删自建配方/模具的悬空挂起会话时，升级后平滑清理且不锁死只读', async () => {
+    const idb = createMockIndexedDb();
+    vi.stubGlobal('localStorage', createMemoryLocalStorage().storage);
+    vi.stubGlobal('indexedDB', idb.factory);
+
+    idb.stores.set(IDB_KV_STORE, new Map<string, unknown>([
+      [IDB_STATE_KEY, {
+        version: 3,
+        onboardingDone: true,
+        oven: { name: 'v1.8.1 烤箱', offsetC: 5, customMolds: [] },
+        customRecipes: [],
+        tweaks: {},
+        works: [],
+        session: {
+          recipeId: 'chiffon',
+          moldId: 'custom_mold_removed_99',
+          stepIdx: 1,
+          useMyTweak: false,
+          suspended: true,
+          startedAt: '2026-12-21',
+          checkedIngredientIds: ['sugar']
+        }
+      }]
+    ]));
+    idb.stores.set(IDB_MEDIA_STORE, new Map());
+
+    const boot = await hydrateAppState();
+    expect(boot.warning).toBeUndefined();
+    expect(boot.state.session).toBeNull();
+    expect(await persistAppState({ ...boot.state, oven: { ...boot.state.oven, offsetC: 10 } })).toMatchObject({ ok: true });
+  });
+
+  it('localStorage 降级模式下出现历史缺损锁定时，导入完整备份可解除只读并恢复正常写入', async () => {
+    const ls = createMemoryLocalStorage();
+    ls.map.set(STORAGE_KEY, '{corrupted_json');
+    vi.stubGlobal('localStorage', ls.storage);
+    vi.stubGlobal('indexedDB', undefined);
+
+    const boot = await hydrateAppState();
+    expect(boot.backend).toBe('localstorage');
+    expect(boot.warning).toContain('原数据已保留');
+    // 普通自动保存必须仍被只读锁拦截，保护原始损坏快照
+    expect(await persistAppState(boot.state)).toMatchObject({ ok: false, reason: 'conflict' });
+    expect(ls.map.get(STORAGE_KEY)).toBe('{corrupted_json');
+
+    // 用户显式导入合法备份后解除锁定，且后续常规修改可正常落盘
+    const clean = makeStateWithMedia();
+    expect(await persistAppState(clean, true)).toMatchObject({ ok: true });
+    expect(await persistAppState({ ...clean, oven: { ...clean.oven, offsetC: 20 } })).toMatchObject({ ok: true });
+
+    resetIdbStorageForTests();
+    const reboot = await hydrateAppState();
+    expect(reboot.warning).toBeUndefined();
+    expect(reboot.state.oven.offsetC).toBe(20);
+  });
 });
 
 describe('安卓原生分块备份导出与系统分享', () => {

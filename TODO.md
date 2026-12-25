@@ -16,7 +16,7 @@
 | QA-02 | P1 | 原版与当前代码的合成快照对照、全库逐步页面、窄屏、旧备份与故障模拟 | 运行入口及限制见[本轮验证](docs/HANDOFF_QA.md) |
 | FIX-04 | P1 | 分步原料总量、换模数字、已到期加时、旧版续做缺少按钮、图片与快照恢复检查、AI 数量和温度兜底 | `recipeReview`、`timingReview`、`timerDelivery`、`backupIntegrity`、`generatedRecipeIntegrity` 及浏览器复测 |
 | DATA-01 | P1 | 500 款扩展库全量操作链、配料归属、食品安全与烤时清零（共升级 138 款，0 缺口、0 `heatWarning`、0 烤时冲突、0 未匹配定时） | `audit_recipe_steps.mjs`、`recipeReview.test.ts`（208 项）、`timingReview.test.ts`（157 项）与 [DATA_REVIEW](docs/DATA_REVIEW.md) |
-| FIX-05 | P0 | `v1.8.1` 覆盖升级与备份恢复防只读锁死、Android 后台提醒通道重建/锁屏公开/升级重启恢复、SW 双桶图缓存与 Gradle `-rc.1` 隔离 | `backupIntegrity.test.ts`、`idbAndBackup.test.ts`、`build:preview` 及 Gradle Preview/Release 编译与 `lintVitalPreview` |
+| FIX-05 | P0 | `v1.8.1` 覆盖升级与备份恢复防只读锁死（含删自建配方/模具残留悬空 `session`）、`localStorage` 降级模式导入备份解锁、Android 后台提醒加固、`mealPlan.ts` 排程去重、SW 双桶缓存与 Release 无签名门禁 | `backupIntegrity.test.ts`（18）、`idbAndBackup.test.ts`（18）、`timingReview.test.ts`（158）、`preview_smoke.py --timers`（39/39）及 Android 15 模拟器 `v1.8.1 → v2.0.0` 覆盖升级实测 |
 
 ## 进行中
 

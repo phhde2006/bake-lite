@@ -214,8 +214,11 @@ describe('计划中单独列出未标时的放凉、过夜和反复擀折', () =
       expect(rows[wait]).toMatchObject({source:'待确认',kind:'等待'});
       expect(rows.findIndex(t=>t.kind==='预热')).toBeGreaterThan(wait);
     }
-    for (const [n,term] of [[135,'冷藏过夜'],[451,'放凉']] as const) {
-      expect(tasks(n).find(t=>t.label.includes(term))).toMatchObject({source:'待确认',kind:'等待',minutes:undefined});
+    const ny = getRecipeById('ny_cheesecake')!;
+    expect(planTasks(ny, createFormula(ny, ny.baseMoldId, oven)).find(t => t.label.includes('冷藏过夜')))
+      .toMatchObject({ source: '待确认', kind: '等待', minutes: undefined });
+    for (const [n, term] of [[381, '泡芙壳放凉'], [451, '放凉']] as const) {
+      expect(tasks(n).find(t => t.label.includes(term))).toMatchObject({ source: '待确认', kind: '等待', minutes: undefined });
     }
   });
 });

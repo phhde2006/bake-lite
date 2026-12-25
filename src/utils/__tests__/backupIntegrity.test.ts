@@ -171,4 +171,71 @@ describe('备份数据关联检查', () => {
     });
     expect(corruptV4.incomplete).toBe(true);
   });
+
+  it('v1.8.1 覆盖升级：兼容删除自建配方或自建模具后残留的悬空挂起会话，Schema v4 仍严格拦截', () => {
+    const deletedRecipeV3 = check({
+      app: '甜帮帮',
+      schemaVersion: 3,
+      data: {
+        version: 3,
+        oven: { name: '老烤箱', offsetC: 0 },
+        customRecipes: [],
+        tweaks: {},
+        works: [],
+        session: {
+          recipeId: 'deleted_ai_recipe_v181',
+          moldId: 'round_6',
+          stepIdx: 1,
+          useMyTweak: false,
+          suspended: true,
+          startedAt: '2026-12-20',
+          checkedIngredientIds: ['ing_1']
+        }
+      }
+    });
+    expect(deletedRecipeV3.incomplete).toBe(false);
+    expect(deletedRecipeV3.state.session).toBeNull();
+
+    const deletedMoldV3 = check({
+      app: '甜帮帮',
+      schemaVersion: 3,
+      data: {
+        version: 3,
+        oven: { name: '老烤箱', offsetC: 0, customMolds: [] },
+        customRecipes: [],
+        tweaks: {},
+        works: [],
+        session: {
+          recipeId: 'chiffon',
+          moldId: 'custom_mold_deleted_123',
+          stepIdx: 2,
+          useMyTweak: false,
+          suspended: true,
+          startedAt: '2026-12-20',
+          checkedIngredientIds: ['sugar']
+        }
+      }
+    });
+    expect(deletedMoldV3.incomplete).toBe(false);
+    expect(deletedMoldV3.state.session).toBeNull();
+
+    // Schema v4 出现悬空 session 时必须继续严格拦截
+    const corruptSessionV4 = check({
+      version: 4,
+      oven: { name: '新烤箱', offsetC: 0 },
+      customRecipes: [],
+      tweaks: {},
+      works: [],
+      session: {
+        recipeId: 'deleted_ai_recipe_v4',
+        moldId: 'round_6',
+        stepIdx: 0,
+        useMyTweak: false,
+        suspended: true,
+        startedAt: '2026-12-25',
+        checkedIngredientIds: []
+      }
+    });
+    expect(corruptSessionV4.incomplete).toBe(true);
+  });
 });

@@ -168,4 +168,17 @@ describe('扩展库明示计时与操作顺序', () => {
     expect(r.steps[3].timerPreset?.seconds).toBe(7200);
     expect(planTasks(r,createFormula(r,r.baseMoldId,oven)).some(t=>t.step===4 && t.minutes===120)).toBe(true);
   });
+
+  it('法式柠檬蛋白霜挞与开心果脆皮泡芙在「几点能吃」排程中不再出现重复冷藏或过时待确认项', () => {
+    const tart = recipe(135);
+    const tartStep2 = planTasks(tart, createFormula(tart, tart.baseMoldId, oven)).filter(t => t.step === 2);
+    expect(tartStep2.some(t => t.label.includes('冷藏过夜'))).toBe(false);
+    expect(tartStep2.filter(t => t.label.includes('冷藏')).map(t => t.minutes)).toEqual([120]);
+
+    const puff = recipe(381);
+    const puffPlan = planTasks(puff, createFormula(puff, puff.baseMoldId, oven));
+    const puffStep2 = puffPlan.filter(t => t.step === 2);
+    expect(puffStep2.filter(t => t.label.includes('冷藏')).map(t => t.minutes)).toEqual([10]);
+    expect(puffPlan.some(t => t.step === 3 && t.label === '泡芙壳放凉')).toBe(true);
+  });
 });
