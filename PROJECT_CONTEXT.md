@@ -1,6 +1,6 @@
 # 甜帮帮项目背景
 
-2026-12-24 · DATA-01 修订已合入 `main` · 远端接手基线 `ad399601e5ad`
+2026-12-25 · `v2.0.0` 正式版已发布（Tag `v2.0.0`，`versionCode=17`）
 
 ## 长期目标
 
@@ -8,7 +8,7 @@
 
 ## 版本与架构
 
-- 已发布基线 v1.8.1，Android 版本码 16。当前源码 v2.0.0-rc.1，版本码 17。本轮没有发布新版或改动正式签名。
+- 已发布基线 `v2.0.0`，Android 版本码 `17`（公开 Release 为零密钥正式签名包，与 `v1.8.1` 同正式证书）。本地开发调试仍保留隔离预览变体 `com.bakelite.kitchen.preview`（后缀 `-preview`）。
 - 前端为 React 19、TypeScript 5.8、Vite 6、Tailwind CSS 4，单元测试为 Vitest 3。使用 npm 锁文件。Android 为 Capacitor 6、Gradle 8.10.2、SDK 35，最低 API 24。工程 Java 兼容级别 17，本次使用 JDK 21 构建。
 - 主要业务逻辑在本地 TypeScript 与 Android 原生桥中。仓库没有常驻应用服务器。远端 AI 接口由客户端按配置调用，测试使用模拟响应。
 

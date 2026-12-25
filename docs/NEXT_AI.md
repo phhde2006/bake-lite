@@ -6,10 +6,10 @@
 
 按顺序读 README.md、HANDOFF.md、PROJECT_CONTEXT.md、TODO.md、docs/REGRESSION.md、docs/NEXT_AI.md 和 CHANGELOG.md。随后核对 [配方清单](DATA_REVIEW.md) 与 [证据和命令](HANDOFF_QA.md)。了解正式版与开发版的区别。以当前代码、测试和实际操作为准，勿把旧版 44 项重复当作现存问题。
 
-本轮接手基线为 `ad399601e5ad3b3e96216e74226df03268ecd317`。`fix/data-01-handoff` 已快进合入 `main`，已验证的代码提交为 `9b7f32cc3a748353af91ae302cbee1ea46d8e6da`，尚未正式发版。后续先检查 `git status --short --branch` 和远端最新提交，保留工作树中的改动，从最新 `main` 开始，无需重复应用这轮交接补丁。
+当前已正式发布 `v2.0.0`（Tag `v2.0.0`，Android `versionCode=17`，公开 GitHub Release 为零密钥正式签名包）。500 款扩展库的 41 款 56 项缺口与 94 款食品安全告警已全部清零，预发布两轮审查阻断项亦已修复并验证通过。后续接手先检查 `git status --short --branch` 和远端 `main` 最新提交，从最新基线继续开发，无需重复旧版修复。
 
-1. 在干净副本里运行 `npm ci`、`npm test -- --maxWorkers=2`、`npm run build:preview` 和 `node scripts/audit_recipe_steps.mjs --json`，记录基线与运行环境。浏览器环境可用时按 README 运行 `python scripts/preview_smoke.py --timers`。
-2. DATA-01 的 `lib_288`、`lib_451`、`lib_381` 已有回归，先复跑。当前 41 款 56 项仍无明确归属。优先确认 `lib_329`、`lib_198`、`lib_179`、`lib_047`，再处理 `lib_022`、`lib_146`。也要逆查已有引用的真实用途，不能把引用齐全等同于工艺正确。先复现并补失败用例，按类别小批修复。缺依据时列出冲突和所需证据，不编造用量或时长，不机械挂到第一步，不弱化断言。
-3. 检查历史备份、已开计时、模具换算、减糖、复刻与采购单。保留配方和食材 ID，撤下计时建议时标记 `retiredTimerIds`。每批复跑相关单测、审查脚本、旧快照及实际页面，说明遗漏数为何变化。AND-01 已有原生调度，继续做跨系统与厂商验证，区分进程回收后未打开即通知、重开补报和强制停止。
+1. 在干净副本里运行 `npm ci`、`npm test -- --maxWorkers=2`、`npm run build:preview` 和 `node scripts/audit_recipe_steps.mjs --json`，确认全库 0 缺口、0 安全告警与 551 项单测基线。浏览器环境可用时运行 `python scripts/preview_smoke.py --timers`。
+2. 后续重点按 [TODO.md](../TODO.md) 推进：真机厂商后台闹钟抽检（`AND-01`）、真实 AI 服务与语音联调（`AI-01`）以及扩展备料试算覆盖面与状态插画完善（`UX-01`）。
+3. 任何改动历史备份、计时、模具换算、减糖、复刻与采购单的代码，须保留既有配方和食材 ID，撤下计时建议时标记 `retiredTimerIds`，并复跑全量单测、审计脚本与浏览器冒烟验证。
 4. Android 仅在独立测试设备使用预览包和合成数据。保护用户记录、正式包和签名。请勿读取、上传或写入真实密钥，不调用收费服务，不自行推送、发版、改许可或删除用户数据。
 5. 完成后更新交接文档。用中文给出基线 SHA、复现步骤、根因、改动文件、实测结果、失败或未验证项和下一步。区分代码检查、模拟故障、浏览器、模拟器和真机证据。请实际动手修改与测试，不要只提交建议清单。

@@ -38,7 +38,7 @@ android {
         preview {
             initWith debug
             applicationIdSuffix ".preview"
-            versionNameSuffix "-rc.1"
+            versionNameSuffix "-preview"
             debuggable false
             signingConfig signingConfigs.debug
             matchingFallbacks = ['debug']
