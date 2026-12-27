@@ -1,3 +1,4 @@
+import { isPreviewSnapshot } from '../utils/recipeHistory';
 import { hasBakeStages, ingredientUseSteps } from '../utils/recipeModel';
 import { MealPlanner, type PlanProps } from './MealPlanner';
 import { createFormula } from '../utils/formula';
@@ -51,10 +52,11 @@ export const RecipeDetailView: React.FC<RecipeDetailViewProps> = ({
   onPantry, plan, onPlan,
   onToast
 }) => {
-  const activeTweakLog = tweakRecord
+  const selectedLog = tweakRecord
     ? tweakRecord.logs.find((l) => l.id === tweakRecord.activeLogId) ?? tweakRecord.logs[0]
     : null;
 
+  const activeTweakLog = selectedLog?.snapshot && isPreviewSnapshot(selectedLog.snapshot, recipe) ? null : selectedLog;
   const [useMyTweak, setUseMyTweak] = useState<boolean>(Boolean(activeTweakLog));
   const [uploadOpen, setUploadOpen] = useState(false);
   const [reviewOpen, setReviewOpen] = useState(false);

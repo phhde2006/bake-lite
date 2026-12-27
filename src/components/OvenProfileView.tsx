@@ -86,7 +86,17 @@ export const OvenProfileView: React.FC<OvenProfileViewProps> = ({
   const [actualTemp, setActualTemp] = useState(150 + oven.offsetC);
   const [renameInput, setRenameInput] = useState(oven.name);
   const [aiDraft, setAiDraft] = useState<AiServiceConfig>(aiConfig);
-  const hasDefaultChat = !!createDefaultAiConfig().apiKey;
+  const pendingKeys = (['chat','image'] as const).filter(kind => kind === 'chat'
+    ? aiConfig.apiKey && !aiConfig.chatKeyConfirmed
+    : aiConfig.imageApiKey && !aiConfig.imageKeyConfirmed);
+  const reviewKey = (kind: 'chat' | 'image', keep: boolean) => {
+    const next = kind === 'chat'
+      ? { ...aiConfig, apiKey: keep ? aiConfig.apiKey : '', chatKeyConfirmed: keep }
+      : { ...aiConfig, imageApiKey: keep ? aiConfig.imageApiKey : '', imageKeyConfirmed: keep };
+    onUpdateAiConfig(next);
+    setAiDraft(next);
+    onToast(keep ? '已启用你确认的密钥' : '已清除这项旧密钥');
+  };
   const [moldName, setMoldName] = useState('');
   const [moldShape, setMoldShape] = useState<'round' | 'rect' | 'custom'>('round');
   const [moldDiameter, setMoldDiameter] = useState('18');
@@ -295,11 +305,11 @@ export const OvenProfileView: React.FC<OvenProfileViewProps> = ({
               <Sparkles className="w-4 h-4 text-bake-primary-deep shrink-0" />
               <span>暖暖与陈师傅</span>
               <span className="px-2 py-0.5 rounded-full bg-[#E7F4ED] text-[#2D7452] text-[11px] font-bold">
-                {aiConfig.apiKey.trim() ? '已配置' : '离线可用'}
+                {pendingKeys.length ? '旧密钥待确认' : aiConfig.apiKey.trim() ? '已配置' : '离线可用'}
               </span>
             </div>
             <div className="text-xs text-[#6E5E52] mt-0.5 truncate">
-              {aiConfig.apiKey.trim()
+              {pendingKeys.length ? '旧密钥已暂停，请在「高级」核对来源' : aiConfig.apiKey.trim()
                 ? `已配置对话${aiConfig.imageApiKey.trim() && aiConfig.imageBaseUrl.trim() ? '与封面生图' : ''} · 联网后可试用`
                 : '写教程与 AI 问答需在「高级」填写密钥'}
             </div>
@@ -724,41 +734,32 @@ export const OvenProfileView: React.FC<OvenProfileViewProps> = ({
 
       {/* 对话与封面生图使用独立配置 */}
       <BottomSheet open={sheet === 'ai'} title="AI 联网搜索与生图配置" onClose={() => setSheet(null)}>
+        {pendingKeys.length ? (
+          <div className="space-y-3 text-sm">
+            <p className="leading-relaxed">旧版本可能自带密钥，来源无法自动识别。待确认的密钥已停用。只保留你本人填写的密钥，来源不明时请清除。</p>
+            {pendingKeys.map(kind => (
+              <section key={kind} className="space-y-2 rounded-2xl bg-[#FBF6EE] p-3">
+                <h3 className="font-bold">{kind === 'chat' ? '对话' : '封面生图'}密钥</h3>
+                <div className="grid grid-cols-2 gap-2 text-xs font-bold">
+                  <button type="button" className="min-h-12 rounded-xl bg-white text-[#9E4615]"
+                    onClick={() => reviewKey(kind, false)}>清除旧密钥</button>
+                  <button type="button" className="min-h-12 rounded-xl bg-[#E7F4ED] text-[#2D7452]"
+                    onClick={() => reviewKey(kind, true)}>是我填写的，保留</button>
+                </div>
+              </section>
+            ))}
+          </div>
+        ) : (
         <div className="space-y-3 text-xs">
           <div className="p-3 rounded-2xl bg-[#E7F4ED] border border-[#A8D7BE] text-[#2D7452] flex items-center justify-between gap-2">
-            <span className="font-bold">{hasDefaultChat ? '可选择默认服务，也可填写自己的配置' : '当前版本未预置对话密钥，离线配方和本地智库可直接使用'}</span>
-            {hasDefaultChat ? (
-              <button
-                type="button"
-                onClick={() => {
-                  setAiDraft(createDefaultAiConfig());
-                  onToast('已填入默认设置，保存配置后生效');
-                }}
-                className="px-2.5 py-1 rounded-xl bg-[#2D7452] text-white font-bold shrink-0 cursor-pointer"
-              >
-                恢复默认
-              </button>
-            ) : (
-              <button
-                type="button"
-                onClick={() => {
-                  const base = createDefaultAiConfig();
-                  setAiDraft({
-                    ...aiDraft,
-                    baseUrl: base.baseUrl,
-                    model: base.model,
-                    imageBaseUrl: base.imageBaseUrl,
-                    imageModel: base.imageModel
-                  });
-                  onToast('已重置默认接口地址（保留已填密钥），保存后生效');
-                }}
-                className="px-2.5 py-1 rounded-xl bg-white border border-[#A8D7BE] text-[#2D7452] font-bold shrink-0 cursor-pointer"
-              >
-                重置地址
-              </button>
-            )}
+            <span className="font-bold">当前版本未预置对话密钥和生图密钥，离线配方和本地智库可直接使用</span>
+            <button type="button" onClick={() => {
+              setAiDraft(createDefaultAiConfig());
+              onToast('已重置地址并清空输入框，保存配置后生效');
+            }} className="px-2.5 py-2 rounded-xl bg-white border border-[#A8D7BE] font-bold shrink-0 cursor-pointer">
+              清空并重置
+            </button>
           </div>
-
           <div className="p-3.5 rounded-2xl bg-white border border-[#E8DDD0] space-y-2.5">
             <div className="font-extrabold text-[#9E4615]">对话与联网诊断接口（默认智谱，可改 DeepSeek）</div>
             <div className="space-y-1">
@@ -843,7 +844,8 @@ export const OvenProfileView: React.FC<OvenProfileViewProps> = ({
           <button
             type="button"
             onClick={() => {
-              onUpdateAiConfig(aiDraft);
+              onUpdateAiConfig({ ...aiDraft, apiKey: aiDraft.apiKey.trim(), imageApiKey: aiDraft.imageApiKey.trim(),
+                chatKeyConfirmed: !!aiDraft.apiKey.trim(), imageKeyConfirmed: !!aiDraft.imageApiKey.trim() });
               setSheet(null);
               onToast('AI 接口配置已保存到本机');
             }}
@@ -852,6 +854,7 @@ export const OvenProfileView: React.FC<OvenProfileViewProps> = ({
             保存配置
           </button>
         </div>
+        )}
       </BottomSheet>
 
       {/* 抽屉：防绕晕测温计算器 */}
@@ -1047,22 +1050,23 @@ export const OvenProfileView: React.FC<OvenProfileViewProps> = ({
                   {pendingRestore.state.oven.name}
                 </span>
               </div>
+              <div className="text-xs text-[#6E5E52] text-right">本机当前 → 恢复后</div>
               <div className="flex items-center justify-between gap-2">
                 <span className="text-[#6E5E52]">自建与 AI 配方</span>
                 <span className="font-bold text-[#2B1F17] tabular-nums">
-                  {pendingRestore.stats.customRecipeCount} 个
+                  {storageStats.customRecipeCount} → {pendingRestore.stats.customRecipeCount} 个
                 </span>
               </div>
               <div className="flex items-center justify-between gap-2">
                 <span className="text-[#6E5E52]">成品照片</span>
                 <span className="font-bold text-[#2B1F17] tabular-nums">
-                  {pendingRestore.stats.workCount} 张
+                  {storageStats.workCount} → {pendingRestore.stats.workCount} 张
                 </span>
               </div>
               <div className="flex items-center justify-between gap-2">
                 <span className="text-[#6E5E52]">微调本记录</span>
                 <span className="font-bold text-[#2B1F17] tabular-nums">
-                  {pendingRestore.stats.tweakLogCount} 条
+                  {storageStats.tweakLogCount} → {pendingRestore.stats.tweakLogCount} 条
                 </span>
               </div>
             </div>

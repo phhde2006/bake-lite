@@ -77,7 +77,7 @@ def serve(dist):
 
 
 @contextlib.contextmanager
-def session(browser, origin, active=None, *, init_script=None, service_workers='block'):
+def session(browser, origin, active=None, *, init_script=None, service_workers='block', seed_fields=None):
     context = browser.new_context(
         viewport={'width': 390, 'height': 844}, locale='zh-CN',
         timezone_id='Asia/Shanghai', service_workers=service_workers,
@@ -95,6 +95,8 @@ def session(browser, origin, active=None, *, init_script=None, service_workers='
     context.route('**/*', allow_local)
     seed = dict(version=3, onboardingDone=True, oven={'name': '试用烤箱', 'offsetC': 0},
                 works=[], tweaks={}, customRecipes=[], session=active)
+    if seed_fields:
+        seed.update(seed_fields)
     try:
         page = context.new_page()
         if init_script:
@@ -166,10 +168,17 @@ def check_plan(browser, origin):
 
 
 def check_timers(browser, origin):
+    history = json.loads((Path(__file__).resolve().parents[1] / 'src/data/recipe_history.json').read_text(encoding='utf-8'))
     for recipe_id, step, seconds in TIMERS:
         active = dict(recipeId=recipe_id, moldId='round_6', stepIdx=step - 1,
                       startedAt='2026-12-24', checkedIngredientIds=[], suspended=False)
+        if recipe_id in history:
+            active['stepIdx'] = 0
         with session(browser, origin, active) as page:
+            if recipe_id in history:
+                expect(page.get_by_text('续做前核对配方', exact=True)).to_be_visible()
+                page.get_by_role('radio').nth(step - 1).check()
+                button(page, f'已核对，从第 {step} 步继续').click()
             start = button(page, re.compile('一键启动'))
             minutes, rest = divmod(seconds, 60)
             if minutes:

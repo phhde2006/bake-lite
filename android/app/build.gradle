@@ -13,8 +13,8 @@ android {
         applicationId "com.bakelite.kitchen"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 17
-        versionName "2.0.0"
+        versionCode 18
+        versionName "2.0.1"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -91,4 +91,30 @@ gradle.taskGraph.whenReady { taskGraph ->
             '禁止打包未签名的正式 Release 安装包：请先复制 android/keystore.properties.example 为 android/keystore.properties 并配置正式签名库。'
         )
     }
+}
+
+// 正式版必须来自经过无密钥检查的 Web 构建，避免直接重用旧的 Capacitor 资源。
+def verifyPublicWeb = tasks.register('verifyPublicWeb') {
+    doLast {
+        def web = file('src/main/assets/public')
+        def manifest = new File(web, 'public-build.json')
+        def fail = { throw new GradleException('正式版前端资源未通过核对。请重新执行 npm run build 和 npx cap sync android。') }
+        if (!manifest.isFile()) fail()
+        def info = new groovy.json.JsonSlurper().parse(manifest)
+        if (info.policy != 1 || !(info.hashes instanceof Map) || !info.hashes['index.html'] || !info.hashes['sw.js']) fail()
+        def scripts = fileTree(web) { include '**/*.js', '**/*.mjs', '**/*.html' }.files
+        def seen = [] as Set
+        scripts.each { f ->
+            def name = web.toPath().relativize(f.toPath()).toString().replace(File.separator, '/')
+            // Capacitor 在同步时生成两个空的 Cordova 占位文件。
+            if (name in ['cordova.js', 'cordova_plugins.js'] && f.length() == 0) return
+            def digest = java.security.MessageDigest.getInstance('SHA-256').digest(f.bytes).encodeHex().toString()
+            if (info.hashes[name] != digest) fail()
+            seen.add(name)
+        }
+        if (seen != info.hashes.keySet()) fail()
+    }
+}
+tasks.configureEach { task ->
+    if (task.name == 'preReleaseBuild') task.dependsOn(verifyPublicWeb)
 }

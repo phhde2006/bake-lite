@@ -63,6 +63,7 @@ interface CookingModeViewProps extends PlanProps {
   tweakRecord?: RecipeTweakRecord;
   timers: ActiveTimer[];
   alarmTimer: ActiveTimer | null;
+  alarmCount: number;
   onUpdateSession: (patch: Partial<CookingSession>) => void;
   onStartTimer: (timer: ActiveTimer) => void;
   onAdjustTimer: (id: string, action: 'toggle' | 'add60' | 'fast3' | 'delete') => void;
@@ -102,6 +103,7 @@ export const CookingModeView: React.FC<CookingModeViewProps> = ({
   tweakRecord,
   timers,
   alarmTimer,
+  alarmCount,
   onUpdateSession,
   onStartTimer,
   onAdjustTimer,
@@ -502,7 +504,7 @@ export const CookingModeView: React.FC<CookingModeViewProps> = ({
         {alarmTimer && (
           <div className="mx-3 mt-2 p-3.5 rounded-2xl bg-[#2B1F17] text-[#FFF8F0] border-2 border-[#F59E0B] shadow-xl timer-alert-pulse shrink-0 flex items-center justify-between gap-3">
             <div>
-              <div className="text-xs font-bold text-[#FCD34D]">⏰ 计时器时间到</div>
+              <div className="text-xs font-bold text-[#FCD34D]">⏰ 计时器时间到{alarmCount > 1 && ' · 共 ' + alarmCount + ' 项'}</div>
               <div className="text-base font-extrabold mt-0.5 line-clamp-2 break-all">{alarmTimer.label}</div>
             </div>
             <button
@@ -710,7 +712,7 @@ export const CookingModeView: React.FC<CookingModeViewProps> = ({
           </section>
 
           {/* 状态参考图卡片（家常料理无烘焙术语时展示清爽大字火候/熟度判断卡，不强塞切拌面糊图） */}
-          {isCulinary && !currentStep.visual.termKey ? (
+          {(isCulinary || currentStep.visual.illustrationKey === 'text') && !currentStep.visual.termKey ? (
             <section className="p-4 rounded-2xl bg-[#E7F4ED] border border-[#A8D7BE] space-y-1">
               <div className="text-xs font-extrabold text-[#2D7452]">👁️ 完成判断标准</div>
               <p className="text-[15px] font-bold text-[#2B1F17] leading-relaxed">

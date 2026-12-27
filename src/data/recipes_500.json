@@ -3815,7 +3815,7 @@
         "visual": {
           "label": "擦取香橙皮",
           "cue": "橙皮细碎香气浓郁，无白色苦瓤",
-          "illustrationKey": "fold_good"
+          "illustrationKey": "text"
         }
       },
       {
@@ -19983,7 +19983,7 @@
         "visual": {
           "label": "包馅压边刷蛋液",
           "cue": "封口严密，表面划口均匀",
-          "illustrationKey": "fold_good"
+          "illustrationKey": "text"
         }
       },
       {
@@ -50083,7 +50083,7 @@
         "visual": {
           "label": "马蹄切丁刷模",
           "cue": "马蹄洁白爽脆，模具薄油防粘",
-          "illustrationKey": "fold_good"
+          "illustrationKey": "text"
         }
       },
       {
@@ -61691,7 +61691,7 @@
         "visual": {
           "label": "红白分层装杯",
           "cue": "红白相间层次清晰",
-          "illustrationKey": "fold_good"
+          "illustrationKey": "text"
         }
       },
       {

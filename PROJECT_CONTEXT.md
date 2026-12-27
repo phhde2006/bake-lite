@@ -1,6 +1,6 @@
 # 甜帮帮项目背景
 
-2026-12-25 · `v2.0.0` 正式版已发布（Tag `v2.0.0`，`versionCode=17`）
+2026-12-27 · `v2.0.1`（`versionCode=18`）
 
 ## 长期目标
 
@@ -8,9 +8,16 @@
 
 ## 版本与架构
 
-- 已发布基线 `v2.0.0`，Android 版本码 `17`（公开 Release 为零密钥正式签名包，与 `v1.8.1` 同正式证书）。本地开发调试仍保留隔离预览变体 `com.bakelite.kitchen.preview`（后缀 `-preview`）。
+- 当前版本 `v2.0.1`，Android 版本码 `18`（公开 Release 为零密钥正式签名包，与 `v1.8.1` 同正式证书）。本地开发调试仍保留隔离预览变体 `com.bakelite.kitchen.preview`（后缀 `-preview`）。
 - 前端为 React 19、TypeScript 5.8、Vite 6、Tailwind CSS 4，单元测试为 Vitest 3。使用 npm 锁文件。Android 为 Capacitor 6、Gradle 8.10.2、SDK 35，最低 API 24。工程 Java 兼容级别 17，本次使用 JDK 21 构建。
 - 主要业务逻辑在本地 TypeScript 与 Android 原生桥中。仓库没有常驻应用服务器。远端 AI 接口由客户端按配置调用，测试使用模拟响应。
+
+## 升级与发布约束
+
+- 应用版本 `2.0.1`、配方结构修订 `2.0.0`、备份 v4 与 IndexedDB v1 分别演进。`scripts/generate_recipe_history.mjs` 固定读取 v1.8.1、预览提交 `ad39960` 和 v2.0.0，生成 137 款有结构变化的旧配方签名。后续改变食材身份、单位或步骤时保留这些基线并增加新修订。
+- `legacyProgress` 保存旧步骤与勾选，预览版另存原始快照。仅在用户核对后按新版原方重算。历史计时独立按截止时间工作，旧版微调快照不直接用于新版复刻。
+- `usableAiConfig` 只向联网入口提供已由用户确认的密钥。确认状态只在本机有效。外部备份无法开启服务或替换本机凭据。客户端不再内置默认密钥。
+- 正式 Web 构建拒绝非空旧密钥配置，生成 `public-build.json`。同步至 Android 后由 `verifyPublicWeb` 核对 HTML 和脚本摘要。预览资源与旧版资源不能直接打正式包。
 
 ## 目录与职责
 

@@ -1,7 +1,8 @@
 import { readPlans } from './mealPlan';
 import { readPantry } from './pantry';
-import type { FormulaSnapshot, Recipe, TimerPreset } from '../types/baking';
+import type { CookingSession, FormulaSnapshot, LegacyProgress, Recipe, TimerPreset } from '../types/baking';
 import { matchesRecipe } from './formula';
+import { isPreviewSnapshot, legacyChecks, recipeHistory, RECIPE_REVISION } from './recipeHistory';
 import { prepareRecipe } from './recipeModel';
 import type { AiServiceConfig, AppPersistedState, OvenProfile, RecipeTweakRecord } from '../types/baking';
 import { readTimers } from './timers';
@@ -36,28 +37,30 @@ export function createDefaultOvenProfile(): OvenProfile {
 export const DEFAULT_ZHIPU_BASE_URL = 'https://open.bigmodel.cn/api/paas/v4/chat/completions';
 export const DEFAULT_ZHIPU_MODEL = 'glm-5.3-flash';
 export const DEFAULT_ZHIPU_FREE_MODELS = ['glm-4-flash-250414', 'glm-4-flash'] as const;
-export const DEFAULT_IMAGE_BASE_URL = (import.meta.env.VITE_BAKELITE_IMAGE_BASE_URL || '').trim();
-export const DEFAULT_IMAGE_MODEL = (import.meta.env.VITE_BAKELITE_IMAGE_MODEL || '').trim() || 'gpt-image-2.6-flare';
+export const DEFAULT_IMAGE_BASE_URL = '';
+export const DEFAULT_IMAGE_MODEL = 'gpt-image-2.6-flare';
 
 export function createDefaultAiConfig(): AiServiceConfig {
-  const imageBaseUrl = (import.meta.env.VITE_BAKELITE_IMAGE_BASE_URL || '').trim();
-  const imageModel = (import.meta.env.VITE_BAKELITE_IMAGE_MODEL || '').trim() || 'gpt-image-2.6-flare';
   return {
     baseUrl: DEFAULT_ZHIPU_BASE_URL,
-    apiKey: (import.meta.env.VITE_BAKELITE_ZHIPU_KEY || '').trim(),
+    apiKey: '',
     model: DEFAULT_ZHIPU_MODEL,
     enableWebSearch: true,
-    imageBaseUrl,
-    imageApiKey: imageBaseUrl ? (import.meta.env.VITE_BAKELITE_IMAGE_KEY || '').trim() : '',
-    imageModel
+    imageBaseUrl: DEFAULT_IMAGE_BASE_URL,
+    imageApiKey: '',
+    imageModel: DEFAULT_IMAGE_MODEL
   };
 }
 
-/**
- * 合并用户本地保存的 AI 配置与内置开箱即用默认配置：
- * - 若用户未填写对话或生图密钥，自动回落至内置智谱 + 封面生图默认配置（覆盖升级也开箱即用）；
- * - 若用户已手动填入自己的 DeepSeek 或其它密钥，则完整保留用户配置。
- */
+// 旧版本没有记录凭据来源。只在设置页保留原值，逐项确认前所有联网入口都拿不到密钥。
+export function usableAiConfig(config: AiServiceConfig): AiServiceConfig {
+  return {
+    ...config,
+    apiKey: config.chatKeyConfirmed ? config.apiKey : '',
+    imageApiKey: config.imageKeyConfirmed ? config.imageApiKey : ''
+  };
+}
+
 export function mergeAiConfigWithDefaults(saved?: Partial<AiServiceConfig> | null): AiServiceConfig {
   const defaults = createDefaultAiConfig();
   if (!saved || typeof saved !== 'object') return defaults;
@@ -68,15 +71,16 @@ export function mergeAiConfigWithDefaults(saved?: Partial<AiServiceConfig> | nul
   const imageBaseUrl = str(saved.imageBaseUrl).trim();
   const model = str(saved.model).trim();
   const builtin = !baseUrl || baseUrl === defaults.baseUrl;
-  const builtinImage = !!defaults.imageBaseUrl && (!imageBaseUrl || imageBaseUrl === defaults.imageBaseUrl);
   return {
     baseUrl: baseUrl || defaults.baseUrl,
-    apiKey: apiKey || (builtin ? defaults.apiKey : ''),
+    apiKey,
+    chatKeyConfirmed: apiKey && saved.chatKeyConfirmed === true ? true : undefined,
     model: builtin && (!model || (model === 'glm-4-flash' && (!apiKey || apiKey === defaults.apiKey)))
       ? defaults.model : model || 'deepseek-chat',
     enableWebSearch: bool(saved.enableWebSearch, defaults.enableWebSearch),
     imageBaseUrl: imageBaseUrl || defaults.imageBaseUrl,
-    imageApiKey: imageApiKey || (builtinImage ? defaults.imageApiKey : ''),
+    imageApiKey,
+    imageKeyConfirmed: imageApiKey && saved.imageKeyConfirmed === true ? true : undefined,
     imageModel: str(saved.imageModel).trim() || defaults.imageModel
   };
 }
@@ -139,7 +143,23 @@ function readSnapshot(value: unknown, recipe: Recipe | undefined): FormulaSnapsh
     temperature: pos(s.temperature) ? num(s.temperature, 0) : undefined,
     minutes: pos(s.minutes) ? num(s.minutes, 0) : undefined,
     sugarDelta: num(s.sugarDelta, 0), workId: str(s.workId) || undefined };
-  return matchesRecipe(snapshot,recipe) ? snapshot : undefined;
+  return matchesRecipe(snapshot,recipe) || isPreviewSnapshot(snapshot,recipe) ? snapshot : undefined;
+}
+
+function readLegacyProgress(raw: unknown, recipe: Recipe): LegacyProgress | undefined {
+  const data = record(raw);
+  const history = recipeHistory(recipe.id);
+  if (!data || !history || (data.revision !== '1.8.1' && data.revision !== '2.0.0-rc') ||
+      !Number.isInteger(data.stepIdx) || num(data.stepIdx,-1) < 0 || num(data.stepIdx,-1) >= history.steps ||
+      !Array.isArray(data.checkedIngredientIds)) return;
+  const checkedIngredientIds = strings(data.checkedIngredientIds);
+  if (checkedIngredientIds.length !== data.checkedIngredientIds.length ||
+      !checkedIngredientIds.every(id => history.ingredients.some(row => row[0] === id))) return;
+  const snapshot = readSnapshot(data.snapshot,recipe);
+  if (data.revision === '2.0.0-rc'
+    ? !snapshot || !isPreviewSnapshot(snapshot,recipe)
+    : data.snapshot != null) return;
+  return { revision:data.revision, stepIdx:num(data.stepIdx,0), checkedIngredientIds, snapshot };
 }
 
 function isImageDataUrl(value: string): boolean {
@@ -208,7 +228,7 @@ function normalizeState(data: Record<string, unknown>, oven: Record<string, unkn
         timerPreset: readPreset(timer, index, phase),
         additionalTimers: rows(step.additionalTimers).flatMap((t, n) => readPreset(t, n, phase) ?? []),
         visual: { label: str(visual?.label, phase), cue: str(visual?.cue),
-          illustrationKey: str(visual?.illustrationKey, 'fold_good'), termKey: str(visual?.termKey) || undefined },
+          illustrationKey: str(visual?.illustrationKey, 'text'), termKey: str(visual?.termKey) || undefined },
         termInline: record(step.termInline) && typeof record(step.termInline)?.text === 'string' &&
           typeof record(step.termInline)?.key === 'string' ? step.termInline : undefined };
     });
@@ -281,18 +301,31 @@ function normalizeState(data: Record<string, unknown>, oven: Record<string, unkn
   const builtinRecipeIds = new Set(RECIPES.map(r => r.id));
   const recipe = recipes.get(str(savedSession?.recipeId));
   const rawStepIdx = num(savedSession?.stepIdx, -1);
-  const stepIdx = recipe && isLegacyVersion && builtinRecipeIds.has(recipe.id) &&
+  const snapshot = readSnapshot(savedSession?.snapshot, recipe);
+  const history = recipe && builtinRecipeIds.has(recipe.id) ? recipeHistory(recipe.id) : undefined;
+  // v2.0.0 升级过的无快照进度也可能已写成 v4，不能只看外层版本。
+  const preview = !!(recipe && snapshot && isPreviewSnapshot(snapshot,recipe));
+  const pending = !!history && (preview || savedSession?.snapshot == null);
+  const original = recipe && readLegacyProgress(savedSession?.legacyProgress,recipe);
+  const legacyProgress = original ?? (pending && recipe ? readLegacyProgress({
+    revision: preview ? '2.0.0-rc' : '1.8.1', snapshot,
+    stepIdx:rawStepIdx, checkedIngredientIds:savedSession?.checkedIngredientIds ?? []
+  }, recipe) : undefined);
+  const recipeRevision = pending ? legacyProgress?.revision :
+    savedSession?.recipeRevision === RECIPE_REVISION ? RECIPE_REVISION : undefined;
+  const stepIdx = recipe && (isLegacyVersion || (pending && !!legacyProgress)) && builtinRecipeIds.has(recipe.id) &&
     Number.isInteger(rawStepIdx) && rawStepIdx >= recipe.steps.length
     ? recipe.steps.length - 1
     : rawStepIdx;
-  const snapshot = readSnapshot(savedSession?.snapshot, recipe);
-  const session = recipe && savedSession && (recipeMoldIds.has(str(savedSession.moldId)) || (snapshot && str(savedSession.moldId))) &&
+  const session: CookingSession | null = recipe && savedSession && (recipeMoldIds.has(str(savedSession.moldId)) || (snapshot && str(savedSession.moldId))) &&
     Number.isInteger(stepIdx) && stepIdx >= 0 && stepIdx < recipe.steps.length ? {
-      recipeId: recipe.id, moldId: str(savedSession.moldId), stepIdx, useMyTweak: bool(savedSession.useMyTweak),
+      recipeId: recipe.id, moldId: str(savedSession.moldId), stepIdx, recipeRevision, legacyProgress,
+      useMyTweak: bool(savedSession.useMyTweak),
       suspended: bool(savedSession.suspended), startedAt: str(savedSession.startedAt),
       snapshot, sourceLogId: str(savedSession.sourceLogId) || undefined, replay: bool(savedSession.replay) && !!snapshot,
       timers: readTimers(savedSession.timers),
-      checkedIngredientIds: strings(savedSession.checkedIngredientIds).filter(id => recipe.ingredients.some(i => i.id === id))
+      checkedIngredientIds: pending ? legacyChecks(recipe, strings(savedSession.checkedIngredientIds))
+        : strings(savedSession.checkedIngredientIds).filter(id => recipe.ingredients.some(i => i.id === id))
     } : null;
   return { version: CURRENT_SCHEMA_VERSION, onboardingDone: bool(data.onboardingDone), pantry: readPantry(data.pantry), plans: readPlans(data.plans, recipes), tweaks, customRecipes, works, session,
     aiConfig: mergeAiConfigWithDefaults(record(data.aiConfig)), oven: {
@@ -345,6 +378,9 @@ export function hasIncompleteRecords(raw: unknown, state: AppPersistedState): bo
   const data = record(raw);
   if (!data || !record(data.oven) || (data.version != null &&
       (!Number.isInteger(data.version) || num(data.version,0) < 1 || num(data.version,0) > CURRENT_SCHEMA_VERSION))) return true;
+  // 正常 v4 总会写入三类集合。缺失或 null 不能解释为用户主动清空。
+  if (data.version === CURRENT_SCHEMA_VERSION &&
+    (!Array.isArray(data.works) || !Array.isArray(data.customRecipes) || !record(data.tweaks))) return true;
   const isLegacy = typeof data.version === 'number' && data.version < CURRENT_SCHEMA_VERSION;
   const builtinIds = new Set(RECIPES.map(r => r.id));
   const knownRecipeIds = new Set([...builtinIds, ...state.customRecipes.map(r => r.id)]);
@@ -366,11 +402,22 @@ export function hasIncompleteRecords(raw: unknown, state: AppPersistedState): bo
       return !plan || !parsed || !record(plan.minutes) || mismatch(plan.done, parsed.done.length) ||
         Object.keys(record(plan.minutes) ?? {}).length !== Object.keys(parsed.minutes).length;
     }))) return true;
-  // v1.8.1 等旧版本（version < 4）升级时，内置配方已清理无效生料（如低筋面粉），允许勾选列表中安全忽略已移除的旧配料 ID
-  const legacyCheckedOk = isLegacy && !!state.session && builtinIds.has(state.session.recipeId) &&
-    (session?.checkedIngredientIds == null ||
-      (Array.isArray(session.checkedIngredientIds) &&
-        session.checkedIngredientIds.every(item => typeof item === 'string' && !!item.trim())));
+  // 只允许已知旧配方中存在的勾选被安全撤下。未知 ID、重复项、异常快照均阻止覆盖。
+  const progress = state.session?.legacyProgress;
+  const history = recipeHistory(str(session?.recipeId));
+  const pending = !!history && (session?.snapshot == null ||
+    (state.session?.recipeRevision !== RECIPE_REVISION && !!progress));
+  if (session?.legacyProgress != null) {
+    const recipe = RECIPES.find(r => r.id === session.recipeId);
+    if (!recipe || !readLegacyProgress(session.legacyProgress, recipe)) return true;
+  }
+  if (session && state.session && history && pending && (!progress ||
+    (session.snapshot != null && progress.revision !== '2.0.0-rc') ||
+    (session.snapshot == null && progress.revision !== '1.8.1') ||
+    num(session.stepIdx,-1) >= history.steps)) return true;
+  const legacyCheckedOk = history && pending && !!progress && Array.isArray(session?.checkedIngredientIds) &&
+    strings(session.checkedIngredientIds).length === session.checkedIngredientIds.length &&
+    strings(session.checkedIngredientIds).every(id => history.ingredients.some(i => i[0] === id));
   // v1.8.1 删除自建配方或自建模具时未同步清理挂起会话；旧版本升级时若悬空 session 结构合法、
   // 仅因对应配方或模具已被删而置空，允许平滑丢弃，避免覆盖升级后永久锁死只读。
   const legacyOrphanSession = isLegacy && !!session && !state.session &&
@@ -440,7 +487,8 @@ export function restoreLocalServices(incoming: AppPersistedState, current: AiSer
     enableWebSearch: current.apiKey ? current.enableWebSearch : saved.enableWebSearch,
     model: current.apiKey ? current.model : saved.model,
     imageModel: current.imageApiKey ? current.imageModel : saved.imageModel,
-    apiKey: current.apiKey, imageApiKey: current.imageApiKey
+    apiKey: current.apiKey, imageApiKey: current.imageApiKey,
+    chatKeyConfirmed: current.chatKeyConfirmed, imageKeyConfirmed: current.imageKeyConfirmed
   }) };
 }
 
@@ -503,7 +551,10 @@ export function parseBackupJson(
     const config = record(data.aiConfig);
     const state = normalizeState({ ...data, aiConfig: { ...config, apiKey: '', imageApiKey: '',
       baseUrl: backupEndpoint(config?.baseUrl), imageBaseUrl: backupEndpoint(config?.imageBaseUrl) }, onboardingDone: true }, oven);
-    return { ok: true, state, incomplete: hasIncompleteRecords(data, state) };
+    const mismatchedVersion = parsed.schemaVersion !== undefined && data.version !== undefined &&
+      parsed.schemaVersion !== data.version;
+    return { ok: true, state, incomplete: mismatchedVersion ||
+      hasIncompleteRecords({ ...data, version: data.version ?? parsed.schemaVersion }, state) };
   } catch {
     return { ok: false, error: 'JSON 解析失败，请确认选择的是甜帮帮导出的备份文件' };
   }

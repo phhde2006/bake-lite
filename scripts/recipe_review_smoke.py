@@ -25,7 +25,12 @@ def check_recipe(browser, origin, recipe):
     shared = {i for i in ingredients if sum(i in s['ingredientIds'] for s in recipe['steps']) > 1}
     active = dict(recipeId=rid, moldId=recipe['baseMoldId'], stepIdx=0, startedAt='2026-12-24',
                   checkedIngredientIds=[], suspended=False)
-    with session(browser, origin, active) as page:
+    # 当前配方制作会保存快照。缺少快照的旧版进度另由升级测试覆盖。
+    timers = [dict(t, step=s['index'], id=f"{s['index']}:{t['id']}") for s in recipe['steps']
+              for t in [s.get('timerPreset'), *s.get('additionalTimers', [])] if t]
+    active['snapshot'] = dict(scale=1, moldName='原方模具', quantities=recipe['ingredients'], timers=timers,
+                              temperature=recipe.get('baseTemp'), minutes=recipe.get('baseBakeMinutes'), sugarDelta=0)
+    with session(browser, origin, active, seed_fields={'version':4}) as page:
         page.set_viewport_size({'width': 320, 'height': 640})
         main = page.locator('main').filter(has=page.locator('section'))
         card = main.locator('section').first
@@ -49,6 +54,12 @@ def check_recipe(browser, origin, recipe):
                 page.wait_for_timeout(380)
                 button(page, '下一步').click()
             expect(card).to_contain_text(step['instruction'])
+            if (rid,idx + 1) in {('lib_020',1),('lib_105',3),('lib_265',1),('lib_328',3)}:
+                expect(main).to_contain_text(step['visual']['cue'])
+                expect(main).not_to_contain_text('右上切到底')
+                expect(main).to_contain_text('完成判断标准')
+            if step['visual']['illustrationKey'] == 'fold_good' and '翻拌' in step['instruction']:
+                expect(main).to_contain_text('右上切到底')
             actual = card.locator('button:has(span.tabular-nums)').all_text_contents()
             expected = [ingredients[i]['name'] + ('总量' if i in shared else '') + f"{ingredients[i]['amount']:g}" + ingredients[i]['unit']
                         for i in step['ingredientIds']]

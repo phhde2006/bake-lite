@@ -197,6 +197,8 @@ export interface BakeWork {
 }
 
 export interface AiServiceConfig {
+  chatKeyConfirmed?: boolean;
+  imageKeyConfirmed?: boolean;
   baseUrl: string;
   apiKey: string;
   model: string;
@@ -216,7 +218,17 @@ export interface ActiveTimer {
   theme: 'oven' | 'rest';
 }
 
+export interface LegacyProgress {
+  revision: '1.8.1' | '2.0.0-rc';
+  stepIdx: number;
+  checkedIngredientIds: string[];
+  snapshot?: FormulaSnapshot;
+}
+
 export interface CookingSession {
+  /** 只有核对新版后才更新修订号。旧勾选和旧快照留作核对，不能直接参与换算。 */
+  recipeRevision?: '1.8.1' | '2.0.0-rc' | '2.0.0';
+  legacyProgress?: LegacyProgress;
   recipeId: string;
   moldId: MoldId;
   useMyTweak: boolean;

@@ -1,3 +1,4 @@
+import { needsRecipeReview } from '../utils/recipeHistory';
 import { recipeDurationHint } from '../utils/recipeModel';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Clock, HelpCircle, Search, Sparkles, X } from 'lucide-react';
@@ -166,7 +167,9 @@ export const RecipeListView: React.FC<RecipeListViewProps> = ({
               <div className="min-w-0">
                 <div className="text-xs text-[#E5CFC0] flex items-center gap-1.5">
                   <span className="w-2 h-2 rounded-full bg-[#F59E0B] animate-pulse" />
-                  <span>制作中 · 第 {suspendedSession.stepIdx + 1}/{suspendedRecipe.steps.length} 步</span>
+                  {needsRecipeReview(suspendedSession)
+                    ? <span>配方有变 · 续做前请核对</span>
+                    : <span>制作中 · 第 {suspendedSession.stepIdx + 1}/{suspendedRecipe.steps.length} 步</span>}
                 </div>
                 <div className="text-sm font-extrabold truncate mt-0.5">{suspendedRecipe.name}</div>
               </div>

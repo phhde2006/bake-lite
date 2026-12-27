@@ -1,6 +1,6 @@
-# 甜帮帮 项目汇报文档（v2.0.0 正式发布版）
+# 甜帮帮 项目汇报文档（v2.0.1）
 
-> **项目定位**：面向烘焙新手与居家料理爱好者的轻量化实用工具（独立安卓 APK + PWA，兼容一加 ColorOS、iQOO OriginOS 及 Android 7.0~15 全机型）。当前已正式发布 **`v2.0.0`**（正式包名 `com.bakelite.kitchen`，`versionCode=17`，公开零密钥签名版 `30.55 MB`；开发预览包名 `com.bakelite.kitchen.preview`）。支持 530 款全离线实拍甜品教程、独立「搭一搭」食材搭配专区、30 款精选备料反算与采购单、上桌时间倒排计划、历史成功复刻快照、以及可选 Android 原生后台计时通知。
+> **项目定位** 甜帮帮面向居家烘焙与料理，提供 Android APK 与 PWA。`v2.0.1` 正式包为 `com.bakelite.kitchen`，版本码 18，30.56 MiB。预览包使用独立的 `com.bakelite.kitchen.preview`。支持 530 款离线配方、食材搭配、30 款精选备料试算、倒排计划、制作快照与可选的 Android 后台提醒。
 > **视觉风格**：温暖治愈奶油日系风（`#FBF6EE` 鲜奶油暖纸底 + `#2B1F17` 深烘浓缩主字，对比度 14.3:1 AAA，深焦糖主按钮 `#9E4615` 对比度 ~6.3:1）。
 
 ---
@@ -148,6 +148,10 @@ npm run build:preview
 gradle :app:compilePreviewJavaWithJavac :app:compileReleaseJavaWithJavac :app:lintVitalPreview --no-daemon
 ```
 
+### v2.0.1 复测（2026-12-27）
+
+17 个测试文件共 565 项通过。浏览器交接回归 7 组通过，预览场景 39 项通过。扩展库 500 款共 2,156 步逐步核对，3 个历史基线各有 1,685 组可导入。Android 15 隔离环境验证了覆盖升级、旧配置确认、历史快照和后台通知后的连续提醒。未做厂商真机、实体扬声器、线上 AI 服务或实物试烤验证。复测方法见[回归对照](docs/REGRESSION.md)。
+
 ### 实测结果（2026-12-25）
 - **500 款扩展库全量结构与安全审计（`audit_recipe_steps.mjs`）**：
   - `recipes: 500`、`steps: 2,156`、`timerPresets: 1,516`、`explicitTimes: 1,097`
@@ -181,6 +185,7 @@ gradle :app:compilePreviewJavaWithJavac :app:compileReleaseJavaWithJavac :app:li
 
 | 日期 | 改动内容 | 涉及文件 | 变更原因 |
 | :--- | :--- | :--- | :--- |
+| 2026-12-27 | **v2.0.1** 修复配方迁移、快照恢复、缺损备份覆盖、多计时提醒和四处图示。取消默认凭据，替换历史附件，更新构建校验与回归测试。 |
 | 2026-12-25 | **v2.0.0 正式版发布（公开零密钥签名包 + 本机好友专用包分离分发）**：1) 将 `package.json`、`package-lock.json` 版本号由 `2.0.0-rc.1` 正式提升为 `2.0.0`，`android/app/build.gradle` 中预览后缀收口为 `-preview`（正式包保持 `com.bakelite.kitchen`、`versionCode=17`、`versionName="2.0.0"`）；2) 执行全量复验：`audit_recipe_steps.mjs` 全 0 告警、Vitest 16 文件 **551/551 通过**、Playwright `preview_smoke.py --timers` **39/39 通过**、Gradle `:app:assembleRelease` 与 `:app:lintVitalRelease` 零报错；3) 严格分离构建并验签两份同证书正式安装包：公开零密钥版 `TianBangBang-v2.0.0-universal-release.apk`（`30.55 MB`，APK 内零个人密钥扫描 0 命中，用于 GitHub Release 公开发布）与本机好友私发版 `TianBangBang-v2.0.0-friends-release.apk`（仅留本机，不上传公开仓库）；4) 同步全站发版与交接文档，推送 `main`、打 Tag `v2.0.0` 并发布 GitHub Release | `package.json`, `package-lock.json`, `android/app/build.gradle`, `CHANGELOG.md`, `README.md`, `PROJECT_REPORT.md`, `HANDOFF.md`, `PROJECT_CONTEXT.md`, `TODO.md`, `docs/NEXT_AI.md`, `release/TianBangBang-v2.0.0-universal-release.apk`, `release/TianBangBang-v2.0.0-friends-release.apk` | 完成 `v2.0.0` 正式版本收口与 GitHub Release 公开安全发布 |
 | 2026-12-25 | **第二轮预发布只读审查阻断项收口（悬空会话防锁死 + 降级备份解锁 + 排程去重 + 签名门禁）**：1) **P0 `storage.ts`**：针对 `v1.8.1` 删除自建配方/自建模具残留的合法结构悬空 `session`，在 `hasIncompleteRecords` 中按 `version < 4` 平滑放行清理，消除升级后误锁只读或拒收旧备份的风险（Schema v4 仍严格拦截）；2) **P1 `idbStorage.ts`**：放开 `localStorage` 降级模式下显式导入合法备份解锁 `incomplete` 只读状态，并在写盘成功后重置 `locked = null`；3) **P2 `mealPlan.ts`**：移除 `lib_381` S2 重复冷藏等待与 `lib_135` 过时「冷藏过夜」硬编码项，与 `923cad2` 新定时对齐；4) **P2 `android/app/build.gradle`**：为 `packageRelease`/`assembleRelease`/`bundleRelease` 增加缺失 `keystore.properties` fail-fast 门禁，杜绝误产未签名正式包；5) 修正 `README.md` 过时数据缺口描述，扩充单测至 **551/551 通过**，通过 `preview_smoke.py --timers` 全量回归并重打验签双 APK | `src/utils/storage.ts`, `src/utils/idbStorage.ts`, `src/utils/mealPlan.ts`, `android/app/build.gradle`, `src/utils/__tests__/backupIntegrity.test.ts`, `src/utils/__tests__/idbAndBackup.test.ts`, `src/utils/__tests__/timingReview.test.ts`, `src/utils/__tests__/recipeReview.test.ts`, `README.md`, `PROJECT_REPORT.md`, `HANDOFF.md`, `TODO.md`, `CHANGELOG.md` | 解决第二轮只读预发布审查中所有确定性 P0/P1/P2 代码、构建与文档缺陷 |
 | 2026-12-25 | **v2.0.0-rc.1 预发布评审阻断项全量清零（138 款食谱安全闭环 + 存储升级防锁死 + Android 后台提醒与 SW 缓存加固）**：1) **配方数据全量清零（共升级 138 款）**：修复 41 款缺引用与 94 款 `heatWarning` 配方（并集 126 款 + `lib_451`/`lib_381`），另顺手清除全库扫描发现的 6 款隐性生低粉（`lib_050/051/053/262/406/417`）与 4 款漏网未熟制免烤配方（`lib_170/264/402/462`）；剔除冷食中错误混入的生低粉与生鸡蛋、补齐糯米糍/冰皮/团子/烤大福/发糕/柠檬凝乳/卡仕达/巴斯克的蒸煮煎烤熟制步骤、将不明碱水替换为安全食用小苏打沸水烫煮；`audit_recipe_steps.mjs` 实现 **0 缺口、0 食品安全告警、0 烤时冲突、0 未匹配定时**；2) **修复 P0 `v1.8.1` 升级只读锁死 Bug**：更新 `storage.ts`（`normalizeState` 与 `hasIncompleteRecords`），在升级 `version < 4` 旧数据时平滑兼容 `v1.8.1` 已删自建配方遗留的孤儿 `tweaks`、`aiPairingService` 重名配料 ID/步骤重复引用及内置配方升级后的会话步骤与勾选列表，避免升级后锁死只读或拒收合法旧备份（同时保持 Schema v4 严格校验不变）；3) **修复 P1 Android 后台计时缺陷**：`KitchenReminders.java` 抽取 `ensureChannel()` 在 `setEnabled`/`refresh`/`notifyDue` 幂等建通道防备份恢复静默丢通知，将锁屏可见性改为 `VISIBILITY_PUBLIC`；`AndroidManifest.xml` 为 `KitchenTimerReceiver` 增加 `MY_PACKAGE_REPLACED` 与 `BOOT_COMPLETED`（含 `RECEIVE_BOOT_COMPLETED` 权限）实现升级/重启自动重排闹钟；4) **修复 P2 缓存/版本/设置细节**：`public/sw.js` 拆分独立 `bakelite-recipes-media-v1` 图片缓存防止壳更新清空离线食谱图；`android/app/build.gradle` 将 `-rc.1` 移入 `preview` 的 `versionNameSuffix`，保证 Release `versionName` 为 `2.0.0`；`OvenProfileView.tsx` 在未预置密钥时改显示「重置地址」（保留已填密钥）防误清；5) 同步强化全部测试至 **16 文件 547/547 通过**，并通过 `build:preview` 与 Android Preview/Release Java 编译及 `lintVitalPreview` 校验 | `src/data/recipes_500.json`, `src/utils/storage.ts`, `src/components/OvenProfileView.tsx`, `public/sw.js`, `android/app/build.gradle`, `android/app/src/main/AndroidManifest.xml`, `android/app/src/main/java/com/bakelite/kitchen/KitchenReminders.java`, `src/utils/__tests__/recipeReview.test.ts`, `src/utils/__tests__/timingReview.test.ts`, `src/utils/__tests__/aiRecipeService.test.ts`, `src/utils/__tests__/backupIntegrity.test.ts`, `src/utils/__tests__/idbAndBackup.test.ts`, `scripts/preview_smoke.py`, `PROJECT_REPORT.md`, `docs/DATA_REVIEW.md`, `HANDOFF.md`, `TODO.md`, `CHANGELOG.md` | 落地发布前只读审查识别的全部高优数据安全缺口与 P0/P1/P2 工程缺陷，扫清 `v2.0.0` 正式发版前阻断项 |

@@ -1,3 +1,4 @@
+import { isPreviewSnapshot } from '../utils/recipeHistory';
 import { hasBakeStages } from '../utils/recipeModel';
 import React, { useMemo, useState } from 'react';
 import { ArrowLeft, BookOpen, HelpCircle, PenLine, Plus, Search } from 'lucide-react';
@@ -147,6 +148,7 @@ export const TweaksView: React.FC<TweaksViewProps> = ({
     const activeLog = rec.logs.find((l) => l.id === rec.activeLogId) ?? rec.logs[0];
     const scale = activeLog.snapshot?.scale ?? getMoldScaleFactor(recipe.baseMoldId, activeLog.moldId, oven.customMolds);
     const sugar = sugarAtScale(recipe, scale, activeLog);
+    const historyOnly = !!activeLog.snapshot && isPreviewSnapshot(activeLog.snapshot, recipe);
     const savedMoldExists = Object.hasOwn(getAllMoldCatalog(oven.customMolds), activeLog.moldId);
 
     const diffRows = [
@@ -249,6 +251,7 @@ export const TweaksView: React.FC<TweaksViewProps> = ({
             {rec.logs.map((log) => {
               const isCurrent = log.id === rec.activeLogId;
               const saved = log.snapshot;
+              const archived = !!saved && isPreviewSnapshot(saved, recipe);
               const work = saved?.workId ? works.find(w => w.id === saved.workId) : null;
               const other = isCurrent ? null : activeLog.snapshot;
               return (
@@ -272,7 +275,7 @@ export const TweaksView: React.FC<TweaksViewProps> = ({
                         {log.statusTag}
                       </span>
                     </div>
-                    {isCurrent ? (
+                    {archived ? <span className="text-xs font-bold text-[#754008]">旧版快照 · 仅供核对</span> : isCurrent ? (
                       <span className="text-xs font-extrabold text-[#C45D22]">★ 默认</span>
                     ) : (
                       <button
@@ -304,7 +307,7 @@ export const TweaksView: React.FC<TweaksViewProps> = ({
                         })}
                       </details>
                     </div>
-                    {log.isPerfect && <button type="button" className="w-full py-2.5 text-sm font-bold rounded-xl bg-[#E7F4ED] text-[#245D42]" onClick={() => onCookWithTweak(recipe.id, log.moldId, log.id)}>复刻这一炉</button>}
+                    {log.isPerfect && !archived && <button type="button" className="w-full py-2.5 text-sm font-bold rounded-xl bg-[#E7F4ED] text-[#245D42]" onClick={() => onCookWithTweak(recipe.id, log.moldId, log.id)}>复刻这一炉</button>}
                   </>}
                 </div>
               );
@@ -323,10 +326,11 @@ export const TweaksView: React.FC<TweaksViewProps> = ({
             </button>
             <button
               type="button"
+              disabled={historyOnly}
               onClick={() => onCookWithTweak(recipe.id, savedMoldExists ? activeLog.moldId : recipe.baseMoldId, savedMoldExists ? undefined : activeLog.id)}
               className="flex-1 h-[52px] rounded-2xl bg-bake-primary-deep text-white text-sm font-extrabold shadow cursor-pointer"
             >
-              用此版开始做 →
+              {historyOnly ? '旧配方已变更，请从配方页开始' : '用此版开始做 →'}
             </button>
           </div>
         </div>

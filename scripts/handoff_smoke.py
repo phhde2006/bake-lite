@@ -6,6 +6,7 @@ from pathlib import Path
 import re
 import socket
 import time
+import traceback
 from urllib.parse import urlparse
 
 from playwright.sync_api import expect, sync_playwright
@@ -80,20 +81,32 @@ def check_shared_amounts(browser, origin):
     with session(browser, origin, active) as page:
         page.set_viewport_size({'width':320,'height':568})
         main = page.locator('main').filter(has=page.locator('section'))
-        expect(main).to_contain_text('正文保留原方用量')
-        expect(main).to_contain_text('30g')
+        expect(main).to_contain_text('用擦皮器只擦取')
+        expect(main).not_to_contain_text('正文保留原方用量')
+        expect(main).not_to_contain_text('30g')
         orange = main.locator('button:has(span.tabular-nums)').filter(has_text='香橙皮')
         expect(orange).to_contain_text('总量53.4g')
         expect(main).to_contain_text('请勿重复添加')
         orange.click()
         button(page,'下一步').click()
-        expect(main).to_contain_text('4个鸡蛋')
+        expect(main).to_contain_text('分4次加入常温打散蛋液')
         expect(orange).to_have_attribute('aria-pressed','true')
         expect(orange).to_contain_text('总量53.4g')
         button(page,'总表').click()
         dialog = page.get_by_role('dialog')
         expect(dialog.get_by_role('button').filter(has_text='香橙皮')).to_contain_text('第 1、2 步')
         assert dialog.evaluate('e => e.scrollWidth <= e.clientWidth + 1')
+    # 另用有明确克数的正文核对换模提醒。
+    library = json.loads((Path(__file__).resolve().parents[1] / 'src/data/recipes_500.json').read_text(encoding='utf-8'))
+    berry = next(r for r in library if r['id'] == 'lib_037')
+    active.update(recipeId=berry['id'], stepIdx=1, snapshot=dict(
+        scale=1.78, moldName='八寸', timers=[], sugarDelta=0,
+        quantities=[dict(i,amount=round(i['amount']*1.78,1)) for i in berry['ingredients']]))
+    with session(browser, origin, active, seed_fields={'version':4}) as page:
+        main = page.locator('main').filter(has=page.locator('section'))
+        expect(main).to_contain_text('正文保留原方用量')
+        expect(main).to_contain_text('40g细砂糖')
+        expect(main).to_contain_text('50ml淡奶油')
     print('PASS  换模保留原文并标注总量，跨步勾选和总表用料步骤一致')
 
 
@@ -156,24 +169,64 @@ def check_delivery(browser, origin):
         page.wait_for_function('qa.sync.at(-1)?.length===0')
         wait_for_session(page,'chiffon',0)
         assert page.evaluate('qa.played') == []
-    print('PASS  模拟安卓桥，已通知不重响、加时重排、暂停/移除撤销与显式设置')
+    # 第一项由系统通知，保留未读时第二项也必须立即触发前台播放。
+    bridge = BRIDGE.replace("return 'delivered'", "return JSON.parse(key)[1] === 'old' ? 'delivered' : 'play'")
+    now = int(time.time()*1000)
+    def timer(key,label,end):
+        return dict(id=key,label=label,total=60,remaining=4,running=True,theme='rest',endsAt=end)
+    with session(browser,origin,cooking([timer('old','系统已通知',now-3000),
+                 timer('new','第二个计时',now+3300)]),init_script=bridge) as page:
+        expect(button(page,'知道了')).to_be_visible()
+        page.wait_for_function("qa.played.includes('第二个计时')")
+        alert = page.locator('.timer-alert-pulse')
+        expect(alert).to_contain_text('共 2 项')
+        expect(alert).to_contain_text('第二个计时')
+        button(page,'知道了').click()
+        expect(alert).to_contain_text('系统已通知')
+        page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
+        assert page.evaluate('qa.played') == ['第二个计时']
+        assert len(page.evaluate('qa.claimed')) == 2
+    now = int(time.time()*1000)
+    with session(browser,origin,cooking([timer('a','第一项',now-1),
+                 timer('b','第二项',now-1)]),init_script=bridge) as page:
+        expect(button(page,'知道了')).to_be_visible()
+        assert page.evaluate('qa.played') == ['第一项、第二项']
+        button(page,'知道了').click()
+        expect(page.locator('.timer-alert-pulse')).to_contain_text('第二项')
+        button(page,'知道了').click()
+        wait_for_session(page,'chiffon',0)
+        assert len(page.evaluate('qa.claimed')) == 2
+        assert page.evaluate('qa.played') == ['第一项、第二项']
+    print('PASS  模拟安卓桥，已通知不重响、后续与同时到期、加时重排、暂停与撤销')
 
 
 def check_review_and_replace(browser, origin):
     deadline = int(time.time() * 1000) + 180000
     active = cooking([dict(id='qa',label='保留原进度',theme='oven',remaining=180,total=180,running=True,endsAt=deadline)])
     active['suspended'] = True
-    with session(browser, origin, active, init_script=BRIDGE) as page:
+    warning = dict(id='qa_warning',name='警告回归样本',category='蛋糕',baseMoldId='round_6',
+                   heatWarning='冷藏不能代替加热',ingredients=[dict(id='milk',name='牛奶',unit='ml',amount=40)],
+                   steps=[dict(index=1,phase='准备材料',instruction='仅供核对',ingredientIds=['milk'])])
+    with session(browser, origin, active, init_script=BRIDGE, seed_fields={'customRecipes':[warning]}) as page:
         page.set_viewport_size({'width':320,'height':640})
         def detail(title):
             page.locator('input[placeholder^=搜甜品]').fill(title)
             button(page, re.compile(title)).click()
         detail('覆盆子玫瑰慕斯')
         dialog = page.get_by_role('dialog')
+        expect(button(page, re.compile('查看原步骤'))).to_have_count(0)
+        button(page, re.compile('开始制作')).click()
+        expect(dialog).to_contain_text('还有一份制作进度')
+        button(dialog, '保留原进度').click()
+        button(page, '返回').click()
+        detail('警告回归样本')
         button(page, re.compile('查看原步骤')).click()
         expect(dialog).to_contain_text('冷藏不能代替加热')
         expect(dialog).to_contain_text('第 1 步 · 准备材料')
-        page.keyboard.press('Escape')
+        button(dialog, '已另行核实安全做法，进入制作').click()
+        expect(page.get_by_role('dialog',name='原步骤仅供核对')).to_have_count(0)
+        expect(dialog).to_contain_text('还有一份制作进度')
+        button(dialog, '保留原进度').click()
         expect(dialog).to_have_count(0)
         wait_for_session(page, 'chiffon', 1)
         button(page, '返回').click()
@@ -196,6 +249,39 @@ def check_review_and_replace(browser, origin):
 
 
 def check_backup(browser, origin):
+    old_keys = {'apiKey':'synthetic-chat','imageApiKey':'synthetic-image',
+                'imageBaseUrl':'https://image.invalid'}
+    with session(browser,origin,seed_fields={'aiConfig':old_keys}) as page:
+        button(page,'烤箱').click()
+        expect(page.get_by_text('旧密钥待确认',exact=True)).to_be_visible()
+        button(page,'高级').click()
+        dialog = page.get_by_role('dialog')
+        expect(dialog.locator('input[type=password]')).to_have_count(0)
+        button(dialog,'是我填写的，保留').click()
+        expect(dialog.get_by_text('封面生图密钥',exact=True)).to_be_visible()
+        button(dialog,'清除旧密钥').click()
+        fields = dialog.locator('input[type=password]')
+        expect(fields.first).to_have_value('synthetic-chat')
+        expect(fields.last).to_have_value('')
+        page.wait_for_function("""() => new Promise((resolve,reject) => {
+          const req=indexedDB.open('bakelite_kitchen_db');
+          req.onerror=()=>reject(req.error);
+          req.onsuccess=()=>{
+            const db=req.result, state=db.transaction('kv').objectStore('kv').get('app_state');
+            state.onsuccess=()=>{
+              db.close();
+              const config=state.result.aiConfig;
+              resolve(config.chatKeyConfirmed && config.apiKey==='synthetic-chat' && !config.imageApiKey);
+            };
+          };
+        })""")
+        page.reload()
+        button(page,'烤箱').click()
+        expect(page.get_by_text('已配置',exact=True)).to_be_visible()
+        button(page,'高级').click()
+        expect(fields.first).to_have_value('synthetic-chat')
+        expect(fields.last).to_have_value('')
+    print('PASS  旧密钥先暂停，保留对话、清除生图，重启不重复提示')
     with session(browser, origin) as page:
         button(page, '烤箱').click()
         def load(data):
@@ -220,7 +306,49 @@ def check_backup(browser, origin):
         button(page, '导出备份').click()
         with page.expect_download() as download:
             button(dialog, '下载备份文件').click()
-        verify(json.loads(download.value.path().read_text(encoding='utf-8-sig')))
+        exported = json.loads(download.value.path().read_text(encoding='utf-8-sig'))
+        verify(exported)
+        page.keyboard.press('Escape')
+        expect(dialog).to_have_count(0)
+        count_records = """() => new Promise((resolve,reject)=>{
+          const request = indexedDB.open('bakelite_kitchen_db');
+          request.onerror = () => reject(request.error);
+          request.onsuccess = () => {
+            const db = request.result;
+            const tx = db.transaction(['kv','media']);
+            const rev = tx.objectStore('kv').get('revision');
+            const state = tx.objectStore('kv').get('app_state');
+            const size = tx.objectStore('media').count();
+            tx.oncomplete = () => {db.close(); resolve([rev.result,state.result.works.length,size.result]);};
+            tx.onabort = () => reject(tx.error);
+          };
+        })"""
+        baseline = page.evaluate(count_records)
+        assert baseline[1] == 1 and baseline[2] >= 1
+        for field in ['works','customRecipes','tweaks']:
+            for missing in [True,False]:
+                invalid = {**exported,'data':dict(exported['data'])}
+                if missing:
+                    del invalid['data'][field]
+                else:
+                    invalid['data'][field] = None
+                # 等待上次提示消失，防止误把旧状态当作本次结果。
+                warning = page.get_by_text('备份中有缺损记录', exact=False)
+                expect(warning).to_have_count(0)
+                load(invalid)
+                expect(warning).to_be_visible()
+                expect(dialog).to_have_count(0)
+                assert page.evaluate(count_records) == baseline, field
+        empty = {**exported,'data':{**exported['data'],'works':[]}}
+        load(empty)
+        expect(dialog).to_contain_text('1 → 0 张')
+        page.keyboard.press('Escape')
+        expect(dialog).to_have_count(0)
+        assert page.evaluate(count_records) == baseline
+        page.reload()
+        expect(button(page,'烤箱')).to_be_visible()
+        assert page.evaluate(count_records) == baseline
+        print('PASS  缺失与 null 均保留照片、媒体行和数据库版本，显式空集合可预览且可取消')
         # 只破坏当前临时站点的合成图片长度，模拟一次未完整写入。
         size_check = """damage => new Promise((resolve, reject) => {
           const req = indexedDB.open("bakelite_kitchen_db");
@@ -318,13 +446,21 @@ def main():
     with serve(Path(__file__).resolve().parents[1] / 'dist') as origin, sync_playwright() as pw:
         browser = pw.chromium.launch(headless=True, channel=args.channel)
         try:
-            check_timer_layout(browser, origin)
-            check_shared_amounts(browser, origin)
-            check_old_progress(browser, origin)
-            check_delivery(browser, origin)
-            check_review_and_replace(browser, origin)
-            check_backup(browser, origin)
-            check_offline(browser)
+            failures = []
+            checks = (check_timer_layout, check_shared_amounts, check_old_progress, check_delivery,
+                      check_review_and_replace, check_backup, check_offline)
+            for check in checks:
+                try:
+                    if check is check_offline:
+                        check(browser)
+                    else:
+                        check(browser, origin)
+                except Exception:
+                    failures.append(check.__name__)
+                    traceback.print_exc()
+            print(f'通过 {len(checks)-len(failures)}/{len(checks)} 项')
+            if failures:
+                raise AssertionError('失败项 ' + ', '.join(failures))
         finally:
             browser.close()
 
